@@ -1,0 +1,90 @@
+# A2UI 1.0 wire protocol
+
+A producer sends newline-delimited JSON (JSONL). Each line is an object
+with exactly two keys: `"version":"1.0"` and one operation. The version
+is a string, not `1.0` or `"v1.0"`. The operation's value is an object.
+A batch of lines is not a transaction. Keep each line within the Windows
+limit of 1,048,576 characters. Do not wrap the lines in an array.
+
+## A complete surface lifetime
+
+Push the lines separately to inspect each result. The first creates a
+surface without a root. The second mounts a greeting. The third changes
+Ada to Lin. The fourth removes the view.
+
+```jsonl
+{"version":"1.0","createSurface":{"surfaceId":"hello","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","dataModel":{"name":"Ada"}}}
+{"version":"1.0","updateComponents":{"surfaceId":"hello","components":[{"id":"root","component":"Text","text":{"@path":"/name"}}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"hello","path":"/name","value":"Lin"}}
+{"version":"1.0","deleteSurface":{"surfaceId":"hello"}}
+```
+
+### Producer to renderer
+
+All four operations require a string `surfaceId`. The ID belongs to the
+session, not to a particular protocol. Delete it before reusing it.
+
+| Operation | Body in addition to `surfaceId` | Effect |
+| --- | --- | --- |
+| `createSurface` | Optional `catalogId`, `components`, object `dataModel`, Boolean `sendDataModel` and `metadata` | Reserve a new ID and validate the initial state together. A duplicate does not reset the original. |
+| `updateComponents` | Required nonempty `components` array | Insert or replace complete definitions by ID. Leave unmentioned definitions alone. |
+| `updateDataModel` | Required `value`, optional string `path` | Replace a [model location](data-and-actions.md#paths-and-replacement). An omitted path targets the root. |
+| `deleteSurface` | None | Detach the view, cancel work and release the ID. Repeating deletion of an absent ID is harmless. |
+
+For Basic, send the full catalog ID as shown. Use `@catalogId` on a
+definition to select a specific available catalog. An unresolvable name is
+not permission to fetch code or substitute the v0.8 registry. Metadata uses
+an `extensions` object keyed by extension identifier. Metadata is not a
+component property bag.
+
+### Component graph
+
+A definition is a named description. An occurrence is one placement of that
+description in the tree. References use IDs, not array positions. The
+renderer starts at `root` and follows child references in declared order.
+A template can therefore yield many controls from one definition.
+
+Windows allows 64 surfaces across versions, 2,000 definitions and 2,000
+mounted occurrences per v1.0 surface, and tree depth 64. Check expansion on
+model changes too. A short list definition can exceed the limit when data
+arrives. Default streaming permits a missing child to arrive later. Strict
+validation can reject dangling references and unreachable definitions.
+
+### Calls, responses and events
+
+| Direction | Operation | Contract |
+| --- | --- | --- |
+| Producer to renderer | `callRendererFunction` | `functionCallId`, optional `surfaceId` and `callFunction` with `catalogId`, `@call` and optional `args` |
+| Renderer to producer | `rendererFunctionResponse` | Correlate by `functionCallId`. Return a value or a structured error. |
+| Renderer to producer | `callAgentFunction` | Send the scoped call with `surfaceId` and a new `functionCallId`. |
+| Producer to renderer | `agentFunctionResponse` | Resolve the pending ID with `value` or `error`, not both. |
+| Renderer to producer | `action` | Report the event name, source, surface, timestamp and resolved context. |
+| Renderer to producer | `error` | Report a code and message with applicable correlation information when disclosure permits. |
+
+For example, a renderer can emit this event after a user chooses a row:
+
+```json
+{"version":"1.0","action":{"surfaceId":"orders","sourceComponentId":"select","name":"selectOrder","timestamp":"2026-01-01T12:00:00Z","context":{"orderId":"A12"}}}
+```
+
+These are message contracts, not a transport negotiation. A host must provide
+a [peer and disclosure policy](data-and-actions.md#delivery-and-disclosure).
+A queued call is not a completed action. Keep metadata separate from the
+wire envelope. Do not infer support from a v0.8 `agent.request`.
+
+## Rejection and recovery
+
+- Reject conflicting operations, invalid paths and unknown versions before
+  mutation. Do not retry a malformed v1.0 line as v0.8. Unversioned legacy
+  messages follow the [v0.8 protocol](../v0.8/protocol.md).
+- If creation fails, correct the message and create again. If an update
+  fails, keep the live tree and submit corrected definitions. Reject
+  duplicate IDs within a batch, cycles and invalid component shapes.
+- A local host can set `ShowInitialFallbacks` for non-strict initial Basic
+  creation. For unknown types or cycles, only an inert static layout can
+  appear. No rejected definitions become live. Send a complete valid
+  replacement. This exception never applies to strict or live updates.
+- Treat `INTEGRITY_ERROR` as a reason to check identity and graph state,
+  `DATA_ERROR` as a reason to check the target and value, and
+  `EXPRESSION_ERROR` as a reason to inspect the binding or call. Do not
+  assume that receiving no error establishes delivery or a visible root.

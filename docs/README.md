@@ -1,70 +1,28 @@
-# A2UI v0.8 - Overview & Implementation Grading
+# A2UI on Windows
 
-This folder is the entry point for everything A2UI in this repo. It captures
-the v0.8 specification, the standard catalog, and a side-by-side grading of
-two implementations:
+A2UI lets an agent describe an interface as data. The host supplies native
+controls and decides what the interface can do. A **surface** is one such
+interface, with its own component tree and data model.
 
-- **Lit reference** from the upstream OpenClaw A2UI renderer
-  (`vendor/a2ui/renderers/lit/src/0.8`, web components rendered in a
-  browser via the OpenClaw canvas host).
-- **Native WinUI** in this repo (`src/`).
+Use **v0.8** for the existing Companion canvas contract. Choose **v1.0** to
+embed the opt-in Basic catalog preview in a WinUI 3 application. A library
+that understands a version does not establish that a Gateway speaks it.
 
-The native WinUI design doc that predates this overview lives at
-`../A2UI_NATIVE_WINUI.md`; this folder
-supersedes the parts of that doc that describe the spec and adds the
-grading.
+| Contract | [v0.8 reference](v0.8/README.md) | [v1.0 design and reference](v1.0/README.md) |
+| --- | --- | --- |
+| Start rendering | Send definitions and select a root with `beginRendering` | Create a surface and supply a component named `root` |
+| Catalog | Standard, including `MultipleChoice` | Basic, including `ChoicePicker` and 14 functions |
+| Values | Tagged literals and paths | JSON literals, `@path` and `@call` |
+| Interaction | `userAction` and host transport | Events and function calls subject to host policy |
+| Evidence | [Lit and WinUI comparison](v0.8/grading.md) | [Acceptance criteria and upstream upgrades](v1.0/conformance.md) |
 
-## Contents
+## Choose a guide
 
-| Doc | What's in it |
-| --- | --- |
-| [`protocol.md`](protocol.md) | Wire protocol - envelopes, JSONL, A2A extension, capability negotiation, lifecycle |
-| [`components.md`](components.md) | Standard catalog - every component, every property, type, enum, behavior |
-| [`data-and-actions.md`](data-and-actions.md) | A2UIValue tagged union, data model & paths, action dispatch, security |
-| [`grading.md`](grading.md) | Side-by-side scoring of Lit vs WinUI vs spec, with file:line citations |
-
-## Spec source of truth
-
-| Document | URL |
-| --- | --- |
-| Protocol v0.8 | https://a2ui.org/specification/v0.8-a2ui/ |
-| A2A extension v0.8 | https://a2ui.org/specification/v0.8-a2a-extension/ |
-| Standard catalog (JSON) | https://a2ui.org/specification/v0_8/standard_catalog_definition.json |
-| Source / schemas | https://github.com/google/A2UI |
-| Evolution v0.8 → v0.9 | https://a2ui.org/specification/v0.9-evolution-guide/ |
-
-These pages were captured 2026-04-27. v0.8 is the **stable / public preview**
-release; v0.9 exists as a draft.
-
-## TL;DR - how the two implementations stack up
-
-| Area | Lit (OpenClaw) | WinUI (this repo) | Spec |
-| --- | --- | --- | --- |
-| Component coverage | 18/18 | 18/18 | 18 in standard catalog |
-| Component property completeness | ~85% (4 documented TODOs) | ~95% | - |
-| Streaming / JSONL parser | Per-line, lenient | Per-line, lenient + size caps | line-delimited JSON |
-| Data model paths | Custom JSON-pointer-ish + auto-parse | Strict RFC 6901 | Path strings, format underspecified |
-| Action transport | DOM `CustomEvent` bubbling | Debounced dispatcher → gateway via `agent.request` | Client-to-server A2A `userAction` |
-| Bi-directional binding | ✓ via `processor.setData` | ✓ via `DataModelStore.Write` | Spec is silent - both impls add it |
-| Markdown in `Text` | ✓ (sandboxed iframe for HTML, escaped code) | ✗ (plain text only) | Spec is silent |
-| Modal | `<dialog>` w/ `showModal()` | `ContentDialog` (native) | Spec leaves shape open |
-| List virtualization | ✗ (StackPanel-style, all-at-once) | ✓ `ItemsRepeater` + cached child template | Spec calls for it |
-| URL safety / SSRF | None - passes URLs through to `<img>`/`<video>` | HTTPS+allowlist for `Image`/`Video`/`AudioPlayer`; DNS-rebinding pin via `SocketsHttpHandler.ConnectCallback` on `Image` only - `Video`/`AudioPlayer` hand the URI to `MediaSource.CreateFromUri`, which re-resolves at playback | Spec is silent (deferred) |
-| Secret redaction | ✗ | ✓ denylist (`password`, `secret`, `token`) + registered paths | Spec is silent |
-| Action context scoping | Caller's responsibility | Explicit `dataBinding` + implicit walk + secret filter | Spec defines `context[]` only |
-| Test coverage | One model unit test; no per-component | Render matrix, scale test, security tests, integration smoke | - |
-
-The detailed scorecard with deductions per category is in
-[`grading.md`](grading.md).
-
-## How to use this folder
-
-- If you're **adding a renderer** for a component: read
-  [`components.md`](components.md) for the spec'd properties, then
-  [`grading.md`](grading.md) for known WinUI gaps.
-- If you're **wiring a transport** (gateway, MCP bridge, etc.): read
-  [`protocol.md`](protocol.md) and the `data-and-actions.md` action
-  section.
-- If you're **reviewing a PR that touches A2UI**: skim
-  [`grading.md#known-deviations-by-category`](grading.md#known-deviations-by-category)
-  to see which deviations are intentional (good) vs known gaps (bad).
+- **Embed a surface:** [Build a small WinUI host](v1.0/getting-started.md).
+- **Write JSONL:** choose the [v0.8 wire format](v0.8/protocol.md) or
+  [v1.0 wire format](v1.0/protocol.md) before choosing components.
+- **Extend the renderer:** read the [native design](v1.0/architecture.md)
+  and [implementation strategy](v1.0/implementation.md).
+- **Check a requirement:** use the [upstream project](https://github.com/a2ui-project/a2ui)
+  at the revision named by the relevant version guide. Do not mix catalog
+  definitions across versions.

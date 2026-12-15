@@ -1,0 +1,111 @@
+# Native renderer architecture
+
+**Separate the protocols. Share the native controls.** A TextBlock can wrap
+text for either version. It cannot decide whether `usageHint` or `variant`
+selected the style. Make that decision before calling the native helper.
+
+The repository ledger records ownership.
+This guide explains the design inside the renderer. For the public host
+API, see [getting started](getting-started.md).
+
+## Library boundary
+
+`A2UI.WinUI` is one WinUI 3 assembly. The protocol, data model, native
+controls, resource fallbacks and local policies must work without Tray,
+Gateway services, application settings or a browser. Companion and the
+standalone sample reference the same library. Keep application-specific
+transport and message formatting in Companion's `CanvasAdapters`.
+
+The host supplies a dispatcher, a place to mount each root and optional
+policy callbacks. It owns the window and attaches and detaches views.
+The library owns the surfaces. A peer transports approved messages, not
+native controls. No application singleton belongs in a component factory.
+
+## From a line to a control
+
+1. `A2UIRouter.Push` parses lines on the calling thread. Schedule native
+   work on the UI dispatcher. A returned `Push` is not a rendering receipt.
+2. Route legacy envelopes through the v0.8 parser and registry. Only an
+   explicit opt-in enables the v1.0 session. Preserve one shared ID and
+   capacity boundary without merging the two data models.
+3. Capture the surface catalog. Resolve component and function names against
+   registered handlers and validate the candidate definitions. A declaration
+   does not supply an implementation or grant caller authority.
+4. Check the candidate graph, including template expansion and the
+   [Windows limits](protocol.md#component-graph). Prepare changes before
+   committing. A failed update must leave the prior view usable.
+5. Mount each occurrence in its own scope. Bind properties, checks, native
+   events and accessibility to that lifetime. The host receives a stable
+   root even when the first content arrives in a later message.
+
+## Reuse without translation
+
+Extract a native helper when both versions need the same WinUI behavior.
+Pass resolved values and callbacks, not a fabricated legacy render context.
+Keep the old adapter on the same helper and characterize its behavior
+before moving it.
+
+| Shared behavior | Keep in the protocol adapter |
+| --- | --- |
+| Wrapping, native text styles and theme resources | v0.8 plain text versus v1.0 safe Markdown and caption selection |
+| Stack alignment, spacing and control creation | Weighted Grid slots, child references and repeated template scopes |
+| Selection controls and edit guards | Legacy scalar selection versus v1.0 arrays, including empty selections |
+| Date and time pickers | ISO bounds, serialization and local date semantics |
+| Image loading and media playback | Reactive source, poster, caption and occurrence lifetime |
+
+Do not translate a v1.0 message to v0.8 to reuse controls. Translation
+would lose call identity, scoped bindings and the distinction between a
+local action and an outbound event.
+
+## Extending Basic
+
+For a control, start with a real Text factory and a minimal parent. Supply
+a private definition and fixture. Bind through the mounted occurrence,
+use its child slots, and register every cleanup with that mount. Test a
+late child, a changed property and removal. A component ID alone is not a
+view cache key: two rows can use the same definition at the same time.
+
+For a function, declare argument and result types and allowed callers.
+Use the shared evaluator for nested calls and dynamic Boolean conversion.
+Inject locale, time zone and clock instead of reading global state inside
+the handler. Test invalid arguments and reevaluation. Keep a private test
+catalog separate from production registration. These are internal extension
+points, not a promise that arbitrary third-party catalogs can load.
+
+## Session lifetime
+
+Create the router on the UI thread. Give each authenticated connection
+its own router and keep its views within one window. On deletion, release
+subscriptions, dialogs, native handlers, media and pending work. A recycled
+row cannot keep the previous item's callbacks. On reconnect, dispose the
+old router before binding a new peer, even if IDs repeat.
+
+The default host bounds unresolved calls to 64 across both directions and
+waits up to 30 seconds per call. Correlate responses within the session.
+Cancellation and expiry do not establish remote execution or authorize a
+retry. See [delivery and disclosure](data-and-actions.md#delivery-and-disclosure).
+
+Disposal on the UI thread cleans up synchronously. Off-thread disposal
+stops admission immediately and queues UI cleanup. Dispatcher rejection
+and work overtaken by disposal count as dispatch drops. Do not try to
+recover by touching UI objects from the calling thread.
+
+## Media
+
+`Create` owns and disposes its resolver. With `CreateWithResolver` the
+caller owns it and must dispose it after the router. Remote URLs are
+blocked by default. Use trusted HTTPS hosts only. Share the occurrence's
+media budget across image and video work. Cancel old requests and reject
+late completions after a source change.
+
+Image fetches check resolved addresses and pin the connection. Native
+audio and video playback resolves the URI again. Literal address checks
+do not provide equivalent DNS protection. If that risk is unacceptable,
+leave remote playback disabled.
+
+## Distribution
+
+Keep the sample, tests and conformance inputs outside the runtime package.
+Include resources and required notices. Prove the project-reference path
+and the [package-only consumer](conformance.md#package-rehearsal) separately.
+A package version never negotiates a wire version.
