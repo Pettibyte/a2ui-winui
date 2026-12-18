@@ -40,6 +40,7 @@ public sealed class SurfaceHost : IDisposable
     private readonly HashSet<string> _secretPaths = new(StringComparer.Ordinal);
     private readonly Grid _root;
     private A2UITheme _theme;
+    internal A2UITheme Theme => _theme;
     private string? _rootId;
     private int _renderDepth;
     private int _renderCount;

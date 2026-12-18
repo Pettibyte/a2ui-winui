@@ -71,7 +71,7 @@ Python 3.10+ with PyYAML 6.0.3 and a trusted read-only upstream checkout.
 For agent transcripts, use Python 3.12+ with pytest and the pinned upstream
 agent and core dependencies.
 
-1. Follow **Reproduce pinned checks**
+1. Follow [Reproduce pinned checks](../../src/README.md#reproduce-pinned-checks)
    and the **verification procedure**.
    Run the full offline suite, import and verify the pinned corpus, then run
    the expanded suite with its absolute corpus path. Check that missing,

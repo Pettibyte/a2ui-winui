@@ -29,6 +29,26 @@ public sealed class DataModelStore
 
     private readonly object _lock = new();
     private readonly Dictionary<string, SurfaceModel> _surfaces = new(StringComparer.Ordinal);
+    // Versioned models do not use the legacy merge store, but share its ID namespace and budget.
+    private readonly HashSet<string> _reserved = new(StringComparer.Ordinal);
+
+    private bool CanAddLegacy(string id) => !_reserved.Contains(id) && _surfaces.Count + _reserved.Count < MaxSurfaces;
+
+    internal bool TryReserve(string id)
+    {
+        lock (_lock)
+            return !_surfaces.ContainsKey(id) && CanAddLegacy(id) && _reserved.Add(id);
+    }
+
+    internal bool ContainsLegacy(string id)
+    {
+        lock (_lock) return _surfaces.ContainsKey(id);
+    }
+
+    internal void Release(string id)
+    {
+        lock (_lock) _reserved.Remove(id);
+    }
     private readonly Func<Action, bool>? _dispatcher;
     private readonly Action<A2UILogLevel, string>? _diagnostic;
 
@@ -45,8 +65,8 @@ public sealed class DataModelStore
         {
             if (!_surfaces.TryGetValue(surfaceId, out var model))
             {
-                if (_surfaces.Count >= MaxSurfaces)
-                    throw new InvalidOperationException($"A2UI surface cap ({MaxSurfaces}) reached.");
+                if (!CanAddLegacy(surfaceId))
+                    throw new InvalidOperationException("A2UI surface ID unavailable or surface cap reached.");
                 model = new SurfaceModel(seed != null ? (JsonObject)seed.DeepClone() : new JsonObject());
                 _surfaces[surfaceId] = model;
             }
@@ -64,7 +84,7 @@ public sealed class DataModelStore
         {
             if (_surfaces.ContainsKey(surfaceId))
                 return true;
-            if (_surfaces.Count >= MaxSurfaces)
+            if (!CanAddLegacy(surfaceId))
                 return false;
             _surfaces[surfaceId] = new SurfaceModel(new JsonObject());
             return true;
@@ -78,7 +98,7 @@ public sealed class DataModelStore
         {
             if (!_surfaces.TryGetValue(surfaceId, out model))
             {
-                if (_surfaces.Count >= MaxSurfaces)
+                if (!CanAddLegacy(surfaceId))
                     return;
                 model = new SurfaceModel(seed != null ? (JsonObject)seed.DeepClone() : new JsonObject());
                 _surfaces[surfaceId] = model;

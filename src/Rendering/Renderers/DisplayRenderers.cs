@@ -31,8 +31,7 @@ public sealed class TextRenderer : IComponentRenderer
 
     public FrameworkElement Render(A2UIComponentDef c, RenderContext ctx)
     {
-        var tb = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        ApplyUsageHint(tb, c.Properties["usageHint"]?.GetValue<string>());
+        var tb = NativeText.Create(c.Properties["usageHint"]?.GetValue<string>());
 
         var textVal = ctx.GetValue(c, "text");
         void Update() => tb.Text = ctx.ResolveString(textVal) ?? string.Empty;
@@ -40,9 +39,14 @@ public sealed class TextRenderer : IComponentRenderer
         ctx.WatchValue(c.Id, "text", textVal, Update);
         return tb;
     }
+}
 
-    private static void ApplyUsageHint(TextBlock tb, string? hint)
+/// <summary>Builds a fresh, wrapping native view. Callers own content and bindings.</summary>
+internal static class NativeText
+{
+    internal static TextBlock Create(string? hint)
     {
+        var tb = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var resourceKey = hint switch
         {
             "h1" => "TitleLargeTextBlockStyle",
@@ -63,6 +67,7 @@ public sealed class TextRenderer : IComponentRenderer
         {
             tb.Style = fb;
         }
+        return tb;
     }
 }
 
@@ -82,65 +87,23 @@ public sealed class ImageRenderer : IComponentRenderer
         // Single counter per image; each load takes a snapshot and only assigns
         // the bitmap if no later load has started. Stops a slow first response
         // from clobbering a faster second one when the URL flips quickly.
-        var generation = new int[] { 0 };
-        System.Threading.CancellationTokenSource? loadCts = null;
         var urlVal = ctx.GetValue(c, "url");
-        void Update()
-        {
-            var url = ctx.ResolveString(urlVal);
-            if (string.IsNullOrEmpty(url))
-            {
-                System.Threading.Interlocked.Increment(ref generation[0]);
-                var prev = loadCts;
-                loadCts = null;
-                if (prev != null)
-                {
-                    try { prev.Cancel(); }
-                    catch (Exception) { ctx.Logger?.Invoke(A2UILogLevel.Debug, "[A2UI] Image url-cleared: prev CTS cancel failed"); }
-                    prev.Dispose();
-                }
-                image.Source = null;
-                return;
-            }
-            if (ctx.MediaBudget?.TryReserveImageLoad() == false)
-            {
-                ctx.Logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Image load rejected: surface media budget exhausted");
-                return;
-            }
-            int token = System.Threading.Interlocked.Increment(ref generation[0]);
-            // Cancel + dispose the previous timer-bound CTS. CancellationTokenSource
-            // wraps a kernel timer when constructed with a TimeSpan, so leaking
-            // these on a chatty url path holds handles until GC.
-            var prevCts = loadCts;
-            loadCts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(20));
-            if (prevCts != null)
-            {
-                try { prevCts.Cancel(); }
-                catch (Exception) { ctx.Logger?.Invoke(A2UILogLevel.Debug, "[A2UI] Image swap: prev CTS cancel failed"); }
-                prevCts.Dispose();
-            }
-            _ = LoadAsync(image, url, generation, token, loadCts.Token, ctx.Logger);
-        }
+        var update = BindSource(image, _media.LoadImageAsync, ctx.MediaBudget, ctx.Logger, out var cleanup);
+        void Update() => _ = update(ctx.ResolveString(urlVal));
         Update();
         ctx.WatchValue(c.Id, "url", urlVal, Update);
-        // Cancel + dispose the live CTS on surface rebuild so an in-flight load
-        // doesn't continue running after the visual tree has moved on.
-        ctx.RegisterSubscription(c.Id, "imageLoadCts", new RendererCleanup(() =>
-        {
-            var cts = loadCts;
-            loadCts = null;
-            if (cts == null) return;
-            try { cts.Cancel(); }
-            catch (Exception) { ctx.Logger?.Invoke(A2UILogLevel.Debug, "[A2UI] Image surface rebuild: CTS cancel failed"); }
-            cts.Dispose();
-        }));
-        // A2UI carries alt text in `description` (preferred) or `label` for images.
+        ctx.RegisterSubscription(c.Id, "imageLoadCts", cleanup);
         AutomationHelpers.Apply(image, c, ctx);
 
         // Avatar usageHint: clip to a circle. Wrapping in a Border with rounded
         // CornerRadius is the simplest WinUI3-friendly approach (PersonPicture
         // gives us full Fluent parity but doesn't accept arbitrary BitmapImage
         // sources without templating).
+        return WrapImage(image, usageHint);
+    }
+
+    internal static FrameworkElement WrapImage(Image image, string? usageHint)
+    {
         if (string.Equals(usageHint, "avatar", StringComparison.OrdinalIgnoreCase))
         {
             var diameter = image.Width > 0 ? image.Width : 40;
@@ -156,30 +119,63 @@ public sealed class ImageRenderer : IComponentRenderer
         return image;
     }
 
-    private async Task LoadAsync(
-        Image target,
-        string url,
-        int[] generation,
-        int token,
-        System.Threading.CancellationToken cancellationToken,
-        Action<A2UILogLevel, string>? logger)
+    // Each image owns one generation. Dispose the lease on removal, even if the loader ignores cancellation.
+    internal static Func<string?, Task> BindSource(Image image,
+        Func<string, System.Threading.CancellationToken, Task<ImageSource?>> load,
+        MediaLoadBudget? budget, Action<A2UILogLevel, string>? logger, out IDisposable cleanup)
     {
-        try
+        int generation = 0;
+        System.Threading.CancellationTokenSource? active = null;
+        bool disposed = false;
+
+        void Cancel(string reason)
         {
-            // ImageSource is the common base of BitmapImage (raster) and SvgImageSource — Image.Source accepts either.
-            var src = await _media.LoadImageAsync(url, cancellationToken).ConfigureAwait(true);
-            // Only commit if our token is still current. Volatile read is sufficient
-            // — UI thread is the only writer and we're awaited back onto it.
-            if (src != null && System.Threading.Volatile.Read(ref generation[0]) == token)
-                target.Source = src;
+            generation++;
+            var previous = active;
+            active = null;
+            if (previous == null) return;
+            try { previous.Cancel(); }
+            catch (Exception) { logger?.Invoke(A2UILogLevel.Debug, reason); }
+            finally { previous.Dispose(); }
         }
-        catch (OperationCanceledException)
+
+        async Task Update(string? url)
         {
-            logger?.Invoke(A2UILogLevel.Debug, "[A2UI] Image load cancelled");
+            if (disposed) return;
+            if (string.IsNullOrEmpty(url))
+            {
+                Cancel("[A2UI] Image url-cleared: prev CTS cancel failed");
+                image.Source = null;
+                return;
+            }
+            if (budget?.TryReserveImageLoad() == false)
+            {
+                logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Image load rejected: surface media budget exhausted");
+                return;
+            }
+            Cancel("[A2UI] Image swap: prev CTS cancel failed");
+            int token = generation;
+            active = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(20));
+            try
+            {
+                var source = await load(url, active.Token).ConfigureAwait(true);
+                if (source != null && generation == token) image.Source = source;
+            }
+            catch (OperationCanceledException)
+            {
+                logger?.Invoke(A2UILogLevel.Debug, "[A2UI] Image load cancelled");
+            }
         }
+
+        cleanup = new RendererCleanup(() =>
+        {
+            disposed = true;
+            Cancel("[A2UI] Image surface rebuild: CTS cancel failed");
+        });
+        return Update;
     }
 
-    private static void ApplyFit(Image image, string? fit)
+    internal static void ApplyFit(Image image, string? fit)
     {
         image.Stretch = fit switch
         {
@@ -192,7 +188,7 @@ public sealed class ImageRenderer : IComponentRenderer
         };
     }
 
-    private static void ApplyUsageHint(Image image, string? hint)
+    internal static void ApplyUsageHint(Image image, string? hint)
     {
         switch (hint)
         {
@@ -224,17 +220,20 @@ public sealed class ImageRenderer : IComponentRenderer
 public sealed class IconRenderer : IComponentRenderer
 {
     public string ComponentName => "Icon";
+
+    internal static FontIcon CreateIcon() => new FontIcon
+        {
+            FontFamily = (Microsoft.UI.Xaml.Media.FontFamily)Application.Current.Resources["SymbolThemeFontFamily"],
+            FontSize = 16,
+        };
+
     // Emit at most one info log per name-with-known-fidelity-issue, per process.
     // Cheap signal that lets us judge whether to invest in a better glyph.
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> s_loggedFidelity = new();
 
     public FrameworkElement Render(A2UIComponentDef c, RenderContext ctx)
     {
-        var fontIcon = new FontIcon
-        {
-            FontFamily = (Microsoft.UI.Xaml.Media.FontFamily)Application.Current.Resources["SymbolThemeFontFamily"],
-            FontSize = 16,
-        };
+        var fontIcon = CreateIcon();
         var nameVal = ctx.GetValue(c, "name");
         void Update()
         {
@@ -269,7 +268,7 @@ public sealed class IconRenderer : IComponentRenderer
     /// the closest-meaning Segoe MDL2 / Fluent glyph. Unknown names fall back
     /// to the Help glyph rather than rendering an empty box.
     /// </summary>
-    private static string MapName(string? name)
+    internal static string MapName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return ""; // Help (?)
         return name switch
@@ -327,6 +326,21 @@ public sealed class IconRenderer : IComponentRenderer
     }
 }
 
+internal static class NativePlayback
+{
+    internal static MediaPlayerElement Create(bool audio) =>
+        new() { AreTransportControlsEnabled = true, MinHeight = audio ? 50 : 180 };
+
+    // Native playback resolves DNS again. Use only the host's restricted playback resolver.
+    internal static void SetSource(MediaPlayerElement player, string? url, Func<string, Uri?> resolve)
+    {
+        var uri = string.IsNullOrEmpty(url) ? null : resolve(url);
+        player.Source = uri == null ? null : global::Windows.Media.Core.MediaSource.CreateFromUri(uri);
+    }
+
+    internal static IDisposable Release(MediaPlayerElement player) => new RendererCleanup(() => player.Source = null);
+}
+
 public sealed class VideoRenderer : IComponentRenderer
 {
     private readonly MediaResolver _media;
@@ -335,24 +349,12 @@ public sealed class VideoRenderer : IComponentRenderer
 
     public FrameworkElement Render(A2UIComponentDef c, RenderContext ctx)
     {
-        var player = new MediaPlayerElement
-        {
-            AreTransportControlsEnabled = true,
-            MinHeight = 180,
-        };
+        var player = NativePlayback.Create(audio: false);
         var urlVal = ctx.GetValue(c, "url");
-        void Update()
-        {
-            var url = ctx.ResolveString(urlVal);
-            // Gate is allowlist + IP-literal-public only — DNS-rebinding pin
-            // would not hold here because MediaSource.CreateFromUri does its
-            // own resolution at playback. See MediaResolver.TryResolveMediaUri.
-            var uri = string.IsNullOrEmpty(url) ? null : _media.TryResolveMediaUri(url);
-            player.Source = uri == null ? null : global::Windows.Media.Core.MediaSource.CreateFromUri(uri);
-        }
+        void Update() => NativePlayback.SetSource(player, ctx.ResolveString(urlVal), _media.TryResolveMediaUri);
         Update();
         ctx.WatchValue(c.Id, "url", urlVal, Update);
-        ctx.RegisterSubscription(c.Id, "video", new RendererCleanup(() => player.Source = null));
+        ctx.RegisterSubscription(c.Id, "video", NativePlayback.Release(player));
         AutomationHelpers.Apply(player, c, ctx);
         return player;
     }
@@ -364,6 +366,12 @@ public sealed class AudioPlayerRenderer : IComponentRenderer
     public AudioPlayerRenderer(MediaResolver media) { _media = media; }
     public string ComponentName => "AudioPlayer";
 
+    internal static void StyleCaption(TextBlock description)
+    {
+        if (Application.Current.Resources.TryGetValue("CaptionTextBlockStyle", out var capStyle) && capStyle is Style cs)
+            description.Style = cs;
+    }
+
     public FrameworkElement Render(A2UIComponentDef c, RenderContext ctx)
     {
         var stack = new StackPanel { Spacing = 4 };
@@ -372,24 +380,14 @@ public sealed class AudioPlayerRenderer : IComponentRenderer
         void DescUpdate() => description.Text = ctx.ResolveString(descVal) ?? string.Empty;
         DescUpdate();
         ctx.WatchValue(c.Id, "description", descVal, DescUpdate);
-        if (Application.Current.Resources.TryGetValue("CaptionTextBlockStyle", out var capStyle) && capStyle is Style cs)
-            description.Style = cs;
+        StyleCaption(description);
 
-        var player = new MediaPlayerElement
-        {
-            AreTransportControlsEnabled = true,
-            MinHeight = 50,
-        };
+        var player = NativePlayback.Create(audio: true);
         var urlVal = ctx.GetValue(c, "url");
-        void UrlUpdate()
-        {
-            var url = ctx.ResolveString(urlVal);
-            var uri = string.IsNullOrEmpty(url) ? null : _media.TryResolveMediaUri(url);
-            player.Source = uri == null ? null : global::Windows.Media.Core.MediaSource.CreateFromUri(uri);
-        }
+        void UrlUpdate() => NativePlayback.SetSource(player, ctx.ResolveString(urlVal), _media.TryResolveMediaUri);
         UrlUpdate();
         ctx.WatchValue(c.Id, "url", urlVal, UrlUpdate);
-        ctx.RegisterSubscription(c.Id, "audio", new RendererCleanup(() => player.Source = null));
+        ctx.RegisterSubscription(c.Id, "audio", NativePlayback.Release(player));
 
         if (!string.IsNullOrEmpty(description.Text)) stack.Children.Add(description);
         stack.Children.Add(player);

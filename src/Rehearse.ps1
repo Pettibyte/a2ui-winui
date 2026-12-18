@@ -37,7 +37,7 @@ try {
     $archive = [IO.Compression.ZipFile]::OpenRead("$feed/$id.$version.nupkg")
     try {
         $archive.Entries.FullName | Set-Content "$root/files.txt"
-        foreach ($file in 'LICENSE', 'README.md', 'THIRD-PARTY-NOTICES.md') {
+        foreach ($file in 'LICENSE', 'LICENSE.upstream', 'README.md', 'THIRD-PARTY-NOTICES.md') {
             if (!$archive.GetEntry($file)) { throw "Missing $file in $id" }
         }
         $entry = $archive.GetEntry("$id.nuspec")

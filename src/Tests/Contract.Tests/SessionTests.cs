@@ -1,0 +1,224 @@
+// Recording peer checks. Run dotnet test Tests/Contract.Tests --filter FullyQualifiedName~SessionTests.
+using System.Globalization;
+using System.Text.Json.Nodes;
+using A2UI.WinUI.DataModel;
+using A2UI.WinUI.Expressions;
+using A2UI.WinUI.Hosting;
+using A2UI.WinUI.Protocol;
+using Xunit;
+
+public sealed class SessionTests
+{
+    private sealed class Peer : IVersionOnePeer
+    {
+        internal List<JsonObject> Messages { get; } = [];
+        internal JsonObject? Metadata { get; private set; }
+        public bool TrySend(JsonObject message, JsonObject? metadata)
+        {
+            Messages.Add(message);
+            Metadata = metadata;
+            return true;
+        }
+    }
+
+    private static PureFunctions Functions() => new(new(CultureInfo.InvariantCulture, TimeZoneInfo.Utc, TimeProvider.System));
+    private static SurfaceContext Surface(bool sync = false) => new("same", "app", new(new() { ["name"] = "Ada" }), sync);
+    private static bool Inline(Action run) { run(); return true; }
+    private static JsonObject Call() => new() { ["@call"] = "fetch", ["catalogId"] = "app", ["args"] = new JsonObject() };
+    private static JsonObject Request(string id, JsonObject? args = null) => new()
+    {
+        ["functionCallId"] = id,
+        ["callFunction"] = new JsonObject { ["@call"] = "host", ["catalogId"] = "app", ["args"] = args ?? new() },
+    };
+
+    [Fact]
+    public async Task CorrelationIsSingleUseAndBoundedAcrossResetAndSurfaceReuse()
+    {
+        var peer = new Peer();
+        using var old = Surface();
+        using var next = Surface();
+        var current = old;
+        using var session = new VersionOneSession(new() { Peer = peer, AllowDisclosure = (_, _) => true, CallLimit = 1 }, Inline, () => [current]);
+        var pending = session.CallAgentAsync(old, Call(), default);
+        var id = peer.Messages.Single()["callAgentFunction"]!["functionCallId"]!.GetValue<string>();
+        Assert.Equal("CALL_LIMIT", (await session.CallAgentAsync(old, Call(), default)).Error);
+        session.Accept(new() { ["functionCallId"] = "unrelated", ["value"] = 1 });
+        Assert.False(pending.IsCompleted);
+        session.Reset();
+        current = next;
+        Assert.Equal("CANCELLED", (await pending).Error);
+        var replacement = session.CallAgentAsync(next, Call(), default);
+        var newId = peer.Messages.Last()["callAgentFunction"]!["functionCallId"]!.GetValue<string>();
+        Assert.NotEqual(id, newId);
+        session.Accept(new() { ["functionCallId"] = id, ["value"] = "stale" });
+        Assert.False(replacement.IsCompleted);
+        session.Accept(new() { ["functionCallId"] = newId, ["value"] = "first" });
+        session.Accept(new() { ["functionCallId"] = newId, ["value"] = "second" });
+        Assert.Equal("first", (await replacement).Value!.GetValue<string>());
+        Assert.Equal(0, session.PendingCount);
+        Assert.Equal(2, peer.Messages.Count);
+    }
+
+    [Fact]
+    public async Task TimeoutAndShutdownNeverReplayAnAcceptedRequest()
+    {
+        var peer = new Peer();
+        using var surface = Surface();
+        var clock = new ManualClock();
+        using var session = new VersionOneSession(new() { Peer = peer, Clock = clock, AllowDisclosure = (_, _) => true }, Inline, () => [surface]);
+        var pending = session.CallAgentAsync(surface, Call(), default);
+        clock.Expire();
+        Assert.Equal("TIMEOUT", (await pending).Error);
+        var second = session.CallAgentAsync(surface, Call(), default);
+        session.Dispose();
+        Assert.Equal("CANCELLED", (await second).Error);
+        Assert.Equal(2, peer.Messages.Count);
+        Assert.Equal(0, session.PendingCount);
+    }
+
+    [Fact]
+    public async Task PeerCancellationCodeIsAnErrorNotLocalCancellation()
+    {
+        using var surface = Surface();
+        var peer = new Peer();
+        using var session = new VersionOneSession(new() { Peer = peer, AllowDisclosure = (_, _) => true }, Inline, () => [surface]);
+        var pending = session.ResolveAgentAsync(surface, Call(), default).AsTask();
+        var id = peer.Messages.Single()["callAgentFunction"]!["functionCallId"]!.DeepClone();
+        session.Accept(new JsonObject
+        {
+            ["functionCallId"] = id,
+            ["error"] = new JsonObject { ["code"] = "CANCELLED", ["message"] = "peer error" },
+        });
+        var failure = await Assert.ThrowsAsync<AgentCallException>(() => pending);
+        Assert.False(failure.Result.LocallyCancelled);
+        Assert.Equal("peer error", failure.Result.Detail);
+        session.ReportFailure(surface.Id, failure.Result);
+        Assert.Equal("EXPRESSION_ERROR", (string?)peer.Messages.Last()["error"]!["code"]);
+    }
+
+    [Fact]
+    public async Task TimedOutHandlerKeepsCapacityUntilItActuallyStops()
+    {
+        var clock = new ManualClock();
+        var peer = new Peer();
+        var reply = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var work = new TaskCompletionSource<JsonNode?>();
+        int started = 0;
+        using var session = new VersionOneSession(new()
+        {
+            Peer = peer, AllowDisclosure = (_, _) => true, Clock = clock, CallLimit = 1,
+        }, run => { run(); reply.TrySetResult(); return true; }, () => []);
+        session.Register("app", "host", new(_ => true, (_, _) => { started++; return new(work.Task); }, true));
+        session.Dispatch(Request("first"), Functions());
+        clock.Expire();
+        await reply.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        session.Dispatch(Request("second"), Functions());
+        Assert.Equal(1, started);
+        Assert.Equal("EXECUTION_ERROR", (string?)peer.Messages.First()["rendererFunctionResponse"]!["error"]!["code"]);
+        Assert.Equal("INVALID_FUNCTION_CALL", (string?)peer.Messages.Last()["rendererFunctionResponse"]!["error"]!["code"]);
+        work.SetResult(null);
+    }
+
+    private sealed class ManualClock : TimeProvider
+    {
+        private Action? _fire;
+        internal void Expire() => (_fire ?? throw new InvalidOperationException())();
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            Assert.Equal(TimeSpan.FromSeconds(30), dueTime);
+            _fire = () => callback(state);
+            return new Timer(_ => { }, null, Timeout.Infinite, Timeout.Infinite);
+        }
+    }
+
+    [Fact]
+    public void SyncAndDisclosureAreAtomicAndFailClosed()
+    {
+        using var surface = Surface(sync: true);
+        var peer = new Peer();
+        bool permit = false;
+        var host = new VersionOneHost
+        {
+            Peer = peer, AllowModelSync = id => id == "same",
+            AllowDisclosure = (message, metadata) =>
+            {
+                message.Clear();
+                return permit && metadata?["a2uiRendererDataModel"]?["surfaces"]?["same"]?["name"]?.GetValue<string>() == "Ada";
+            },
+        };
+        using var session = new VersionOneSession(host, Inline, () => [surface]);
+        session.Report("same", "VALIDATION_FAILED");
+        Assert.Empty(peer.Messages);
+        permit = true;
+        session.Report("same", "VALIDATION_FAILED");
+        Assert.Equal("/", peer.Messages.Single()["error"]!["path"]!.GetValue<string>());
+        surface.Data.Write("/name", "secret");
+        session.Report("same", "INTEGRITY_ERROR");
+        Assert.Single(peer.Messages);
+        Assert.Equal("Ada", peer.Metadata!["a2uiRendererDataModel"]!["surfaces"]!["same"]!["name"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void StaticNestedAuthorizationPrecedesEveryArgumentAndHandler()
+    {
+        var peer = new Peer();
+        var functions = Functions();
+        int invoked = 0;
+        functions.Register("app", "observe", (_, _) => ++invoked, Callers.Both);
+        functions.Register("app", "restricted", (_, _) => ++invoked);
+        using var session = new VersionOneSession(new() { Peer = peer, AllowDisclosure = (_, _) => true }, Inline, () => []);
+        session.Register("app", "host", new(_ => true, (_, _) => ValueTask.FromResult<JsonNode?>(++invoked), true));
+        var args = JsonNode.Parse("""{"ok":{"@call":"observe","catalogId":"app"},"denied":[{"@call":"restricted","catalogId":"app"}]}""")!.AsObject();
+        session.Dispatch(Request("blocked", args), functions);
+        Assert.Equal("INVALID_FUNCTION_CALL", peer.Messages.Single()["rendererFunctionResponse"]!["error"]!["code"]!.GetValue<string>());
+        Assert.Equal(0, invoked);
+        session.Dispatch(Request("ok"), functions);
+        session.Dispatch(Request("ok"), functions);
+        Assert.Equal(1, invoked);
+        Assert.Equal(2, peer.Messages.Count);
+    }
+
+    [Fact]
+    public void RejectedDispatcherDoesNotFallBackToWrongThreadOrRetry()
+    {
+        var peer = new Peer();
+        int attempts = 0, executions = 0;
+        using var session = new VersionOneSession(new() { Peer = peer, AllowDisclosure = (_, _) => true, CallLimit = 1 },
+            run => ++attempts > 1 && Inline(run), () => []);
+        session.Register("app", "host", new(_ => true, (_, _) => ValueTask.FromResult<JsonNode?>(++executions), true));
+        session.Dispatch(Request("one"), Functions());
+        Assert.Empty(peer.Messages);
+        Assert.Equal(1, session.DroppedReplies);
+        session.Dispatch(Request("one"), Functions());
+        Assert.Equal(1, attempts);
+        Assert.Equal(1, executions);
+        session.Dispatch(Request("two"), Functions());
+        var response = Assert.Single(peer.Messages)["rendererFunctionResponse"]!;
+        Assert.Equal("two", (string?)response["functionCallId"]);
+        Assert.Equal(2, (int)response["value"]!);
+        Assert.Equal(2, attempts);
+        Assert.Equal(1, session.DroppedReplies);
+    }
+
+    [Fact]
+    public void QueuedCompletionsRespectSurfaceAndSessionGenerations()
+    {
+        using var old = Surface();
+        using var replacement = Surface();
+        var current = old;
+        var queue = new Queue<Action>();
+        var peer = new Peer();
+        using var session = new VersionOneSession(new() { Peer = peer, AllowDisclosure = (_, _) => true },
+            run => { queue.Enqueue(run); return true; }, () => [current]);
+        session.Register("app", "host", new(_ => true, (_, _) => ValueTask.FromResult<JsonNode?>(null), true));
+        var call = Request("old");
+        call["surfaceId"] = "same";
+        session.Dispatch(call, Functions());
+        current = replacement;
+        queue.Dequeue()();
+        session.Dispatch(Request("isolated"), Functions());
+        session.Reset();
+        queue.Dequeue()();
+        Assert.Empty(peer.Messages);
+    }
+}

@@ -8,24 +8,36 @@ using A2UI.WinUI.Protocol;
 
 namespace A2UI.WinUI.Rendering.Renderers;
 
+// One guard per occurrence. Apply only synchronous native assignments, never await inside the guard.
+internal sealed class InputGuard
+{
+    internal bool Applying { get; private set; }
+
+    internal void Apply(Action update)
+    {
+        bool previous = Applying;
+        Applying = true;
+        try { update(); }
+        finally { Applying = previous; }
+    }
+}
+
 public sealed class ButtonRenderer : IComponentRenderer
 {
     public string ComponentName => "Button";
 
+    internal static Button CreateButton(UIElement? content, bool primary)
+    {
+        var btn = new Button { HorizontalAlignment = HorizontalAlignment.Stretch, Content = content };
+        if (primary && Application.Current.Resources.TryGetValue("AccentButtonStyle", out var accent) && accent is Style style)
+            btn.Style = style;
+        return btn;
+    }
+
     public FrameworkElement Render(A2UIComponentDef c, RenderContext ctx)
     {
-        var btn = new Button { HorizontalAlignment = HorizontalAlignment.Stretch };
-
         var childId = ctx.GetSingleChild(c, "child");
-        if (childId != null)
-            btn.Content = ctx.BuildChild(childId);
-
-        var primary = c.Properties["primary"]?.GetValue<bool>() ?? false;
-        if (primary)
-        {
-            if (Application.Current.Resources.TryGetValue("AccentButtonStyle", out var accentStyle) && accentStyle is Style s)
-                btn.Style = s;
-        }
+        var btn = CreateButton(childId != null ? ctx.BuildChild(childId) : null, c.Properties["primary"]?.GetValue<bool>() ?? false);
 
         var actionNode = c.Properties["action"];
         var actionName = (actionNode is JsonObject ao && ao["name"] is JsonValue nv && nv.TryGetValue<string>(out var n)) ? n : null;
@@ -66,13 +78,11 @@ public sealed class CheckBoxRenderer : IComponentRenderer
         ctx.WatchValue(c.Id, "label", labelVal, LabelUpdate);
 
         var valVal = ctx.GetValue(c, "value");
-        bool inProgrammatic = false;
+        var guard = new InputGuard();
 
         void ValueUpdate()
         {
-            inProgrammatic = true;
-            try { cb.IsChecked = ctx.ResolveBoolean(valVal) ?? false; }
-            finally { inProgrammatic = false; }
+            guard.Apply(() => cb.IsChecked = ctx.ResolveBoolean(valVal) ?? false);
         }
         ValueUpdate();
         ctx.WatchValue(c.Id, "value", valVal, ValueUpdate);
@@ -81,12 +91,12 @@ public sealed class CheckBoxRenderer : IComponentRenderer
         {
             cb.Checked += (_, _) =>
             {
-                if (inProgrammatic) return;
+                if (guard.Applying) return;
                 ctx.DataModel.Write(valVal.Path!, JsonValue.Create(true));
             };
             cb.Unchecked += (_, _) =>
             {
-                if (inProgrammatic) return;
+                if (guard.Applying) return;
                 ctx.DataModel.Write(valVal.Path!, JsonValue.Create(false));
             };
         }
@@ -105,26 +115,9 @@ public sealed class TextFieldRenderer : IComponentRenderer
         bool multiline = fieldType == "longText";
         bool obscured = fieldType == "obscured";
 
-        FrameworkElement element;
-        TextBox? textBox = null;
-        PasswordBox? passwordBox = null;
-
-        if (obscured)
-        {
-            passwordBox = new PasswordBox();
-            element = passwordBox;
-        }
-        else
-        {
-            textBox = new TextBox
-            {
-                AcceptsReturn = multiline,
-                TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
-                MinHeight = multiline ? 80 : 32,
-            };
-            ApplyInputScope(textBox, fieldType);
-            element = textBox;
-        }
+        var element = CreateField(obscured, multiline, fieldType);
+        var textBox = element as TextBox;
+        var passwordBox = element as PasswordBox;
 
         var labelVal = ctx.GetValue(c, "label");
         void LabelUpdate()
@@ -143,17 +136,15 @@ public sealed class TextFieldRenderer : IComponentRenderer
         if (obscured && textVal?.HasPath == true)
             ctx.MarkSecretPath(textVal.Path);
 
-        bool inProgrammatic = false;
+        var guard = new InputGuard();
         void TextUpdate()
         {
-            inProgrammatic = true;
-            try
+            guard.Apply(() =>
             {
                 var s = ctx.ResolveString(textVal) ?? string.Empty;
                 if (textBox != null) textBox.Text = s;
                 if (passwordBox != null) passwordBox.Password = s;
-            }
-            finally { inProgrammatic = false; }
+            });
         }
         TextUpdate();
         ctx.WatchValue(c.Id, "text", textVal, TextUpdate);
@@ -164,7 +155,7 @@ public sealed class TextFieldRenderer : IComponentRenderer
             {
                 textBox.TextChanged += (_, _) =>
                 {
-                    if (inProgrammatic) return;
+                    if (guard.Applying) return;
                     ctx.DataModel.Write(textVal.Path!, JsonValue.Create(textBox.Text));
                 };
             }
@@ -172,7 +163,7 @@ public sealed class TextFieldRenderer : IComponentRenderer
             {
                 passwordBox.PasswordChanged += (_, _) =>
                 {
-                    if (inProgrammatic) return;
+                    if (guard.Applying) return;
                     ctx.DataModel.Write(textVal.Path!, JsonValue.Create(passwordBox.Password));
                 };
             }
@@ -180,6 +171,19 @@ public sealed class TextFieldRenderer : IComponentRenderer
 
         AutomationHelpers.Apply(element, c, ctx);
         return element;
+    }
+
+    internal static FrameworkElement CreateField(bool obscured, bool multiline, string fieldType)
+    {
+        if (obscured) return new PasswordBox();
+        var textBox = new TextBox
+        {
+            AcceptsReturn = multiline,
+            TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
+            MinHeight = multiline ? 80 : 32,
+        };
+        ApplyInputScope(textBox, fieldType);
+        return textBox;
     }
 
     private static void ApplyInputScope(TextBox tb, string fieldType)
@@ -200,19 +204,15 @@ public sealed class DateTimeInputRenderer : IComponentRenderer
 {
     public string ComponentName => "DateTimeInput";
 
-    public FrameworkElement Render(A2UIComponentDef c, RenderContext ctx)
+    internal static (StackPanel, CalendarDatePicker?, TimePicker?) CreatePickers(bool enableDate, bool enableTime, string placeholder)
     {
-        var enableDate = c.Properties["enableDate"]?.GetValue<bool>() ?? true;
-        var enableTime = c.Properties["enableTime"]?.GetValue<bool>() ?? false;
-        var outputFormat = c.Properties["outputFormat"]?.GetValue<string>();
-
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         CalendarDatePicker? datePicker = null;
         TimePicker? timePicker = null;
 
         if (enableDate)
         {
-            datePicker = new CalendarDatePicker { PlaceholderText = ctx.GetString("A2UI_DateTimeSelectDate") };
+            datePicker = new CalendarDatePicker { PlaceholderText = placeholder };
             sp.Children.Add(datePicker);
         }
         if (enableTime)
@@ -220,22 +220,31 @@ public sealed class DateTimeInputRenderer : IComponentRenderer
             timePicker = new TimePicker();
             sp.Children.Add(timePicker);
         }
+        return (sp, datePicker, timePicker);
+    }
+
+    public FrameworkElement Render(A2UIComponentDef c, RenderContext ctx)
+    {
+        var enableDate = c.Properties["enableDate"]?.GetValue<bool>() ?? true;
+        var enableTime = c.Properties["enableTime"]?.GetValue<bool>() ?? false;
+        var outputFormat = c.Properties["outputFormat"]?.GetValue<string>();
+
+        var (sp, datePicker, timePicker) = CreatePickers(enableDate, enableTime,
+            enableDate ? ctx.GetString("A2UI_DateTimeSelectDate") : string.Empty);
 
         var valVal = ctx.GetValue(c, "value");
-        bool inProgrammatic = false;
+        var guard = new InputGuard();
         void ValueUpdate()
         {
             var s = ctx.ResolveString(valVal);
             if (string.IsNullOrEmpty(s)) return;
             if (DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var dto))
             {
-                inProgrammatic = true;
-                try
+                guard.Apply(() =>
                 {
                     if (datePicker != null) datePicker.Date = dto;
                     if (timePicker != null) timePicker.Time = dto.TimeOfDay;
-                }
-                finally { inProgrammatic = false; }
+                });
             }
         }
         ValueUpdate();
@@ -245,7 +254,7 @@ public sealed class DateTimeInputRenderer : IComponentRenderer
         {
             void Push()
             {
-                if (inProgrammatic) return;
+                if (guard.Applying) return;
                 var d = datePicker?.Date ?? DateTimeOffset.Now;
                 var t = timePicker?.Time ?? d.TimeOfDay;
                 var combined = new DateTimeOffset(d.Year, d.Month, d.Day,
@@ -278,6 +287,22 @@ public sealed class MultipleChoiceRenderer : IComponentRenderer
 {
     public string ComponentName => "MultipleChoice";
 
+    internal static ComboBox CreateComboBox(IEnumerable<(string label, string value)> options, string placeholder)
+    {
+        var combo = new ComboBox { PlaceholderText = placeholder };
+        foreach (var (label, value) in options)
+            combo.Items.Add(new ComboBoxItem { Content = label, Tag = value });
+        return combo;
+    }
+
+    internal static ListView CreateListView(IEnumerable<(string label, string value)> options)
+    {
+        var list = new ListView { SelectionMode = ListViewSelectionMode.Multiple, MaxHeight = 240 };
+        foreach (var (label, value) in options)
+            list.Items.Add(new ListViewItem { Content = label, Tag = value });
+        return list;
+    }
+
     public FrameworkElement Render(A2UIComponentDef c, RenderContext ctx)
     {
         var max = c.Properties["maxAllowedSelections"] is JsonValue jv && jv.TryGetValue<int>(out var m) ? m : int.MaxValue;
@@ -287,29 +312,11 @@ public sealed class MultipleChoiceRenderer : IComponentRenderer
 
         if (single)
         {
-            var combo = new ComboBox { PlaceholderText = ctx.GetString("A2UI_MultipleChoiceSelect") };
-            foreach (var (label, value) in options)
-                combo.Items.Add(new ComboBoxItem { Content = label, Tag = value });
+            var combo = CreateComboBox(options, ctx.GetString("A2UI_MultipleChoiceSelect"));
 
             var selVal = ctx.GetValue(c, "selections");
-            bool inProgrammatic = false;
-            void Update()
-            {
-                inProgrammatic = true;
-                try
-                {
-                    var current = ResolveSingle(ctx, selVal);
-                    foreach (var item in combo.Items)
-                    {
-                        if (item is ComboBoxItem cbi && (cbi.Tag as string) == current)
-                        {
-                            combo.SelectedItem = cbi;
-                            break;
-                        }
-                    }
-                }
-                finally { inProgrammatic = false; }
-            }
+            var guard = new InputGuard();
+            void Update() => guard.Apply(() => SelectSingle(combo, ResolveSingle(ctx, selVal)));
             Update();
             ctx.WatchValue(c.Id, "selections", selVal, Update);
 
@@ -317,7 +324,7 @@ public sealed class MultipleChoiceRenderer : IComponentRenderer
             {
                 combo.SelectionChanged += (_, _) =>
                 {
-                    if (inProgrammatic) return;
+                    if (guard.Applying) return;
                     var tag = (combo.SelectedItem as ComboBoxItem)?.Tag as string;
                     // Single-mode writes a scalar string (or null), not a one-element array.
                     // Other components binding to the same path expect a string in single
@@ -332,33 +339,11 @@ public sealed class MultipleChoiceRenderer : IComponentRenderer
         }
         else
         {
-            var list = new ListView { SelectionMode = ListViewSelectionMode.Multiple, MaxHeight = 240 };
-            foreach (var (label, value) in options)
-                list.Items.Add(new ListViewItem { Content = label, Tag = value });
+            var list = CreateListView(options);
 
             var selVal = ctx.GetValue(c, "selections");
-            bool inProgrammatic = false;
-            void Update()
-            {
-                inProgrammatic = true;
-                try
-                {
-                    var current = new HashSet<string>(ResolveMulti(ctx, selVal), StringComparer.Ordinal);
-                    foreach (var item in list.Items)
-                    {
-                        if (item is ListViewItem lvi && lvi.Tag is string tag && current.Contains(tag))
-                        {
-                            if (!list.SelectedItems.Contains(lvi))
-                                list.SelectedItems.Add(lvi);
-                        }
-                        else if (item is ListViewItem lvi2 && list.SelectedItems.Contains(lvi2))
-                        {
-                            list.SelectedItems.Remove(lvi2);
-                        }
-                    }
-                }
-                finally { inProgrammatic = false; }
-            }
+            var guard = new InputGuard();
+            void Update() => guard.Apply(() => SelectMultiple(list, ResolveMulti(ctx, selVal)));
             Update();
             ctx.WatchValue(c.Id, "selections", selVal, Update);
 
@@ -366,7 +351,7 @@ public sealed class MultipleChoiceRenderer : IComponentRenderer
             {
                 list.SelectionChanged += (_, _) =>
                 {
-                    if (inProgrammatic) return;
+                    if (guard.Applying) return;
                     var arr = new JsonArray();
                     foreach (var sel in list.SelectedItems)
                         if (sel is ListViewItem lvi && lvi.Tag is string tag) arr.Add(JsonValue.Create(tag));
@@ -375,6 +360,35 @@ public sealed class MultipleChoiceRenderer : IComponentRenderer
             }
             AutomationHelpers.Apply(list, c, ctx);
             return list;
+        }
+    }
+
+    internal static void SelectSingle(ComboBox combo, string? current)
+    {
+        foreach (var item in combo.Items)
+        {
+            if (item is ComboBoxItem cbi && (cbi.Tag as string) == current)
+            {
+                combo.SelectedItem = cbi;
+                break;
+            }
+        }
+    }
+
+    internal static void SelectMultiple(ListView list, IEnumerable<string> values)
+    {
+        var current = new HashSet<string>(values, StringComparer.Ordinal);
+        foreach (var item in list.Items)
+        {
+            if (item is ListViewItem lvi && lvi.Tag is string tag && current.Contains(tag))
+            {
+                if (!list.SelectedItems.Contains(lvi))
+                    list.SelectedItems.Add(lvi);
+            }
+            else if (item is ListViewItem lvi2 && list.SelectedItems.Contains(lvi2))
+            {
+                list.SelectedItems.Remove(lvi2);
+            }
         }
     }
 
@@ -431,24 +445,23 @@ public sealed class SliderRenderer : IComponentRenderer
 {
     public string ComponentName => "Slider";
 
+    internal static Slider CreateSlider(double minimum, double maximum) =>
+        new() { Minimum = minimum, Maximum = maximum };
+
     public FrameworkElement Render(A2UIComponentDef c, RenderContext ctx)
     {
-        var slider = new Slider
-        {
-            Minimum = c.Properties["minValue"] is JsonValue jvmin && jvmin.TryGetValue<double>(out var mn) ? mn : 0,
-            Maximum = c.Properties["maxValue"] is JsonValue jvmax && jvmax.TryGetValue<double>(out var mx) ? mx : 100,
-        };
+        var slider = CreateSlider(
+            c.Properties["minValue"] is JsonValue jvmin && jvmin.TryGetValue<double>(out var mn) ? mn : 0,
+            c.Properties["maxValue"] is JsonValue jvmax && jvmax.TryGetValue<double>(out var mx) ? mx : 100);
         var valVal = ctx.GetValue(c, "value");
-        bool inProgrammatic = false;
+        var guard = new InputGuard();
         void Update()
         {
-            inProgrammatic = true;
-            try
+            guard.Apply(() =>
             {
                 var n = ctx.ResolveNumber(valVal);
                 if (n.HasValue) slider.Value = n.Value;
-            }
-            finally { inProgrammatic = false; }
+            });
         }
         Update();
         ctx.WatchValue(c.Id, "value", valVal, Update);
@@ -457,7 +470,7 @@ public sealed class SliderRenderer : IComponentRenderer
         {
             slider.ValueChanged += (_, e) =>
             {
-                if (inProgrammatic) return;
+                if (guard.Applying) return;
                 ctx.DataModel.Write(valVal.Path!, JsonValue.Create(e.NewValue));
             };
         }

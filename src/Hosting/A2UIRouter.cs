@@ -32,6 +32,7 @@ public sealed class A2UIRouter : IDisposable
     private readonly DataModelStore _dataModel;
     private readonly ComponentRendererRegistry _registry;
     private readonly IActionSink? _actions;
+    private readonly MediaResolver _media;
     private readonly MediaResolver? _ownedMedia;
     private readonly Func<string, string?>? _localize;
     private bool _disposed;
@@ -40,6 +41,63 @@ public sealed class A2UIRouter : IDisposable
     private readonly Action<A2UILogLevel, string>? _logger;
     private readonly IA2UITelemetry _telemetry;
     private readonly Dictionary<string, SurfaceHost> _surfaces = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, VersionedSurface> _versioned = new(StringComparer.Ordinal);
+
+    // Standalone opt-in only. Companion's existing action transport is not a 1.0 peer.
+    internal NativeCatalog? Catalog { get; set; }
+    internal VersionOneSession? Session { get; private set; }
+    /// <summary>Raised on the UI thread. Mount the supplied root until SurfaceDeleted.</summary>
+    public event Action<VersionOneView>? VersionOneCreated;
+
+    /// <summary>Opt into local 1.0 rendering on this connection. Call once on the owning UI thread before Push.</summary>
+    public void EnableVersionOne(VersionOneHost host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (!_dispatcher.HasThreadAccess || Catalog != null) throw new InvalidOperationException("Configure once on the UI thread.");
+        Session = new(host, Schedule, () => _versioned.Values.Select(surface => surface.Context));
+        Catalog = new(new(host.Locale, host.TimeZone, host.Clock)) { Media = _media };
+    }
+    /// <summary>Allow an agent function after checking its resolved arguments. No implicit unknown-function forwarding.</summary>
+    public void DeclareAgentFunction(string catalog, string name, Func<System.Text.Json.Nodes.JsonObject, bool> validate)
+    {
+        ArgumentNullException.ThrowIfNull(validate);
+        RequireConfiguration();
+        Catalog!.DeclareAgentFunction(catalog, name, validate);
+    }
+
+    /// <summary>Opt a trusted local catalog into fallback routing before mounting. Unknown names
+    /// are denied by default. The per-envelope disclosure policy still applies to every request.</summary>
+    public void ConfigureAgentRouting(string catalog, System.Text.Json.Nodes.JsonObject? declarations, bool allowUndeclared = false)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(catalog);
+        RequireConfiguration();
+        Catalog!.ConfigureRouting(catalog, declarations, allowUndeclared);
+    }
+
+    /// <summary>Expose a host operation to this authenticated peer. Validate arguments before running;
+    /// return null for void. Honor cancellation and do not block the dispatcher.</summary>
+    public void RegisterAgentCallable(string catalog, string name,
+        Func<System.Text.Json.Nodes.JsonObject, bool> validate,
+        Func<System.Text.Json.Nodes.JsonObject, CancellationToken, ValueTask<System.Text.Json.Nodes.JsonNode?>> execute)
+    {
+        ArgumentNullException.ThrowIfNull(validate);
+        ArgumentNullException.ThrowIfNull(execute);
+        RequireConfiguration();
+        Session!.Register(catalog, name, new(validate, execute, AgentAllowed: true));
+    }
+
+    private void RequireConfiguration()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (!_dispatcher.HasThreadAccess || Session == null || _versioned.Count != 0)
+            throw new InvalidOperationException("Configure 1.0 before mounting surfaces.");
+    }
+
+    internal event Action<VersionedSurface>? VersionedCreated;
+    internal event Action<string>? VersionedError;
+    internal event Action<SurfaceFault>? Rejected;
+    internal ValidationPolicy Validation { get; set; } = new();
 
     public event EventHandler<SurfaceHost>? SurfaceCreated;
     public event EventHandler<SurfaceHost>? SurfaceRendered;
@@ -57,6 +115,7 @@ public sealed class A2UIRouter : IDisposable
         _dispatcher = dispatcher;
         _dataModel = new DataModelStore(Schedule, diagnostic);
         _ownedMedia = ownedMedia ? media : null;
+        _media = media;
         _registry = ComponentRendererRegistry.BuildDefault(media);
         _actions = actions;
         _logger = diagnostic;
@@ -122,17 +181,22 @@ public sealed class A2UIRouter : IDisposable
         }
         if (!_dispatcher.TryEnqueue(Cleanup))
         {
-            // The dispatcher will never run the queued cleanup. Surface XAML
-            // cannot be torn down safely off-thread, but the owned
+            // The dispatcher will never run the queued cleanup, so release
+            // off-thread what can be released instead of leaking: the owned
             // MediaResolver's HttpClient disposal is thread-safe and cancels
-            // in-flight fetches, so release it here instead of leaking.
+            // in-flight fetches, and the 1.0 session's Dispose cancels its
+            // generation CTS and clears its tracking sets. A rejected enqueue
+            // means the dispatcher is already shutting down and session entry
+            // points guard on the disposed flag, so the only residual race is
+            // with a callback already running inline on the UI thread.
+            Session?.Dispose();
             _ownedMedia?.Dispose();
         }
     }
 
     private void Cleanup()
     {
-        try { Clear(); }
+        try { Session?.Dispose(); Clear(); }
         finally { _ownedMedia?.Dispose(); }
     }
 
@@ -154,7 +218,11 @@ public sealed class A2UIRouter : IDisposable
     /// <summary>Push a JSONL blob. Each line is parsed independently.</summary>
     public void Push(string jsonl)
     {
-        foreach (var msg in A2UIMessageParser.Parse(jsonl, _logger))
+        foreach (var msg in A2UIMessageParser.ParseForRouter(jsonl, _logger, Session == null ? null :
+            error => DispatchToUI(() => Session.Send("error", error)),
+            (reason, path) => DispatchToUI(() => Rejected?.Invoke(new SurfaceFault("VALIDATION_FAILED", reason, path))),
+            _dispatcher.HasThreadAccess && Catalog != null ? Catalog.ProtocolOf : null,
+            ignoreLegacyTheme: Catalog != null && Validation is { Strict: false, IgnoreLegacyTheme: true }))
         {
             DispatchOnUI(msg);
         }
@@ -164,15 +232,23 @@ public sealed class A2UIRouter : IDisposable
 
     private void Clear()
     {
+        Session?.Reset();
         var removed = SnapshotSurfaces();
         _surfaces.Clear();
+        var versioned = _versioned.Values.ToArray();
+        _versioned.Clear();
+        foreach (var surface in versioned)
+        {
+            surface.Dispose();
+            _dataModel.Release(surface.Id);
+        }
         _dataModel.RemoveAll();
         foreach (var (_, surface) in removed)
         {
             try { surface.Dispose(); }
             catch (Exception) { _logger?.Invoke(A2UILogLevel.Debug, "[A2UI] surface cleanup failed"); }
         }
-        foreach (var (id, _) in removed)
+        foreach (var id in removed.Select(pair => pair.Key).Concat(versioned.Select(surface => surface.Id)))
         {
             try { SurfaceDeleted?.Invoke(this, id); }
             catch (Exception) { _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] surface deletion callback failed"); }
@@ -232,6 +308,19 @@ public sealed class A2UIRouter : IDisposable
 
     private void Apply(A2UIMessage msg)
     {
+        var legacyId = msg switch
+        {
+            SurfaceUpdateMessage update => update.SurfaceId,
+            BeginRenderingMessage begin => begin.SurfaceId,
+            DataModelUpdateMessage data => data.SurfaceId,
+            DeleteSurfaceMessage delete => delete.SurfaceId,
+            _ => null,
+        };
+        if (legacyId != null && _versioned.ContainsKey(legacyId))
+        {
+            VersionedError?.Invoke("INTEGRITY_ERROR");
+            return;
+        }
         switch (msg)
         {
             case SurfaceUpdateMessage su:
@@ -282,9 +371,95 @@ public sealed class A2UIRouter : IDisposable
                 break;
             }
 
+            case VersionedEnvelope envelope:
+                if (Catalog is null) _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Versioned operation unavailable on this host");
+                else
+                {
+                    SurfaceFault? fault = null;
+                    try
+                    {
+                        if (ApplyVersioned(envelope, Catalog, out var detail) is { } error)
+                            fault = new SurfaceFault(error, detail ?? "Surface operation rejected.");
+                    }
+                    catch (SurfaceFault issue) { fault = issue; }
+                    if (fault == null) break;
+                    if (envelope.Body["surfaceId"] is { } target)
+                        Session?.Report(target.GetValue<string>(), fault.Code, fault.Message, fault.Path);
+                    Rejected?.Invoke(fault);
+                    VersionedError?.Invoke(fault.Code);
+                }
+                break;
+
             case UnknownEnvelopeMessage:
                 _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Unknown envelope kind; skipping");
                 break;
+        }
+    }
+
+    private string? ApplyVersioned(VersionedEnvelope envelope, NativeCatalog catalog, out string? detail)
+    {
+        detail = null;
+        var body = envelope.Body;
+        if (envelope.Operation is "callRendererFunction" or "agentFunctionResponse")
+        {
+            if (Session == null) return "INVALID_FUNCTION_CALL";
+            if (envelope.Operation == "callRendererFunction") Session.Dispatch(body, catalog.Functions, catalog);
+            else Session.Accept(body);
+            return null;
+        }
+        var id = body["surfaceId"]!.GetValue<string>();
+        if (envelope.Operation == "createSurface")
+        {
+            if (_versioned.ContainsKey(id))
+            {
+                detail = "Surface already exists.";
+                return "INTEGRITY_ERROR";
+            }
+            if (_surfaces.ContainsKey(id) || !_dataModel.TryReserve(id)) return "INTEGRITY_ERROR";
+            VersionedSurface? created = null;
+            try
+            {
+                if (body["sendDataModel"]?.GetValue<bool>() == true && Session?.CanSync(id) != true)
+                    return "INTEGRITY_ERROR";
+                created = new VersionedSurface(catalog, body, Session);
+                if (created.Update(body["components"] as System.Text.Json.Nodes.JsonArray, Validation) is { } invalid) return invalid;
+                _versioned.Add(id, created);
+            }
+            finally
+            {
+                if (!_versioned.ContainsKey(id))
+                {
+                    _dataModel.Release(id);
+                    created?.Dispose();
+                }
+            }
+            created.Activate();
+            VersionedCreated?.Invoke(created);
+            VersionOneCreated?.Invoke(new(id, created.Root));
+            return null;
+        }
+        if (!_versioned.TryGetValue(id, out var surface))
+        {
+            // Do not echo arbitrary surface strings into human-readable diagnostics.
+            detail = Identifier.Valid(id) ? $"Surface not found: {id}" : "Surface not found.";
+            return envelope.Operation == "deleteSurface" && !_dataModel.ContainsLegacy(id) ? null : "INTEGRITY_ERROR";
+        }
+        switch (envelope.Operation)
+        {
+            case "updateComponents":
+                return surface.Update(body["components"]!.AsArray(), Validation);
+            case "updateDataModel":
+                if (surface.Data.Write(body["path"]?.GetValue<string>() ?? "/", body["value"], out var failure)) return null;
+                detail = failure?.Message;
+                return "DATA_ERROR";
+            case "deleteSurface":
+                _versioned.Remove(id);
+                _dataModel.Release(id);
+                surface.Dispose();
+                SurfaceDeleted?.Invoke(this, id);
+                return null;
+            default:
+                return "VALIDATION_FAILED";
         }
     }
 

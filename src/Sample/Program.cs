@@ -44,12 +44,18 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
         page.Children.Add(commands);
         page.Children.Add(surfaces);
         page.Children.Add(_output);
-        _window = new Window { Title = "A2UI 0.8", Content = new ScrollViewer { Content = page } };
+        _window = new Window { Title = "A2UI 0.8 and 1.0 Text", Content = new ScrollViewer { Content = page } };
         var record = new CheckBox { Content = "Record actions", IsChecked = true };
         A2UIRouter CreateRouter()
         {
             var router = A2UIRouter.Create(_window.DispatcherQueue, record.IsChecked == true ? this : null);
             var mounted = new Dictionary<string, FrameworkElement>();
+            router.EnableVersionOne(new VersionOneHost());
+            router.VersionOneCreated += view =>
+            {
+                mounted.Add(view.SurfaceId, view.Root);
+                surfaces.Children.Add(view.Root);
+            };
             router.SurfaceCreated += (_, host) =>
             {
                 mounted.Add(host.SurfaceId, host.RootElement);
@@ -82,6 +88,9 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
         Command("Second surface", () => Load("second.jsonl"));
         Command("Reset", Reset);
         commands.Children.Add(record);
+        Command("1.0 Text", () => Load("greeting.jsonl"));
+        Command("Update Text", () => Load("greeting-update.jsonl"));
+        Command("Delete Text", () => Load("greeting-delete.jsonl"));
         record.Click += (_, _) =>
         {
             renderer.Dispose();

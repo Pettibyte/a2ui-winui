@@ -56,9 +56,42 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
             _window = new Window { Content = panel };
             _window.Activate();
             await loaded.Task.WaitAsync(Timeout);
+            if (Environment.GetEnvironmentVariable("A2UI_CARD") is { Length: > 0 } name)
+            {
+                await CardHarness.RunAsync(name, panel);
+                Environment.ExitCode = 0;
+                return;
+            }
             await RunAsync(panel);
             await RunSeamChecksAsync(panel);
             Console.WriteLine("PASS: mounted form, edit, scoped action, redaction, teardown, defaults, threading, drop counting, leak canary");
+            panel.Children.Clear();
+            await LegacyReuseTests.RunAsync(panel);
+            await TextTests.RunAsync(panel);
+            Console.WriteLine("PASS: 1.0 Text, reactive data, ownership, teardown and adapter fixture with stub Card");
+            await new SessionTests().RunAsync(panel);
+            SlotTests.Run(panel);
+            MutationTests.Run(panel);
+            if (Environment.GetEnvironmentVariable("A2UI_CORPUS") is { Length: > 0 } corpus)
+            {
+                AccessibilityProbes.Run(panel, corpus);
+                ProcessorTests.Run(panel, corpus);
+                await RoutingTests.RunAsync(corpus);
+                await ActionTests.RunAsync(corpus);
+                await SessionTests.OutboundAsync(corpus);
+                SessionTests.Inbound(panel, corpus);
+                await RpcUiTests.RunAsync(panel, corpus);
+                TextScenarios.Run(panel, corpus);
+                await SharedCheckProbes.RunAsync(panel, corpus);
+                await SharedViewProbes.RunAsync(panel, corpus);
+                await NodeTests.RunAsync(panel, corpus);
+                ProcessorTests.Boundaries(panel, corpus);
+                ProcessorTests.Timing(panel, corpus);
+            }
+            using var smoke = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "smoke.json"));
+            Console.WriteLine("FIXTURES: " + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(smoke)));
+            using var assembly = File.OpenRead(typeof(A2UIRouter).Assembly.Location);
+            Console.WriteLine("COMPLETED: " + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(assembly)));
             Environment.ExitCode = 0;
         }
         catch (Exception ex)
@@ -84,8 +117,10 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
         var form = router.Surfaces["profile"];
         var input = Descendants<TextBox>(form.RootElement).Single();
         Check(input.Text == "Ada", "initial data");
+        var echo = Descendants<TextBlock>(form.RootElement).Single(t => t.Text == "Ada");
+        Check(echo.TextWrapping == TextWrapping.Wrap && ReferenceEquals(echo.Style, Resources["BodyTextBlockStyle"]), "legacy body style");
         router.Push("""{"dataModelUpdate":{"surfaceId":"profile","contents":[{"key":"name","valueString":"Lin"}]}}""");
-        Check(input.Text == "Lin", "reactive update");
+        Check(input.Text == "Lin" && echo.Text == "Lin", "reactive update");
         var written = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var model = router.DataModel.GetOrCreate("profile");
         using var subscription = model.Subscribe("/name", () =>

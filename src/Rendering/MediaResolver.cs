@@ -300,10 +300,9 @@ public sealed class MediaResolver : IDisposable
             return null;
         }
         var uri = AsUri(url);
-        if (uri == null) return null;
-        if (string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
-            && IPAddress.TryParse(uri.Host, out var literal)
-            && !MediaAddressPolicy.IsPublicAddress(literal))
+        // IsAllowed also accepts inline images. Only approved HTTPS sources can play.
+        if (uri == null || uri.Scheme != Uri.UriSchemeHttps ||
+            (IPAddress.TryParse(uri.Host, out var literal) && !MediaAddressPolicy.IsPublicAddress(literal)))
         {
             _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Media blocked");
             return null;

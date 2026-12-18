@@ -3,14 +3,18 @@
     <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
     <UseWinUI>true</UseWinUI>
     <IsPackable>true</IsPackable>
-    <Description>Native WinUI 3 renderer for A2UI v0.8.</Description>
+    <Description>Native WinUI 3 renderer for A2UI v0.8 with an opt-in 1.0 Text preview.</Description>
     <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;Sample/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="$(WindowsAppSDKVersion)" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="$(BuildToolsVersion)" PrivateAssets="all" />
     <InternalsVisibleTo Include="Contract.Tests" />
+    <InternalsVisibleTo Include="WinUI.Tests" />
     <InternalsVisibleTo Include="OpenClaw.Tray.UITests" />
+    <EmbeddedResource Include="Protocol/CatalogSources.json" LogicalName="A2UI.CatalogSources.json" />
+    <EmbeddedResource Include="Protocol/Basic.schema.json" LogicalName="A2UI.Basic.schema.json" />
+    <None Include="Tests/Conformance/LICENSE.upstream" Pack="true" PackagePath="/" />
     <PRIResource Remove="Strings/**/*.resw" />
     <EmbeddedResource Include="Strings/*/Renderer.resw" WithCulture="false"
                       LogicalName="A2UI.$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName('%(Identity)')))).resw" />

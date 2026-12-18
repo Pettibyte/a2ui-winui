@@ -13,11 +13,7 @@ public sealed class RowRenderer : IComponentRenderer
 
     public FrameworkElement Render(A2UIComponentDef c, RenderContext ctx)
     {
-        var sp = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = ctx.Theme.Spacing is { } s ? s : 8,
-        };
+        var sp = ContainerHelpers.Stack(Orientation.Horizontal, ctx.Theme.Spacing);
         ContainerHelpers.ApplyDistribution(sp, c.Properties["distribution"]?.GetValue<string>(), horizontal: true);
         ContainerHelpers.ApplyAlignment(sp, c.Properties["alignment"]?.GetValue<string>(), horizontal: true);
 
@@ -36,12 +32,7 @@ public sealed class ColumnRenderer : IComponentRenderer
 
     public FrameworkElement Render(A2UIComponentDef c, RenderContext ctx)
     {
-        var sp = new StackPanel
-        {
-            Orientation = Orientation.Vertical,
-            Spacing = ctx.Theme.Spacing is { } s ? s : 8,
-            MinWidth = 0,
-        };
+        var sp = ContainerHelpers.Stack(Orientation.Vertical, ctx.Theme.Spacing);
         ContainerHelpers.ApplyDistribution(sp, c.Properties["distribution"]?.GetValue<string>(), horizontal: false);
         ContainerHelpers.ApplyAlignment(sp, c.Properties["alignment"]?.GetValue<string>(), horizontal: false);
 
@@ -74,6 +65,12 @@ public sealed class ListRenderer : IComponentRenderer
         var alignmentValue = c.Properties["alignment"]?.GetValue<string>();
         var spacing = ctx.Theme.Spacing is { } sp ? sp : 6.0;
 
+        return CreateList(orientation, spacing, children, new ChildIdTemplate(ctx), alignmentValue);
+    }
+
+    internal static ScrollViewer CreateList(Orientation orientation, double spacing, object children,
+        IElementFactory template, string? alignmentValue)
+    {
         var layout = new StackLayout
         {
             Orientation = orientation,
@@ -84,7 +81,7 @@ public sealed class ListRenderer : IComponentRenderer
         {
             Layout = layout,
             ItemsSource = children,
-            ItemTemplate = new ChildIdTemplate(ctx),
+            ItemTemplate = template,
         };
 
         var scrollViewer = new ScrollViewer
@@ -166,10 +163,19 @@ public sealed class CardRenderer : IComponentRenderer
     {
         // Honor theme.Spacing as the card's padding so a tighter / looser
         // surface theme propagates down. Fallback 16 matches Fluent default.
-        var pad = ctx.Theme.Spacing is { } sp ? sp * 2 : 16;
+        var border = CreateBorder(ctx.Theme.Spacing, ctx.Theme.CornerRadius);
+
+        var childId = ctx.GetSingleChild(c, "child");
+        if (childId != null) border.Child = ctx.BuildChild(childId);
+        return border;
+    }
+
+    internal static Border CreateBorder(double? spacing = null, double? radius = null)
+    {
+        var pad = spacing is { } sp ? sp * 2 : 16;
         var border = new Border
         {
-            CornerRadius = new CornerRadius(ctx.Theme.CornerRadius is { } r ? r : 8),
+            CornerRadius = new CornerRadius(radius is { } r ? r : 8),
             Padding = new Thickness(pad),
             BorderThickness = new Thickness(1),
         };
@@ -177,20 +183,13 @@ public sealed class CardRenderer : IComponentRenderer
             border.Background = bgBrush;
         if (Application.Current.Resources.TryGetValue("CardStrokeColorDefaultBrush", out var bs) && bs is Brush bsBrush)
             border.BorderBrush = bsBrush;
-
-        var childId = ctx.GetSingleChild(c, "child");
-        if (childId != null) border.Child = ctx.BuildChild(childId);
         return border;
     }
 }
 
 public sealed class TabsRenderer : IComponentRenderer
 {
-    public string ComponentName => "Tabs";
-
-    public FrameworkElement Render(A2UIComponentDef c, RenderContext ctx)
-    {
-        var tabs = new TabView
+    internal static TabView CreateTabs() => new TabView
         {
             IsAddTabButtonVisible = false,
             CanReorderTabs = false,
@@ -198,6 +197,18 @@ public sealed class TabsRenderer : IComponentRenderer
             TabWidthMode = TabViewWidthMode.SizeToContent,
             CloseButtonOverlayMode = TabViewCloseButtonOverlayMode.Auto,
         };
+
+    public string ComponentName => "Tabs";
+    internal static TabViewItem CreateTab(string titleText, UIElement? content) => new TabViewItem
+        {
+            Header = titleText,
+            IsClosable = false,
+            Content = content,
+        };
+
+    public FrameworkElement Render(A2UIComponentDef c, RenderContext ctx)
+    {
+        var tabs = CreateTabs();
 
         if (c.Properties["tabItems"] is JsonArray arr)
         {
@@ -209,16 +220,8 @@ public sealed class TabsRenderer : IComponentRenderer
                 var titleText = ctx.ResolveString(titleVal) ?? ctx.GetString("A2UI_TabFallback");
                 var childId = tabObj["child"]?.GetValue<string>();
 
-                var tab = new TabViewItem
-                {
-                    Header = titleText,
-                    IsClosable = false,
-                    Content = childId != null ? ctx.BuildChild(childId) : null,
-                };
-
-                // Live-bind the title if it's path-bound. Key by tab index — never
-                // Guid.NewGuid(), which leaked a subscription on every render and
-                // collided when two tabs had null childId.
+                var tab = CreateTab(titleText, childId != null ? ctx.BuildChild(childId) : null);
+                // Key by index even when two titles have no child ID.
                 if (titleVal?.HasPath == true)
                 {
                     var subKey = $"tab::{tabIndex}::title";
@@ -236,7 +239,24 @@ public sealed class TabsRenderer : IComponentRenderer
 
 public sealed class ModalRenderer : IComponentRenderer
 {
+    internal static Button CreateTrigger(UIElement? entryElement) => new Button
+        {
+            Content = entryElement,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(0),
+        };
+
     public string ComponentName => "Modal";
+    internal static ContentDialog CreateDialog(XamlRoot root, string? titleText, UIElement? contentElement, string close) => new ContentDialog
+        {
+            XamlRoot = root,
+            Title = titleText ?? string.Empty,
+            Content = contentElement,
+            CloseButtonText = close,
+        };
 
     public FrameworkElement Render(A2UIComponentDef c, RenderContext ctx)
     {
@@ -251,15 +271,7 @@ public sealed class ModalRenderer : IComponentRenderer
 
         // Wrap the entry in a Button so we have a uniform click target.
         // (A2UI entry-point may itself be a Button, but it may also be a Card/Text.)
-        var trigger = new Button
-        {
-            Content = entryElement,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            BorderThickness = new Thickness(0),
-            Padding = new Thickness(0),
-        };
+        var trigger = CreateTrigger(entryElement);
 
         var titleVal = ctx.GetValue(c, "title");
         var titleText = ctx.ResolveString(titleVal);
@@ -267,13 +279,7 @@ public sealed class ModalRenderer : IComponentRenderer
         trigger.Click += async (_, _) =>
         {
             if (trigger.XamlRoot is null) return; // not yet in tree
-            var dialog = new ContentDialog
-            {
-                XamlRoot = trigger.XamlRoot,
-                Title = titleText ?? string.Empty,
-                Content = contentElement,
-                CloseButtonText = ctx.GetString("A2UI_ModalClose"),
-            };
+            var dialog = CreateDialog(trigger.XamlRoot, titleText, contentElement, ctx.GetString("A2UI_ModalClose"));
             try { await dialog.ShowAsync(); }
             // slopwatch-ignore: SW003 Cleanup is best-effort; failure cannot improve caller state and the original outcome is preserved.
             catch { /* ContentDialog throws if another dialog is open; swallow */ }
@@ -290,6 +296,11 @@ public sealed class DividerRenderer : IComponentRenderer
     public FrameworkElement Render(A2UIComponentDef c, RenderContext ctx)
     {
         var axis = c.Properties["axis"]?.GetValue<string>() ?? "horizontal";
+        return CreateLine(axis, ctx.Theme.Spacing);
+    }
+
+    internal static Microsoft.UI.Xaml.Shapes.Rectangle CreateLine(string axis, double? spacing = null)
+    {
         var rect = new Microsoft.UI.Xaml.Shapes.Rectangle();
         if (axis.Equals("vertical", StringComparison.OrdinalIgnoreCase))
         {
@@ -303,7 +314,7 @@ public sealed class DividerRenderer : IComponentRenderer
             rect.HorizontalAlignment = HorizontalAlignment.Stretch;
             rect.VerticalAlignment = VerticalAlignment.Center;
         }
-        var marginV = ctx.Theme.Spacing is { } sp ? sp / 2 : 4;
+        var marginV = spacing is { } sp ? sp / 2 : 4;
         rect.Margin = new Thickness(0, marginV, 0, marginV);
         if (Application.Current.Resources.TryGetValue("DividerStrokeColorDefaultBrush", out var divBrush) && divBrush is Brush b)
             rect.Fill = b;
@@ -315,7 +326,10 @@ public sealed class DividerRenderer : IComponentRenderer
 
 internal static class ContainerHelpers
 {
-    public static void ApplyDistribution(StackPanel sp, string? value, bool horizontal)
+    internal static StackPanel Stack(Orientation orientation, double? spacing = null) =>
+        new() { Orientation = orientation, Spacing = spacing ?? 8, MinWidth = 0 };
+
+    public static void ApplyDistribution(FrameworkElement sp, string? value, bool horizontal)
     {
         if (value == null) return;
         // StackPanel doesn't have a true justify-content; map to alignment of the panel itself.
@@ -343,7 +357,7 @@ internal static class ContainerHelpers
         }
     }
 
-    public static void ApplyAlignment(StackPanel sp, string? value, bool horizontal)
+    public static void ApplyAlignment(FrameworkElement sp, string? value, bool horizontal)
     {
         if (value == null) return;
         // Cross-axis alignment.

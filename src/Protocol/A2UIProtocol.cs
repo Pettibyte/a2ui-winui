@@ -199,7 +199,12 @@ public static class A2UIMessageParser
 
     public static IEnumerable<A2UIMessage> Parse(string jsonl) => Parse(jsonl, logger: null);
 
-    public static IEnumerable<A2UIMessage> Parse(string jsonl, Action<A2UILogLevel, string>? logger)
+    public static IEnumerable<A2UIMessage> Parse(string jsonl, Action<A2UILogLevel, string>? logger) =>
+        ParseForRouter(jsonl, logger, null);
+
+    internal static IEnumerable<A2UIMessage> ParseForRouter(string jsonl, Action<A2UILogLevel, string>? logger,
+        Action<JsonObject>? rejected, Action<string, string?>? invalid = null, Func<string, string?>? catalogVersion = null,
+        bool ignoreLegacyTheme = false)
     {
         if (string.IsNullOrWhiteSpace(jsonl)) yield break;
 
@@ -225,9 +230,11 @@ public static class A2UIMessageParser
                     else
                     {
                         A2UIMessage? msg = null;
-                        try { msg = ParseLine(trimmed); }
+                        JsonObject? reason = null;
+                        try { msg = ParseLine(trimmed, rejected == null ? null : error => { reason = error; rejected(error); }, catalogVersion, ignoreLegacyTheme); }
                         catch (Exception ex) when (ex is JsonException or FormatException)
                         {
+                            invalid?.Invoke(ex is FormatException ? ex.Message : "Invalid JSON", (string?)reason?["path"]);
                             // Input, identifiers and exception messages can contain credentials.
                             logger?.Invoke(A2UILogLevel.Warning, "[A2UI] dropping malformed JSONL line");
                         }
@@ -244,10 +251,37 @@ public static class A2UIMessageParser
 
     private static readonly char[] s_lineSeparators = { '\r', '\n' };
 
-    public static A2UIMessage? ParseLine(string json)
+    public static A2UIMessage? ParseLine(string json) => ParseLine(json, null);
+
+    private static A2UIMessage? ParseLine(string json, Action<JsonObject>? rejected, Func<string, string?>? catalogVersion = null,
+        bool ignoreLegacyTheme = false)
     {
-        var node = JsonNode.Parse(json);
-        if (node is not JsonObject root) return null;
+        if (json.Length > MaxLineLength) throw new FormatException("Oversize A2UI message.");
+        var node = JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false });
+        if (node is not JsonObject root || root.Count == 0) return null;
+
+        // deleteSurface has the same spelling in both protocols. Never dispatch a
+        // versioned or ambiguous envelope through the implicit legacy lifecycle.
+        if (root.ContainsKey("version"))
+        {
+            if (catalogVersion != null && root["version"] is JsonValue version && version.TryGetValue<string>(out var wire)
+                && wire is "v0.8" or "v0.9" or "v0.9.1" && root["createSurface"] is JsonObject creation
+                && creation["catalogId"] is JsonValue id && id.TryGetValue<string>(out var catalog)
+                && catalogVersion(catalog) is { } registered && registered != wire)
+                throw new FormatException($"Catalog protocol version does not match message protocol version ({wire})");
+            try { return VersionedEnvelope.Read(root, ignoreLegacyTheme); }
+            catch (FormatException)
+            {
+                if (rejected != null && VersionedEnvelope.Rejection(root) is { } error) rejected(error);
+                throw;
+            }
+        }
+        if (root.Count != 1) throw new FormatException("Message contains multiple conflicting update actions");
+        if (root.Any(field => VersionedEnvelope.RequiresVersion(field.Key)))
+            throw new FormatException("Missing required version field");
+        if (root.First().Value is JsonObject legacy && legacy.ContainsKey("surfaceId") &&
+            legacy["surfaceId"]?.GetValueKind() != JsonValueKind.String)
+            throw new FormatException("surfaceId must be a string");
 
         // surfaceUpdate
         if (root["surfaceUpdate"] is JsonObject su)
@@ -300,15 +334,7 @@ public static class A2UIMessageParser
             return new DeleteSurfaceMessage { SurfaceId = RequireString(ds, "surfaceId") };
         }
 
-        // Empty root object: nothing to dispatch on. Return null so the
-        // caller's per-line error path logs a malformed-input warning instead
-        // of returning UnknownEnvelopeMessage{ Kind="" }, which would
-        // present as a normal-but-unsupported envelope and confuse triage.
-        if (root.Count == 0) return null;
-
-        var kind = string.Empty;
-        foreach (var kv in root) { kind = kv.Key; break; }
-        return new UnknownEnvelopeMessage { Kind = kind, Body = root };
+        return new UnknownEnvelopeMessage { Kind = root.First().Key, Body = root };
     }
 
     private static A2UIComponentDef? ParseComponent(JsonObject co)
