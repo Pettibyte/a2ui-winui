@@ -2,10 +2,9 @@ using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using OpenClawTray.A2UI.Protocol;
-using OpenClawTray.Helpers;
+using A2UI.WinUI.Protocol;
 
-namespace OpenClawTray.A2UI.Rendering.Renderers;
+namespace A2UI.WinUI.Rendering.Renderers;
 
 /// <summary>
 /// Placeholder for unrecognized component types. Never crashes; surfaces
@@ -30,9 +29,9 @@ internal sealed class UnknownRenderer : IComponentRenderer
         stack.Children.Add(new FontIcon
         {
             Glyph = "", // outlined warning
-            FontFamily = FluentIconCatalog.SymbolThemeFontFamily,
+            FontFamily = (Microsoft.UI.Xaml.Media.FontFamily)Application.Current.Resources["SymbolThemeFontFamily"],
         });
-        var template = OpenClawTray.Helpers.LocalizationHelper.GetString("A2UI_UnsupportedComponent");
+        var template = ctx.GetString("A2UI_UnsupportedComponent");
         stack.Children.Add(new TextBlock
         {
             Text = string.Format(System.Globalization.CultureInfo.CurrentCulture, template, component.ComponentName),

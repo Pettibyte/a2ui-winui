@@ -10,7 +10,7 @@
 //   if (!SvgGeometryBudget.TryPrepareSvgForDecode(bytes, out var svgBytes, out var rejection))
 //   { /* log and show the broken-image fallback */ }
 
-namespace OpenClawTray.A2UI.Rendering;
+namespace A2UI.WinUI.Rendering;
 
 /// <summary>
 /// Pure byte-level policy for SVG bytes on their way to the decoder: unsupported-encoding

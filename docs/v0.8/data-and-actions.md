@@ -160,7 +160,7 @@ After context is built, both impls hand off to a transport:
     `LoggingActionTransport`) until one delivers.
 
 For the gateway path, `GatewayActionTransport`
-(`src/Actions/GatewayActionTransport.cs`) emits
+(`src/OpenClaw.Tray.WinUI/CanvasAdapters/GatewayActionTransport.cs`) emits
 an `agent.request` node event:
 
 ```jsonc

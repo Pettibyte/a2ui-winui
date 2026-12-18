@@ -8,10 +8,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
-using OpenClaw.Shared;
 using Windows.Storage.Streams;
 
-namespace OpenClawTray.A2UI.Rendering;
+namespace A2UI.WinUI.Rendering;
 
 /// <summary>
 /// Single resolver for image/video/audio URLs in A2UI surfaces. Enforces the
@@ -24,7 +23,7 @@ namespace OpenClawTray.A2UI.Rendering;
 /// </summary>
 public sealed class MediaResolver : IDisposable
 {
-    private readonly IOpenClawLogger _logger;
+    private readonly Action<A2UILogLevel, string>? _logger;
     private readonly HashSet<string> _hostAllowlist = new(StringComparer.OrdinalIgnoreCase);
     private readonly HttpClient _http;
     private bool _disposed;
@@ -37,13 +36,13 @@ public sealed class MediaResolver : IDisposable
     /// <summary>Bound on SVG SetSourceAsync. SVG render time isn't bounded by the byte cap (a 1 MiB path expression can be pathologically expensive), so cap wall time here.</summary>
     internal static readonly TimeSpan SvgRenderTimeout = TimeSpan.FromSeconds(8);
 
-    public MediaResolver(IOpenClawLogger logger) : this(logger, handler: null) { }
+    public MediaResolver(Action<A2UILogLevel, string>? logger = null) : this(logger, handler: null) { }
 
     /// <summary>
     /// Test seam: pass a custom <see cref="HttpMessageHandler"/> to stub the
     /// network. Production callers use the parameterless overload.
     /// </summary>
-    public MediaResolver(IOpenClawLogger logger, HttpMessageHandler? handler)
+    internal MediaResolver(Action<A2UILogLevel, string>? logger, HttpMessageHandler? handler)
     {
         _logger = logger;
         _http = handler != null
@@ -58,7 +57,7 @@ public sealed class MediaResolver : IDisposable
     /// allowlist hostname check and the actual TCP connect: a hostile DNS
     /// server could otherwise return an internal IP for an allowlisted name).
     /// </summary>
-    private static SocketsHttpHandler BuildSafeHandler(IOpenClawLogger logger)
+    private static SocketsHttpHandler BuildSafeHandler(Action<A2UILogLevel, string>? logger)
     {
         return new SocketsHttpHandler
         {
@@ -80,9 +79,9 @@ public sealed class MediaResolver : IDisposable
                 // record slip through.
                 foreach (var ip in addresses)
                 {
-                    if (!HttpUrlRiskEvaluator.IsPublicAddress(ip))
+                    if (!MediaAddressPolicy.IsPublicAddress(ip))
                     {
-                        logger.Warn($"[A2UI] Refusing to connect to '{ctx.DnsEndPoint.Host}': resolved to non-public address {ip}");
+                        logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Refusing to connect to non-public address");
                         throw new HttpRequestException($"Refusing to connect to non-public address {ip} for host '{ctx.DnsEndPoint.Host}'");
                     }
                 }
@@ -111,7 +110,7 @@ public sealed class MediaResolver : IDisposable
         // also tears down the SocketsHttpHandler and its connection pool.
         // The test seam path (handler:null overload above) uses
         // disposeHandler:false, so the test owns the handler lifecycle.
-        try { _http.Dispose(); } catch (Exception ex) { _logger.Debug($"[A2UI] MediaResolver dispose: {ex.Message}"); }
+        try { _http.Dispose(); } catch (Exception) { _logger?.Invoke(A2UILogLevel.Debug, "[A2UI] MediaResolver dispose"); }
     }
 
     public void AllowHost(string host)
@@ -174,7 +173,7 @@ public sealed class MediaResolver : IDisposable
     {
         if (!IsAllowed(url))
         {
-            _logger.Warn($"[A2UI] Image blocked: {Truncate(url)}");
+            _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Image blocked");
             return null;
         }
         try
@@ -185,12 +184,12 @@ public sealed class MediaResolver : IDisposable
             {
                 if (!TryDecodeDataUrl(url, out bytes, out mimeIsSvg))
                 {
-                    _logger.Warn($"[A2UI] data: image decode failed for {Truncate(url)}");
+                    _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] data: image decode failed");
                     return null;
                 }
                 if (bytes.LongLength > DataUrlMaxBytes)
                 {
-                    _logger.Warn($"[A2UI] data: image exceeds cap ({bytes.LongLength} > {DataUrlMaxBytes})");
+                    _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] data: image exceeds cap ({bytes.LongLength} > {DataUrlMaxBytes})");
                     return null;
                 }
             }
@@ -210,9 +209,9 @@ public sealed class MediaResolver : IDisposable
             return await BitmapFromBytes(bytes).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.Warn($"[A2UI] Image fetch failed for {Truncate(url)}: {ex.Message}");
+            _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Image fetch failed");
             return null;
         }
     }
@@ -247,13 +246,13 @@ public sealed class MediaResolver : IDisposable
             .ConfigureAwait(false);
         if (!resp.IsSuccessStatusCode)
         {
-            _logger.Warn($"[A2UI] Image fetch HTTP {(int)resp.StatusCode} for {Truncate(url)}");
+            _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] Image fetch HTTP {(int)resp.StatusCode}");
             return null;
         }
         var contentLength = resp.Content.Headers.ContentLength;
         if (contentLength is long cl && cl > RemoteImageMaxBytes)
         {
-            _logger.Warn($"[A2UI] Image rejected by Content-Length ({cl} > {RemoteImageMaxBytes}) for {Truncate(url)}");
+            _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] Image rejected by Content-Length ({cl} > {RemoteImageMaxBytes})");
             return null;
         }
 
@@ -270,7 +269,7 @@ public sealed class MediaResolver : IDisposable
             total += read;
             if (total > RemoteImageMaxBytes)
             {
-                _logger.Warn($"[A2UI] Image stream exceeded cap ({total} > {RemoteImageMaxBytes}) for {Truncate(url)}");
+                _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] Image stream exceeded cap ({total} > {RemoteImageMaxBytes})");
                 return null;
             }
             ms.Write(buffer, 0, read);
@@ -297,16 +296,16 @@ public sealed class MediaResolver : IDisposable
     {
         if (!IsAllowed(url))
         {
-            _logger.Warn($"[A2UI] Media blocked: {Truncate(url)}");
+            _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Media blocked");
             return null;
         }
         var uri = AsUri(url);
         if (uri == null) return null;
         if (string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
             && IPAddress.TryParse(uri.Host, out var literal)
-            && !HttpUrlRiskEvaluator.IsPublicAddress(literal))
+            && !MediaAddressPolicy.IsPublicAddress(literal))
         {
-            _logger.Warn($"[A2UI] Media blocked: host '{uri.Host}' is not public");
+            _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Media blocked");
             return null;
         }
         return uri;
@@ -341,7 +340,7 @@ public sealed class MediaResolver : IDisposable
     {
         if (!SvgGeometryBudget.TryPrepareSvgForDecode(bytes, out var sanitized, out var rejection))
         {
-            _logger.Warn($"[A2UI] SVG rejected before decode: {rejection}");
+            _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] SVG rejected before decode: {rejection}");
             return null;
         }
 
@@ -349,7 +348,7 @@ public sealed class MediaResolver : IDisposable
 
         if (!await s_svgDecodeSemaphore.WaitAsync(SvgRenderTimeout, cancellationToken))
         {
-            _logger.Warn("[A2UI] SVG decode queue saturated");
+            _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] SVG decode queue saturated");
             return null;
         }
 
@@ -375,12 +374,12 @@ public sealed class MediaResolver : IDisposable
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
-                _logger.Warn("[A2UI] SVG decode timed out");
+                _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] SVG decode timed out");
                 return null;
             }
             if (status != SvgImageSourceLoadStatus.Success)
             {
-                _logger.Warn($"[A2UI] SVG decode failed: {status}");
+                _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] SVG decode failed: {status}");
                 return null;
             }
             return svg;
@@ -406,12 +405,4 @@ public sealed class MediaResolver : IDisposable
             || head.StartsWith("<!DOCTYPE", StringComparison.OrdinalIgnoreCase);
     }
 
-    // Truncation alone leaks query/fragment for any URL shorter than 60
-    // chars. Sanitize first (drop query+fragment, keep first path segment),
-    // then bound the length so the format strings stay tidy.
-    private static string Truncate(string s)
-    {
-        var sanitized = UrlLogSanitizer.Sanitize(s);
-        return sanitized.Length <= 60 ? sanitized : sanitized.Substring(0, 60) + "...";
-    }
 }

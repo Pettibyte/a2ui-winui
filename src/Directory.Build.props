@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.8.0-preview.1</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <WindowsAppSDKVersion>2.7.0</WindowsAppSDKVersion>
+    <BuildToolsVersion>10.0.28000.3231</BuildToolsVersion>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+  </PropertyGroup>
+</Project>

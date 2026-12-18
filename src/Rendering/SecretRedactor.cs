@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json.Nodes;
 
-namespace OpenClawTray.A2UI.Rendering;
+namespace A2UI.WinUI.Rendering;
 
 /// <summary>
 /// Runtime defense for secrets in the surface data model. Combines two

@@ -1,8 +1,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
-using OpenClawTray.A2UI.Protocol;
+using A2UI.WinUI.Protocol;
 
-namespace OpenClawTray.A2UI.Rendering;
+namespace A2UI.WinUI.Rendering;
 
 /// <summary>
 /// Wires A2UI <c>label</c> / <c>description</c> properties to WinUI

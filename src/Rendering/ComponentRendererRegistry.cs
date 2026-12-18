@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using OpenClawTray.A2UI.Rendering.Renderers;
+using A2UI.WinUI.Rendering.Renderers;
 
-namespace OpenClawTray.A2UI.Rendering;
+namespace A2UI.WinUI.Rendering;
 
 /// <summary>
 /// Catalog-strict registry of component renderers. Built once at process

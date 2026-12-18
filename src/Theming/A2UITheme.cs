@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.UI;
 using Windows.UI;
 
-namespace OpenClawTray.A2UI.Theming;
+namespace A2UI.WinUI.Theming;
 
 /// <summary>
 /// Per-surface theme overrides resolved from createSurface.theme. Optional —

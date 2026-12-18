@@ -1,0 +1,2 @@
+{"surfaceUpdate":{"surfaceId":"status","components":[{"id":"note","component":{"Text":{"text":{"literalString":"Second surface"}}}}]}}
+{"beginRendering":{"surfaceId":"status","root":"note"}}

@@ -4,10 +4,9 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using OpenClaw.Shared;
-using OpenClawTray.A2UI.Protocol;
+using A2UI.WinUI.Protocol;
 
-namespace OpenClawTray.A2UI.Actions;
+namespace A2UI.WinUI.Actions;
 
 /// <summary>
 /// Single seam through which actions leave the renderer. Implementations
@@ -32,14 +31,14 @@ public sealed class ActionDispatcher : IActionSink, IDisposable
     internal const int MaxFallbackQueue = 200;
 
     private readonly IReadOnlyList<IA2UIActionTransport> _transports;
-    private readonly IOpenClawLogger _logger;
+    private readonly Action<A2UILogLevel, string>? _logger;
     private readonly ConcurrentQueue<A2UIAction> _fallback = new();
     private readonly Dictionary<string, DateTimeOffset> _lastDelivery = new();
     private static readonly TimeSpan DebounceWindow = TimeSpan.FromMilliseconds(200);
     private readonly object _debounceLock = new();
     private readonly System.Threading.SemaphoreSlim _sendGate = new(1, 1);
 
-    public ActionDispatcher(IReadOnlyList<IA2UIActionTransport> transports, IOpenClawLogger logger)
+    public ActionDispatcher(IReadOnlyList<IA2UIActionTransport> transports, Action<A2UILogLevel, string>? logger = null)
     {
         _transports = transports;
         _logger = logger;
@@ -109,10 +108,10 @@ public sealed class ActionDispatcher : IActionSink, IDisposable
                 if (_fallback.Count >= MaxFallbackQueue)
                 {
                     // Drop the oldest queued action so the newest still has a slot.
-                    if (_fallback.TryDequeue(out var dropped))
-                        _logger.Warn($"[A2UI] fallback queue full; dropped oldest action '{dropped.Name}' on '{dropped.SurfaceId}'");
+                    if (_fallback.TryDequeue(out _))
+                        _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] fallback queue full; dropped oldest action");
                 }
-                _logger.Warn($"[A2UI] No transport available; queued action '{action.Name}' for later delivery.");
+                _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] No transport available; queued action");
                 _fallback.Enqueue(action);
             }
         }
@@ -132,9 +131,9 @@ public sealed class ActionDispatcher : IActionSink, IDisposable
                 await t.DeliverAsync(action);
                 return true;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                _logger.Warn($"[A2UI] Transport '{t.GetType().Name}' failed: {ex.Message}");
+                _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Transport failed");
             }
         }
         return false;

@@ -14,6 +14,12 @@ native WinUI design; this folder
 supersedes the parts of that doc that describe the spec and adds the
 grading.
 
+## Build the renderer
+
+Use the [standalone build and sample](../../src/README.md).
+Companion references the same WinUI library as the sample. The Gateway
+transport and message formatter remain in `src/OpenClaw.Tray.WinUI/CanvasAdapters/`.
+
 ## Contents
 
 | Doc | What's in it |

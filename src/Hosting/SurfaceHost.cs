@@ -3,15 +3,13 @@ using System.Collections.Generic;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using OpenClaw.Shared;
-using OpenClawTray.A2UI.Actions;
-using OpenClawTray.A2UI.DataModel;
-using OpenClawTray.A2UI.Protocol;
-using OpenClawTray.A2UI.Rendering;
-using OpenClawTray.A2UI.Theming;
-using OpenClawTray.Helpers;
+using A2UI.WinUI.Actions;
+using A2UI.WinUI.DataModel;
+using A2UI.WinUI.Protocol;
+using A2UI.WinUI.Rendering;
+using A2UI.WinUI.Theming;
 
-namespace OpenClawTray.A2UI.Hosting;
+namespace A2UI.WinUI.Hosting;
 
 /// <summary>
 /// One per active surface. Owns the component definition table, rebuilds the
@@ -33,8 +31,9 @@ public sealed class SurfaceHost : IDisposable
 
     private readonly DataModelObservable _dataModel;
     private readonly ComponentRendererRegistry _registry;
-    private readonly IActionSink _actions;
-    private readonly IOpenClawLogger _logger;
+    private readonly IActionSink? _actions;
+    private readonly Func<string, string?>? _localize;
+    private readonly Action<A2UILogLevel, string>? _logger;
     private readonly Dictionary<string, IDisposable> _subscriptions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, A2UIComponentDef> _defs = new(StringComparer.Ordinal);
     private readonly HashSet<string> _renderingIds = new(StringComparer.Ordinal);
@@ -50,18 +49,19 @@ public sealed class SurfaceHost : IDisposable
     public string? Title { get; private set; }
     public FrameworkElement RootElement => _root;
 
-    public SurfaceHost(
+    internal SurfaceHost(
         string surfaceId,
         DataModelObservable dataModel,
         ComponentRendererRegistry registry,
-        IActionSink actions,
-        IOpenClawLogger? logger = null)
+        IActionSink? actions,
+        Action<A2UILogLevel, string>? logger, Func<string, string?>? localize)
     {
         SurfaceId = surfaceId;
         _dataModel = dataModel;
         _registry = registry;
         _actions = actions;
-        _logger = logger ?? NullLogger.Instance;
+        _logger = logger;
+        _localize = localize;
         _theme = A2UITheme.Empty;
         _root = new Grid { Padding = new Thickness(16) };
     }
@@ -86,7 +86,7 @@ public sealed class SurfaceHost : IDisposable
                 // Cap the dictionary at the same bound the renderer enforces, so a
                 // malicious surfaceUpdate can't fill memory with definitions that
                 // never render anyway.
-                _logger.Warn($"[A2UI] component cap ({MaxComponentsPerSurface}) on surface '{SurfaceId}'; dropping '{LogSafe(def.Id)}'");
+                _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] component cap ({MaxComponentsPerSurface})");
                 continue;
             }
             if (!_defs.TryGetValue(def.Id, out var existing) || !ComponentsEqual(existing, def))
@@ -198,17 +198,17 @@ public sealed class SurfaceHost : IDisposable
 
         if (_renderingIds.Contains(id))
         {
-            _logger.Warn($"[A2UI] cycle detected on surface '{SurfaceId}' component '{LogSafe(id)}'; rendering placeholder");
+            _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] cycle detected");
             return BuildErrorPlaceholder(def.ComponentName, "cycle detected");
         }
         if (_renderDepth >= MaxRenderDepth)
         {
-            _logger.Warn($"[A2UI] depth cap ({MaxRenderDepth}) on surface '{SurfaceId}' at component '{LogSafe(id)}'");
+            _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] depth cap ({MaxRenderDepth})");
             return BuildErrorPlaceholder(def.ComponentName, $"depth cap ({MaxRenderDepth})");
         }
         if (_renderCount >= MaxComponentsPerSurface)
         {
-            _logger.Warn($"[A2UI] component cap ({MaxComponentsPerSurface}) on surface '{SurfaceId}' at component '{LogSafe(id)}'");
+            _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] component cap ({MaxComponentsPerSurface})");
             return BuildErrorPlaceholder(def.ComponentName, $"component cap ({MaxComponentsPerSurface})");
         }
 
@@ -226,8 +226,10 @@ public sealed class SurfaceHost : IDisposable
                 Theme = _theme,
                 BuildChild = BuildElement,
                 Subscriptions = _subscriptions,
+                InstanceIndex = _renderCount,
                 SecretPaths = _secretPaths,
                 Logger = _logger,
+                Localize = _localize,
                 MediaBudget = _mediaBudget,
             };
 
@@ -237,7 +239,7 @@ public sealed class SurfaceHost : IDisposable
                 // Renderer failure should never crash the surface. Don't reroute through
                 // the registry — that's how we lose the real component name when fallback
                 // also fails. Render an inline placeholder showing actual name + message.
-                _logger.Warn($"[A2UI] renderer for '{def.ComponentName}' threw: {ex.Message}");
+                _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] component rendering failed");
                 return BuildErrorPlaceholder(def.ComponentName, ex.Message);
             }
         }
@@ -262,7 +264,7 @@ public sealed class SurfaceHost : IDisposable
         stack.Children.Add(new FontIcon
         {
             Glyph = "",
-            FontFamily = FluentIconCatalog.SymbolThemeFontFamily,
+            FontFamily = (Microsoft.UI.Xaml.Media.FontFamily)Application.Current.Resources["SymbolThemeFontFamily"],
         });
         stack.Children.Add(new TextBlock
         {
@@ -273,12 +275,6 @@ public sealed class SurfaceHost : IDisposable
         return stack;
     }
 
-    private static string LogSafe(string s)
-    {
-        if (string.IsNullOrEmpty(s)) return string.Empty;
-        var trimmed = s.Length > 64 ? s.Substring(0, 64) : s;
-        return trimmed.Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ');
-    }
 
     private void DisposeSubscriptions()
     {

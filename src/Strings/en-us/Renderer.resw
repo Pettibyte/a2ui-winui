@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="A2UI_UnsupportedComponent" xml:space="preserve">
+    <value>Unsupported component: {0}</value>
+  </data>
+  <data name="A2UI_TabFallback" xml:space="preserve">
+    <value>Tab</value>
+  </data>
+  <data name="A2UI_ModalClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="A2UI_DateTimeSelectDate" xml:space="preserve">
+    <value>Select date</value>
+  </data>
+  <data name="A2UI_MultipleChoiceSelect" xml:space="preserve">
+    <value>Select...</value>
+  </data>
+</root>

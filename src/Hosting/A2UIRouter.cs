@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using Microsoft.UI.Dispatching;
-using OpenClaw.Shared;
-using OpenClawTray.A2UI.Actions;
-using OpenClawTray.A2UI.DataModel;
-using OpenClawTray.A2UI.Protocol;
-using OpenClawTray.A2UI.Rendering;
-using OpenClawTray.A2UI.Telemetry;
-using OpenClawTray.A2UI.Theming;
+using A2UI.WinUI.Actions;
+using A2UI.WinUI.DataModel;
+using A2UI.WinUI.Protocol;
+using A2UI.WinUI.Rendering;
+using A2UI.WinUI.Telemetry;
+using A2UI.WinUI.Theming;
 
-namespace OpenClawTray.A2UI.Hosting;
+namespace A2UI.WinUI.Hosting;
 
 /// <summary>
 /// Stateful per-window router. Parses inbound JSONL, dispatches to surface
@@ -19,7 +19,7 @@ namespace OpenClawTray.A2UI.Hosting;
 /// Designed for single-window/multiple-surfaces — the spec leaves room for a
 /// future multi-window mode but the v1 host stacks surfaces in TabView slots.
 /// </summary>
-public sealed class A2UIRouter
+public sealed class A2UIRouter : IDisposable
 {
     /// <summary>
     /// Cap on concurrent surfaces. v0.8 deployments stack a small number of
@@ -31,8 +31,13 @@ public sealed class A2UIRouter
     private readonly DispatcherQueue _dispatcher;
     private readonly DataModelStore _dataModel;
     private readonly ComponentRendererRegistry _registry;
-    private readonly IActionSink _actions;
-    private readonly IOpenClawLogger _logger;
+    private readonly IActionSink? _actions;
+    private readonly MediaResolver? _ownedMedia;
+    private readonly Func<string, string?>? _localize;
+    private bool _disposed;
+
+    public DataModelStore DataModel => _dataModel;
+    private readonly Action<A2UILogLevel, string>? _logger;
     private readonly IA2UITelemetry _telemetry;
     private readonly Dictionary<string, SurfaceHost> _surfaces = new(StringComparer.Ordinal);
 
@@ -40,20 +45,95 @@ public sealed class A2UIRouter
     public event EventHandler<SurfaceHost>? SurfaceRendered;
     public event EventHandler<string>? SurfaceDeleted;
 
-    public A2UIRouter(
+    private A2UIRouter(
         DispatcherQueue dispatcher,
-        DataModelStore dataModel,
-        ComponentRendererRegistry registry,
-        IActionSink actions,
-        IOpenClawLogger logger,
-        IA2UITelemetry? telemetry = null)
+        MediaResolver media,
+        bool ownedMedia,
+        IActionSink? actions,
+        Action<A2UILogLevel, string>? diagnostic,
+        Func<string, string?>? localize,
+        IA2UITelemetry? telemetry)
     {
         _dispatcher = dispatcher;
-        _dataModel = dataModel;
-        _registry = registry;
+        _dataModel = new DataModelStore(Schedule, diagnostic);
+        _ownedMedia = ownedMedia ? media : null;
+        _registry = ComponentRendererRegistry.BuildDefault(media);
         _actions = actions;
-        _logger = logger;
+        _logger = diagnostic;
+        _localize = localize;
         _telemetry = telemetry ?? NullA2UITelemetry.Instance;
+    }
+
+    /// <summary>
+    /// Create on the UI thread. The router creates and owns its MediaResolver;
+    /// disposing the router releases it, along with the HttpClient and
+    /// connection pool inside. Hosts that need to configure the media allowlist
+    /// should use <see cref="CreateWithResolver"/> with their own instance
+    /// instead, since the owned resolver is not exposed.
+    /// </summary>
+    public static A2UIRouter Create(
+        DispatcherQueue dispatcher,
+        IActionSink? actions = null,
+        Action<A2UILogLevel, string>? diagnostic = null,
+        Func<string, string?>? localize = null,
+        IA2UITelemetry? telemetry = null)
+    {
+        ArgumentNullException.ThrowIfNull(dispatcher);
+        return new(dispatcher, new MediaResolver(diagnostic), ownedMedia: true,
+            actions, diagnostic, localize, telemetry);
+    }
+
+    /// <summary>
+    /// Create on the UI thread. The router renders through a caller-supplied
+    /// MediaResolver and never disposes it: the caller owns it for its whole
+    /// lifetime and must dispose it after the router. Allowlist only trusted
+    /// HTTPS hosts on a resolver passed here.
+    /// </summary>
+    public static A2UIRouter CreateWithResolver(
+        DispatcherQueue dispatcher,
+        MediaResolver media,
+        IActionSink? actions = null,
+        Action<A2UILogLevel, string>? diagnostic = null,
+        Func<string, string?>? localize = null,
+        IA2UITelemetry? telemetry = null)
+    {
+        ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(media);
+        return new(dispatcher, media, ownedMedia: false,
+            actions, diagnostic, localize, telemetry);
+    }
+
+    /// <summary>
+    /// Release all surfaces and stop accepting queued updates. On the UI thread
+    /// the cleanup runs synchronously before this call returns. Off the UI thread
+    /// the router stops accepting work immediately and the cleanup is enqueued,
+    /// completing asynchronously on the UI thread; a rejected enqueue still
+    /// releases the owned media resolver from the calling thread. Surfaces may
+    /// still enumerate between an off-thread Dispose and its queued cleanup.
+    /// </summary>
+    public void Dispose()
+    {
+        if (Volatile.Read(ref _disposed)) return;
+        Volatile.Write(ref _disposed, true);
+        if (_dispatcher.HasThreadAccess)
+        {
+            Cleanup();
+            return;
+        }
+        if (!_dispatcher.TryEnqueue(Cleanup))
+        {
+            // The dispatcher will never run the queued cleanup. Surface XAML
+            // cannot be torn down safely off-thread, but the owned
+            // MediaResolver's HttpClient disposal is thread-safe and cancels
+            // in-flight fetches, so release it here instead of leaking.
+            _ownedMedia?.Dispose();
+        }
+    }
+
+    private void Cleanup()
+    {
+        try { Clear(); }
+        finally { _ownedMedia?.Dispose(); }
     }
 
     /// <summary>
@@ -80,20 +160,23 @@ public sealed class A2UIRouter
         }
     }
 
-    public void ResetAll()
+    public void ResetAll() => DispatchToUI(Clear);
+
+    private void Clear()
     {
-        DispatchToUI(() =>
+        var removed = SnapshotSurfaces();
+        _surfaces.Clear();
+        _dataModel.RemoveAll();
+        foreach (var (_, surface) in removed)
         {
-            foreach (var s in _surfaces.Values)
-            {
-                // slopwatch-ignore: SW003 Cleanup is best-effort; failure cannot improve caller state and the original outcome is preserved.
-                try { s.Dispose(); } catch { }
-                SurfaceDeleted?.Invoke(this, s.SurfaceId);
-            }
-            _surfaces.Clear();
-            _dataModel.RemoveAll();
-            _logger.Info("[A2UI] reset all surfaces");
-        });
+            try { surface.Dispose(); }
+            catch (Exception) { _logger?.Invoke(A2UILogLevel.Debug, "[A2UI] surface cleanup failed"); }
+        }
+        foreach (var (id, _) in removed)
+        {
+            try { SurfaceDeleted?.Invoke(this, id); }
+            catch (Exception) { _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] surface deletion callback failed"); }
+        }
     }
 
     private void DispatchOnUI(A2UIMessage msg)
@@ -101,20 +184,50 @@ public sealed class A2UIRouter
         DispatchToUI(() =>
         {
             try { Apply(msg); }
-            catch (Exception ex) { _logger.Error("[A2UI] Router apply failed", ex); }
+            catch (Exception) { _logger?.Invoke(A2UILogLevel.Error, "[A2UI] Router apply failed"); }
         });
+    }
+
+    /// <summary>
+    /// Run <paramref name="action"/> on the UI thread, inline when already there.
+    /// Returns false when the work was dropped instead: the dispatcher rejected
+    /// the enqueue, or the router was disposed before/on the run. Every drop is
+    /// counted through <see cref="IA2UITelemetry.DispatchDropped"/>; drops that
+    /// happen synchronously are also logged by the caller.
+    /// </summary>
+    private bool Schedule(Action action)
+    {
+        if (!_dispatcher.HasThreadAccess)
+        {
+            if (!_dispatcher.TryEnqueue(() =>
+            {
+                if (Volatile.Read(ref _disposed))
+                {
+                    // Queued before Dispose but ran after it. Counted, not logged,
+                    // so shutdown races stay quiet in the log.
+                    _telemetry.DispatchDropped();
+                    return;
+                }
+                action();
+            }))
+            {
+                _telemetry.DispatchDropped();
+                return false;
+            }
+            return true;
+        }
+        if (Volatile.Read(ref _disposed))
+        {
+            _telemetry.DispatchDropped();
+            return false;
+        }
+        action();
+        return true;
     }
 
     private void DispatchToUI(Action action)
     {
-        if (_dispatcher.HasThreadAccess) { action(); return; }
-        // TryEnqueue returns false when the dispatcher is shutting down (or
-        // its queue is at capacity). Silently dropping a router push there
-        // would hide the failure from upstream callers that already returned
-        // success on the wire — log a warning so we can correlate the dropped
-        // surface update with whatever shutdown sequence is underway.
-        if (!_dispatcher.TryEnqueue(() => action()))
-            _logger.Warn("[A2UI] Router dispatch dropped: dispatcher unavailable (likely shutting down)");
+        if (!Schedule(action)) _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Router dispatch dropped");
     }
 
     private void Apply(A2UIMessage msg)
@@ -126,8 +239,7 @@ public sealed class A2UIRouter
                 var host = GetOrCreateSurface(su.SurfaceId);
                 if (host == null) break; // cap reached; logged inside GetOrCreateSurface
                 host.ApplyComponents(su.Components);
-                _logger.Info($"[A2UI] surfaceUpdate '{LogSafe(su.SurfaceId)}' ({su.Components.Count} component(s))");
-                _telemetry.Push(su.SurfaceId, "surfaceUpdate", su.Components.Count);
+                _telemetry.Push(string.Empty, "surfaceUpdate", su.Components.Count);
                 break;
             }
 
@@ -137,8 +249,7 @@ public sealed class A2UIRouter
                 if (host == null) break;
                 host.BeginRendering(br.Root, br.Styles);
                 SurfaceRendered?.Invoke(this, host);
-                _logger.Info($"[A2UI] beginRendering '{LogSafe(br.SurfaceId)}' root='{LogSafe(br.Root)}' (catalog={LogSafe(br.CatalogId ?? "default")})");
-                _telemetry.Push(br.SurfaceId, "beginRendering", 1);
+                _telemetry.Push(string.Empty, "beginRendering", 1);
                 break;
             }
 
@@ -147,12 +258,11 @@ public sealed class A2UIRouter
                 // Data-only ids are not hosts, so the host count is not the cap.
                 if (!_dataModel.TryEnsureSurface(dmu.SurfaceId))
                 {
-                    _logger.Warn($"[A2UI] surface cap ({MaxSurfaces}) reached; dropping dataModelUpdate for new surface '{LogSafe(dmu.SurfaceId)}'");
+                    _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] surface cap ({MaxSurfaces}) reached; dropping update");
                     break;
                 }
                 _dataModel.ApplyDataModelUpdate(dmu.SurfaceId, dmu.Path, dmu.Contents);
-                _logger.Debug($"[A2UI] dataModelUpdate '{LogSafe(dmu.SurfaceId)}' path='{LogSafe(dmu.Path ?? "/")}' ({dmu.Contents.Count} entry(ies))");
-                _telemetry.Push(dmu.SurfaceId, "dataModelUpdate", dmu.Contents.Count);
+                _telemetry.Push(string.Empty, "dataModelUpdate", dmu.Contents.Count);
                 break;
             }
 
@@ -168,13 +278,12 @@ public sealed class A2UIRouter
                 var removedData = _dataModel.Remove(ds.SurfaceId);
                 if (!hadHost && !removedData)
                     break;
-                _logger.Info($"[A2UI] deleteSurface '{LogSafe(ds.SurfaceId)}'");
-                _telemetry.Push(ds.SurfaceId, "deleteSurface", 1);
+                _telemetry.Push(string.Empty, "deleteSurface", 1);
                 break;
             }
 
-            case UnknownEnvelopeMessage ue:
-                _logger.Warn($"[A2UI] Unknown envelope kind '{LogSafe(ue.Kind)}'; skipping");
+            case UnknownEnvelopeMessage:
+                _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Unknown envelope kind; skipping");
                 break;
         }
     }
@@ -189,21 +298,15 @@ public sealed class A2UIRouter
             // surfaceUpdate aimed at the new id would clobber the components
             // of an entirely different surface. Skip the message instead and
             // let the cap log + telemetry counter signal the misbehavior.
-            _logger.Warn($"[A2UI] surface cap ({MaxSurfaces}) reached; dropping push for new surface '{LogSafe(surfaceId)}'");
+            _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] surface cap ({MaxSurfaces}) reached; dropping update");
             return null;
         }
 
         var observable = _dataModel.GetOrCreate(surfaceId);
-        var host = new SurfaceHost(surfaceId, observable, _registry, _actions, _logger);
+        var host = new SurfaceHost(surfaceId, observable, _registry, _actions, _logger, _localize);
         _surfaces[surfaceId] = host;
         SurfaceCreated?.Invoke(this, host);
         return host;
     }
 
-    private static string LogSafe(string s)
-    {
-        if (string.IsNullOrEmpty(s)) return string.Empty;
-        var trimmed = s.Length > 64 ? s.Substring(0, 64) : s;
-        return trimmed.Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ');
-    }
 }

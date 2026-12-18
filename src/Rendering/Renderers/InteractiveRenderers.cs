@@ -4,9 +4,9 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using OpenClawTray.A2UI.Protocol;
+using A2UI.WinUI.Protocol;
 
-namespace OpenClawTray.A2UI.Rendering.Renderers;
+namespace A2UI.WinUI.Rendering.Renderers;
 
 public sealed class ButtonRenderer : IComponentRenderer
 {
@@ -33,7 +33,7 @@ public sealed class ButtonRenderer : IComponentRenderer
         btn.Click += (_, _) =>
         {
             if (string.IsNullOrEmpty(actionName)) return;
-            ctx.Actions.Raise(new A2UIAction
+            ctx.Actions?.Raise(new A2UIAction
             {
                 Name = actionName,
                 SurfaceId = ctx.SurfaceId,
@@ -139,9 +139,7 @@ public sealed class TextFieldRenderer : IComponentRenderer
         var textVal = ctx.GetValue(c, "text");
 
         // Obscured fields are sensitive: register the bound path so dump/action-context
-        // redact it (canvas.a2ui.dump is the loudest exfil channel). The value still
-        // round-trips through the data model so a Submit button can read it via an
-        // explicit dataBinding opt-in — but every other read path drops it.
+        // redact it. Explicit action bindings must not override this restriction.
         if (obscured && textVal?.HasPath == true)
             ctx.MarkSecretPath(textVal.Path);
 
@@ -214,7 +212,7 @@ public sealed class DateTimeInputRenderer : IComponentRenderer
 
         if (enableDate)
         {
-            datePicker = new CalendarDatePicker { PlaceholderText = OpenClawTray.Helpers.LocalizationHelper.GetString("A2UI_DateTimeSelectDate") };
+            datePicker = new CalendarDatePicker { PlaceholderText = ctx.GetString("A2UI_DateTimeSelectDate") };
             sp.Children.Add(datePicker);
         }
         if (enableTime)
@@ -289,7 +287,7 @@ public sealed class MultipleChoiceRenderer : IComponentRenderer
 
         if (single)
         {
-            var combo = new ComboBox { PlaceholderText = OpenClawTray.Helpers.LocalizationHelper.GetString("A2UI_MultipleChoiceSelect") };
+            var combo = new ComboBox { PlaceholderText = ctx.GetString("A2UI_MultipleChoiceSelect") };
             foreach (var (label, value) in options)
                 combo.Items.Add(new ComboBoxItem { Content = label, Tag = value });
 

@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="A2UI.WinUI.csproj" />
+  <Project Path="Tests/Contract.Tests/Contract.Tests.csproj" />
+  <Project Path="Tests/WinUI.Tests/WinUI.Tests.csproj" />
+  <Project Path="Sample/Sample.csproj" />
+</Solution>

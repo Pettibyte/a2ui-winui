@@ -3,9 +3,9 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using System.Text.Json.Nodes;
-using OpenClawTray.A2UI.Protocol;
+using A2UI.WinUI.Protocol;
 
-namespace OpenClawTray.A2UI.Rendering.Renderers;
+namespace A2UI.WinUI.Rendering.Renderers;
 
 public sealed class RowRenderer : IComponentRenderer
 {
@@ -206,7 +206,7 @@ public sealed class TabsRenderer : IComponentRenderer
             {
                 if (node is not JsonObject tabObj) { tabIndex++; continue; }
                 var titleVal = A2UIValue.From(tabObj["title"]);
-                var titleText = ctx.ResolveString(titleVal) ?? OpenClawTray.Helpers.LocalizationHelper.GetString("A2UI_TabFallback");
+                var titleText = ctx.ResolveString(titleVal) ?? ctx.GetString("A2UI_TabFallback");
                 var childId = tabObj["child"]?.GetValue<string>();
 
                 var tab = new TabViewItem
@@ -222,7 +222,7 @@ public sealed class TabsRenderer : IComponentRenderer
                 if (titleVal?.HasPath == true)
                 {
                     var subKey = $"tab::{tabIndex}::title";
-                    void Update() => tab.Header = ctx.ResolveString(titleVal) ?? OpenClawTray.Helpers.LocalizationHelper.GetString("A2UI_TabFallback");
+                    void Update() => tab.Header = ctx.ResolveString(titleVal) ?? ctx.GetString("A2UI_TabFallback");
                     ctx.WatchValue(c.Id, subKey, titleVal, Update);
                 }
 
@@ -272,7 +272,7 @@ public sealed class ModalRenderer : IComponentRenderer
                 XamlRoot = trigger.XamlRoot,
                 Title = titleText ?? string.Empty,
                 Content = contentElement,
-                CloseButtonText = OpenClawTray.Helpers.LocalizationHelper.GetString("A2UI_ModalClose"),
+                CloseButtonText = ctx.GetString("A2UI_ModalClose"),
             };
             try { await dialog.ShowAsync(); }
             // slopwatch-ignore: SW003 Cleanup is best-effort; failure cannot improve caller state and the original outcome is preserved.

@@ -3,10 +3,9 @@ using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using OpenClawTray.A2UI.Protocol;
-using OpenClawTray.Helpers;
+using A2UI.WinUI.Protocol;
 
-namespace OpenClawTray.A2UI.Rendering.Renderers;
+namespace A2UI.WinUI.Rendering.Renderers;
 
 /// <summary>
 /// Tiny IDisposable shim so renderers can stash arbitrary cleanup actions in
@@ -22,7 +21,7 @@ internal sealed class RendererCleanup : IDisposable
     {
         var action = System.Threading.Interlocked.Exchange(ref _onDispose, null);
         try { action?.Invoke(); }
-        catch (Exception ex) { OpenClawTray.Services.Logger.Debug($"RendererCleanup: cleanup action threw: {ex.Message}"); }
+        catch (Exception) { /* Continue disposing remaining subscriptions. */ }
     }
 }
 
@@ -97,7 +96,7 @@ public sealed class ImageRenderer : IComponentRenderer
                 if (prev != null)
                 {
                     try { prev.Cancel(); }
-                    catch (Exception ex) { ctx.Logger?.Debug($"[A2UI] Image url-cleared: prev CTS cancel failed: {ex.Message}"); }
+                    catch (Exception) { ctx.Logger?.Invoke(A2UILogLevel.Debug, "[A2UI] Image url-cleared: prev CTS cancel failed"); }
                     prev.Dispose();
                 }
                 image.Source = null;
@@ -105,7 +104,7 @@ public sealed class ImageRenderer : IComponentRenderer
             }
             if (ctx.MediaBudget?.TryReserveImageLoad() == false)
             {
-                ctx.Logger?.Warn("[A2UI] Image load rejected: surface media budget exhausted");
+                ctx.Logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Image load rejected: surface media budget exhausted");
                 return;
             }
             int token = System.Threading.Interlocked.Increment(ref generation[0]);
@@ -117,7 +116,7 @@ public sealed class ImageRenderer : IComponentRenderer
             if (prevCts != null)
             {
                 try { prevCts.Cancel(); }
-                catch (Exception ex) { ctx.Logger?.Debug($"[A2UI] Image swap: prev CTS cancel failed: {ex.Message}"); }
+                catch (Exception) { ctx.Logger?.Invoke(A2UILogLevel.Debug, "[A2UI] Image swap: prev CTS cancel failed"); }
                 prevCts.Dispose();
             }
             _ = LoadAsync(image, url, generation, token, loadCts.Token, ctx.Logger);
@@ -132,7 +131,7 @@ public sealed class ImageRenderer : IComponentRenderer
             loadCts = null;
             if (cts == null) return;
             try { cts.Cancel(); }
-            catch (Exception ex) { ctx.Logger?.Debug($"[A2UI] Image surface rebuild: CTS cancel failed: {ex.Message}"); }
+            catch (Exception) { ctx.Logger?.Invoke(A2UILogLevel.Debug, "[A2UI] Image surface rebuild: CTS cancel failed"); }
             cts.Dispose();
         }));
         // A2UI carries alt text in `description` (preferred) or `label` for images.
@@ -163,7 +162,7 @@ public sealed class ImageRenderer : IComponentRenderer
         int[] generation,
         int token,
         System.Threading.CancellationToken cancellationToken,
-        OpenClaw.Shared.IOpenClawLogger? logger)
+        Action<A2UILogLevel, string>? logger)
     {
         try
         {
@@ -176,7 +175,7 @@ public sealed class ImageRenderer : IComponentRenderer
         }
         catch (OperationCanceledException)
         {
-            logger?.Debug("[A2UI] Image load cancelled");
+            logger?.Invoke(A2UILogLevel.Debug, "[A2UI] Image load cancelled");
         }
     }
 
@@ -233,7 +232,7 @@ public sealed class IconRenderer : IComponentRenderer
     {
         var fontIcon = new FontIcon
         {
-            FontFamily = FluentIconCatalog.SymbolThemeFontFamily,
+            FontFamily = (Microsoft.UI.Xaml.Media.FontFamily)Application.Current.Resources["SymbolThemeFontFamily"],
             FontSize = 16,
         };
         var nameVal = ctx.GetValue(c, "name");
@@ -245,7 +244,7 @@ public sealed class IconRenderer : IComponentRenderer
             // ellipsis in MDL2). Log once so we can tell whether real surfaces
             // ask for it before swapping in a custom font.
             if (name == "moreHoriz" && s_loggedFidelity.TryAdd("moreHoriz", 1))
-                ctx.Logger?.Info("[A2UI] icon 'moreHoriz' is rendered with the moreVert glyph (no canonical horizontal in Segoe Fluent Icons).");
+                ctx.Logger?.Invoke(A2UILogLevel.Info, "[A2UI] icon 'moreHoriz' is rendered with the moreVert glyph (no canonical horizontal in Segoe Fluent Icons).");
         }
         Update();
         ctx.WatchValue(c.Id, "name", nameVal, Update);
@@ -353,6 +352,7 @@ public sealed class VideoRenderer : IComponentRenderer
         }
         Update();
         ctx.WatchValue(c.Id, "url", urlVal, Update);
+        ctx.RegisterSubscription(c.Id, "video", new RendererCleanup(() => player.Source = null));
         AutomationHelpers.Apply(player, c, ctx);
         return player;
     }
@@ -389,6 +389,7 @@ public sealed class AudioPlayerRenderer : IComponentRenderer
         }
         UrlUpdate();
         ctx.WatchValue(c.Id, "url", urlVal, UrlUpdate);
+        ctx.RegisterSubscription(c.Id, "audio", new RendererCleanup(() => player.Source = null));
 
         if (!string.IsNullOrEmpty(description.Text)) stack.Children.Add(description);
         stack.Children.Add(player);

@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using Microsoft.UI.Xaml;
-using OpenClawTray.A2UI.Actions;
-using OpenClawTray.A2UI.DataModel;
-using OpenClawTray.A2UI.Protocol;
-using OpenClawTray.A2UI.Theming;
+using A2UI.WinUI.Actions;
+using A2UI.WinUI.DataModel;
+using A2UI.WinUI.Protocol;
+using A2UI.WinUI.Theming;
 
-namespace OpenClawTray.A2UI.Rendering;
+namespace A2UI.WinUI.Rendering;
 
 /// <summary>
 /// One implementation per A2UI v0.8 component type. Catalog-strict: registry
@@ -38,7 +38,7 @@ public sealed class RenderContext
 {
     public required string SurfaceId { get; init; }
     public required DataModelObservable DataModel { get; init; }
-    public required IActionSink Actions { get; init; }
+    public IActionSink? Actions { get; init; }
     public required A2UITheme Theme { get; init; }
     public required Func<string, FrameworkElement?> BuildChild { get; init; }
     /// <summary>
@@ -48,8 +48,19 @@ public sealed class RenderContext
     /// the surface host's lifecycle management.
     /// </summary>
     public required IDictionary<string, IDisposable> Subscriptions { get; init; }
+
+    // A definition can appear more than once in a tree. Each native control owns its cleanup.
+    internal int InstanceIndex { get; init; }
     /// <summary>Surface-scoped logger; <c>null</c> if the host did not supply one.</summary>
-    public OpenClaw.Shared.IOpenClawLogger? Logger { get; init; }
+    public Action<A2UILogLevel, string>? Logger { get; init; }
+    internal Func<string, string?>? Localize { get; init; }
+
+    internal string GetString(string key)
+    {
+        var value = Localize?.Invoke(key);
+        return string.IsNullOrEmpty(value) || value == key ? RendererStrings.Get(key) : value;
+    }
+
     public MediaLoadBudget? MediaBudget { get; init; }
     /// <summary>
     /// Surface-scoped set of JSON Pointer paths that hold sensitive values.
@@ -125,7 +136,7 @@ public sealed class RenderContext
         // componentId (nor inside subKeys we control). Previous "::" was
         // collidable: component "x::label" + sub "value" hashed to the same
         // bucket as "x" + "label::value". (L2 in unified review.)
-        var key = $"{componentId}{subKey}";
+        var key = $"{InstanceIndex}:{componentId}\u0001{subKey}";
         if (Subscriptions.TryGetValue(key, out var prev))
         {
             // slopwatch-ignore: SW003 Cleanup is best-effort; failure cannot improve caller state and the original outcome is preserved.

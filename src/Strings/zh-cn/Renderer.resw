@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="A2UI_TabFallback" xml:space="preserve">
+    <value>选项卡</value>
+  </data>
+  <data name="A2UI_ModalClose" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="A2UI_DateTimeSelectDate" xml:space="preserve">
+    <value>选择日期</value>
+  </data>
+  <data name="A2UI_MultipleChoiceSelect" xml:space="preserve">
+    <value>选择...</value>
+  </data>
+  <data name="A2UI_UnsupportedComponent" xml:space="preserve">
+    <value>不支持的组件: {0}</value>
+  </data>
+</root>

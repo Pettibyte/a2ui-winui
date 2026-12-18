@@ -2,10 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Text.Json.Nodes;
-using Microsoft.UI.Dispatching;
-using OpenClawTray.Services;
 
-namespace OpenClawTray.A2UI.DataModel;
+namespace A2UI.WinUI.DataModel;
 
 /// <summary>
 /// Per-surface JsonObject store, mutated via JSON Pointer (RFC 6901) patches.
@@ -31,11 +29,14 @@ public sealed class DataModelStore
 
     private readonly object _lock = new();
     private readonly Dictionary<string, SurfaceModel> _surfaces = new(StringComparer.Ordinal);
-    private readonly DispatcherQueue _dispatcher;
+    private readonly Func<Action, bool>? _dispatcher;
+    private readonly Action<A2UILogLevel, string>? _diagnostic;
 
-    public DataModelStore(DispatcherQueue dispatcher)
+    /// <summary>Without a scheduler, notify synchronously on the writing thread.</summary>
+    public DataModelStore(Func<Action, bool>? dispatcher = null, Action<A2UILogLevel, string>? diagnostic = null)
     {
         _dispatcher = dispatcher;
+        _diagnostic = diagnostic;
     }
 
     public DataModelObservable GetOrCreate(string surfaceId, JsonObject? seed = null)
@@ -49,7 +50,7 @@ public sealed class DataModelStore
                 model = new SurfaceModel(seed != null ? (JsonObject)seed.DeepClone() : new JsonObject());
                 _surfaces[surfaceId] = model;
             }
-            return new DataModelObservable(model, _dispatcher);
+            return new DataModelObservable(model, _dispatcher, _diagnostic);
         }
     }
 
@@ -85,7 +86,7 @@ public sealed class DataModelStore
             }
             model.Replace(seed != null ? (JsonObject)seed.DeepClone() : new JsonObject());
         }
-        new DataModelObservable(model, _dispatcher).NotifyAllPaths();
+        new DataModelObservable(model, _dispatcher, _diagnostic).NotifyAllPaths();
     }
 
     public bool Remove(string surfaceId)
@@ -143,19 +144,19 @@ public sealed class DataModelStore
                 model.SetByPointer(pointer, entry.ToJsonNode());
                 changed.Add(NormalizePath(pointer));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 droppedEntries++;
                 if (droppedEntries == 1)
-                    Logger.Warn($"DataModelStore: Dropped data model entry for surface '{surfaceId}' at key '{entry.Key}': {ex.Message}");
+                    _diagnostic?.Invoke(A2UILogLevel.Warning, "DataModelStore: Dropped data model entry");
             }
         }
 
         if (droppedEntries > 1)
-            Logger.Warn($"DataModelStore: Dropped {droppedEntries} data model entries for surface '{surfaceId}'.");
+            _diagnostic?.Invoke(A2UILogLevel.Warning, $"DataModelStore: Dropped {droppedEntries} data model entries.");
 
         if (changed.Count > 0)
-            new DataModelObservable(model, _dispatcher).NotifyPaths(changed);
+            new DataModelObservable(model, _dispatcher, _diagnostic).NotifyPaths(changed);
     }
 
     private static bool IsWithinDepth(IReadOnlyList<Protocol.DataModelEntry>? children, int depth, int max)
@@ -337,12 +338,14 @@ public sealed class DataModelStore
 public sealed class DataModelObservable
 {
     private readonly DataModelStore.SurfaceModel _model;
-    private readonly DispatcherQueue _dispatcher;
+    private readonly Func<Action, bool>? _dispatcher;
+    private readonly Action<A2UILogLevel, string>? _diagnostic;
 
-    internal DataModelObservable(DataModelStore.SurfaceModel model, DispatcherQueue dispatcher)
+    internal DataModelObservable(DataModelStore.SurfaceModel model, Func<Action, bool>? dispatcher, Action<A2UILogLevel, string>? diagnostic)
     {
         _model = model;
         _dispatcher = dispatcher;
+        _diagnostic = diagnostic;
     }
 
     /// <summary>
@@ -374,9 +377,9 @@ public sealed class DataModelObservable
             _model.SetByPointer(pointer, value);
             NotifyPaths(new[] { Normalize(pointer) });
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            Logger.Warn($"DataModelStore: Failed to write data model pointer '{pointer}': {ex.Message}");
+            _diagnostic?.Invoke(A2UILogLevel.Warning, "DataModelStore: Failed to write data model pointer");
         }
     }
 
@@ -473,25 +476,25 @@ public sealed class DataModelObservable
 
     private void Dispatch(Action callback)
     {
-        if (_dispatcher == null || _dispatcher.HasThreadAccess)
+        if (_dispatcher == null)
         {
             InvokeSubscriber(callback);
             return;
         }
 
-        if (!_dispatcher.TryEnqueue(() => InvokeSubscriber(callback)))
-            Logger.Warn("DataModelStore: Data model subscriber callback could not be queued because the dispatcher rejected the work item");
+        if (!_dispatcher(() => InvokeSubscriber(callback)))
+            _diagnostic?.Invoke(A2UILogLevel.Warning, "DataModelStore: Data model subscriber callback could not be queued because the dispatcher rejected the work item");
     }
 
-    private static void InvokeSubscriber(Action callback)
+    private void InvokeSubscriber(Action callback)
     {
         try
         {
             callback();
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            Logger.Warn($"DataModelStore: Data model subscriber callback failed: {ex.Message}");
+            _diagnostic?.Invoke(A2UILogLevel.Warning, "DataModelStore: Data model subscriber callback failed");
         }
     }
 

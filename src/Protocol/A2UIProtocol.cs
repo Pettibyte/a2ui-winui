@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace OpenClawTray.A2UI.Protocol;
+namespace A2UI.WinUI.Protocol;
 
 /// <summary>
 /// Inbound A2UI v0.8 message envelopes (agent → node). Sealed hierarchy —
@@ -199,7 +199,7 @@ public static class A2UIMessageParser
 
     public static IEnumerable<A2UIMessage> Parse(string jsonl) => Parse(jsonl, logger: null);
 
-    public static IEnumerable<A2UIMessage> Parse(string jsonl, OpenClaw.Shared.IOpenClawLogger? logger)
+    public static IEnumerable<A2UIMessage> Parse(string jsonl, Action<A2UILogLevel, string>? logger)
     {
         if (string.IsNullOrWhiteSpace(jsonl)) yield break;
 
@@ -220,19 +220,16 @@ public static class A2UIMessageParser
                 {
                     if (trimmed.Length > MaxLineLength)
                     {
-                        logger?.Warn($"[A2UI] dropping oversize JSONL line ({trimmed.Length} > {MaxLineLength} chars)");
+                        logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] dropping oversize JSONL line ({trimmed.Length} > {MaxLineLength} chars)");
                     }
                     else
                     {
                         A2UIMessage? msg = null;
                         try { msg = ParseLine(trimmed); }
-                        catch (JsonException ex)
+                        catch (Exception ex) when (ex is JsonException or FormatException)
                         {
-                            logger?.Warn($"[A2UI] dropping malformed JSONL line: {OpenClaw.Shared.TokenSanitizer.Sanitize(Truncate(trimmed, 200))} — {ex.Message}");
-                        }
-                        catch (FormatException ex)
-                        {
-                            logger?.Warn($"[A2UI] dropping malformed JSONL line: {OpenClaw.Shared.TokenSanitizer.Sanitize(Truncate(trimmed, 200))} — {ex.Message}");
+                            // Input, identifiers and exception messages can contain credentials.
+                            logger?.Invoke(A2UILogLevel.Warning, "[A2UI] dropping malformed JSONL line");
                         }
                         if (msg != null) yield return msg;
                     }
@@ -246,9 +243,6 @@ public static class A2UIMessageParser
     }
 
     private static readonly char[] s_lineSeparators = { '\r', '\n' };
-
-    private static string Truncate(string s, int max) =>
-        s.Length <= max ? s : s.Substring(0, max) + "…";
 
     public static A2UIMessage? ParseLine(string json)
     {
