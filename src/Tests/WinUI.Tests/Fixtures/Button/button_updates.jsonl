@@ -1,0 +1,5 @@
+{"version":"1.0","updateDataModel":{"surfaceId":"cards","path":"/label","value":"Send"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"cards","path":"/isButtonHidden","value":true}}
+{"version":"1.0","updateDataModel":{"surfaceId":"cards","path":"/buttonLabel","value":"Unmute Audio"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"cards","path":"/check","value":true}}
+{"version":"1.0","deleteSurface":{"surfaceId":"cards"}}

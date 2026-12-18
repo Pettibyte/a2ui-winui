@@ -1,0 +1,44 @@
+{
+  "note": "Isolated Icon card inputs. Expected glyphs were verified against the installed Segoe Fluent Icons font, not produced by the renderer. Pinned cases keep their original component shapes; siblings owned by other cards are excluded.",
+  "glyphs": {
+    "fallback": "E897",
+    "check": "E73E",
+    "star": "E735",
+    "fastForward": "EB9D",
+    "rewind": "EB9E",
+    "play": "E768",
+    "pause": "E769",
+    "stop": "E71A",
+    "skipNext": "E893",
+    "skipPrevious": "E892",
+    "volumeUp": "E995",
+    "volumeDown": "E993",
+    "volumeMute": "E74F",
+    "volumeOff": "E992"
+  },
+  "updates": ["fastForward", "rewind", "play", "pause", "stop", "skipNext", "skipPrevious", "volumeUp", "volumeDown", "volumeMute", "volumeOff", "star", "check"],
+  "hiddenSubtree": {
+    "case": "conformance/core/accessibility.yaml#test_accessibility_hidden_subtree",
+    "messages": [
+      "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"a11y_surface\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"@accessibility\":{\"hidden\":true},\"children\":[\"visible_text\",\"decorative_icon\"]},{\"id\":\"visible_text\",\"component\":\"Text\",\"text\":\"Visible Content\"},{\"id\":\"decorative_icon\",\"component\":\"Icon\",\"name\":\"star\"}]}}"
+    ]
+  },
+  "mediaIcon": {
+    "case": "conformance/core/adapter_conformance.yaml#media_components_bind_url_and_name",
+    "messages": [
+      "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"adapter_surface\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"status_icon\"]},{\"id\":\"status_icon\",\"component\":\"Icon\",\"name\":\"check\"}]}}"
+    ]
+  },
+  "boundGlyph": {
+    "note": "Synthetic scoped input for the bound-glyph change and safe unknown fallback.",
+    "messages": [
+      "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"glyph\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"dataModel\":{\"icon\":\"notAnIconName\"},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"glyph_icon\"]},{\"id\":\"glyph_icon\",\"component\":\"Icon\",\"name\":{\"@path\":\"/icon\"}}]}}"
+    ]
+  },
+  "labeledIcon": {
+    "note": "Synthetic scoped input for reactive accessibility.",
+    "messages": [
+      "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"labeled\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"dataModel\":{\"label\":\"Status\",\"hide\":false},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"labeled_icon\"]},{\"id\":\"labeled_icon\",\"component\":\"Icon\",\"name\":\"info\",\"@accessibility\":{\"label\":{\"@path\":\"/label\"},\"hidden\":{\"@path\":\"/hide\"}}}]}}"
+    ]
+  }
+}

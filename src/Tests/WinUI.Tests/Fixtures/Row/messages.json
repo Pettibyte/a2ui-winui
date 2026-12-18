@@ -1,0 +1,291 @@
+{
+  "order": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "row_order",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "row_order",
+        "components": [
+          { "id": "root", "component": "Column", "children": ["header_card", "action_row"] },
+          { "id": "header_card", "component": "Card", "child": "title_text" },
+          { "id": "title_text", "component": "Text", "text": "Welcome to A2UI" },
+          { "id": "action_row", "component": "Row", "children": ["primary_btn", "secondary_text"] },
+          {
+            "id": "primary_btn",
+            "component": "Button",
+            "child": "primary_btn_label",
+            "action": { "event": { "name": "get_started" } }
+          },
+          { "id": "primary_btn_label", "component": "Text", "text": "Get Started" },
+          { "id": "secondary_text", "component": "Text", "text": "Learn More" }
+        ]
+      }
+    }
+  ],
+  "justify_start": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "row_js",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Row",
+            "children": ["js_left", "js_middle", "js_right"],
+            "@accessibility": { "label": "Row surface" }
+          },
+          { "id": "js_left", "component": "Text", "text": "Left" },
+          { "id": "js_middle", "component": "Text", "text": "Middle" },
+          { "id": "js_right", "component": "Text", "text": "Right" }
+        ]
+      }
+    }
+  ],
+  "capture": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "row_cap",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          { "id": "root", "component": "Row", "children": ["cap_left", "cap_middle", "cap_right"], "justify": "stretch", "@accessibility": { "label": "Row surface" } },
+          { "id": "cap_left", "component": "Text", "text": "Left" },
+          { "id": "cap_middle", "component": "Text", "text": "Middle" },
+          { "id": "cap_right", "component": "Text", "text": "Right" }
+        ]
+      }
+    }
+  ],
+  "capture_spaceBetween": [
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "row_cap",
+        "components": [
+          { "id": "root", "component": "Row", "children": ["cap_left", "cap_middle", "cap_right"], "justify": "spaceBetween", "@accessibility": { "label": "Row surface" } }
+        ]
+      }
+    }
+  ],
+  "justify_center": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "row_jc",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          { "id": "root", "component": "Row", "children": ["js_left", "js_middle", "js_right"], "justify": "center" },
+          { "id": "js_left", "component": "Text", "text": "Left" },
+          { "id": "js_middle", "component": "Text", "text": "Middle" },
+          { "id": "js_right", "component": "Text", "text": "Right" }
+        ]
+      }
+    }
+  ],
+  "justify_end": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "row_je",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          { "id": "root", "component": "Row", "children": ["js_left", "js_middle", "js_right"], "justify": "end" },
+          { "id": "js_left", "component": "Text", "text": "Left" },
+          { "id": "js_middle", "component": "Text", "text": "Middle" },
+          { "id": "js_right", "component": "Text", "text": "Right" }
+        ]
+      }
+    }
+  ],
+  "justify_spaceAround": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "row_ja",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          { "id": "root", "component": "Row", "children": ["js_left", "js_middle", "js_right"], "justify": "spaceAround" },
+          { "id": "js_left", "component": "Text", "text": "Left" },
+          { "id": "js_middle", "component": "Text", "text": "Middle" },
+          { "id": "js_right", "component": "Text", "text": "Right" }
+        ]
+      }
+    }
+  ],
+  "justify_spaceEvenly": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "row_jv",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          { "id": "root", "component": "Row", "children": ["js_left", "js_middle", "js_right"], "justify": "spaceEvenly" },
+          { "id": "js_left", "component": "Text", "text": "Left" },
+          { "id": "js_middle", "component": "Text", "text": "Middle" },
+          { "id": "js_right", "component": "Text", "text": "Right" }
+        ]
+      }
+    }
+  ],
+  "justify_stretch": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "row_jst",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          { "id": "root", "component": "Row", "children": ["js_left", "js_middle", "js_right"], "justify": "stretch" },
+          { "id": "js_left", "component": "Text", "text": "Left" },
+          { "id": "js_middle", "component": "Text", "text": "Middle" },
+          { "id": "js_right", "component": "Text", "text": "Right" }
+        ]
+      }
+    }
+  ],
+  "align_start": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "row_as",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          { "id": "root", "component": "Row", "children": ["a_tall", "a_short"], "align": "start" },
+          { "id": "a_tall", "component": "Text", "text": "Tall" },
+          { "id": "a_short", "component": "Text", "variant": "caption", "text": "Short" }
+        ]
+      }
+    }
+  ],
+  "align_center": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "row_ac",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          { "id": "root", "component": "Row", "children": ["a_tall", "a_short"], "align": "center" },
+          { "id": "a_tall", "component": "Text", "text": "Tall" },
+          { "id": "a_short", "component": "Text", "variant": "caption", "text": "Short" }
+        ]
+      }
+    }
+  ],
+  "align_end": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "row_ae",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          { "id": "root", "component": "Row", "children": ["a_tall", "a_short"], "align": "end" },
+          { "id": "a_tall", "component": "Text", "text": "Tall" },
+          { "id": "a_short", "component": "Text", "variant": "caption", "text": "Short" }
+        ]
+      }
+    }
+  ],
+  "align_stretch": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "row_ax",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          { "id": "root", "component": "Row", "children": ["a_tall", "a_short"], "align": "stretch" },
+          { "id": "a_tall", "component": "Text", "text": "Tall" },
+          { "id": "a_short", "component": "Text", "variant": "caption", "text": "Short" }
+        ]
+      }
+    }
+  ],
+  "weights": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "row_w",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          { "id": "root", "component": "Row", "children": ["w_a", "w_b", "w_n"] },
+          { "id": "w_a", "component": "Text", "text": "A", "weight": 1 },
+          { "id": "w_b", "component": "Text", "text": "B", "weight": 3 },
+          { "id": "w_n", "component": "Text", "text": "Nat" }
+        ]
+      }
+    }
+  ],
+  "late": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "row_l",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          { "id": "root", "component": "Row", "children": ["late_text", "keep_text"] },
+          { "id": "keep_text", "component": "Text", "text": "Keep" }
+        ]
+      }
+    }
+  ],
+  "late_fill": [
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "row_l",
+        "components": [
+          { "id": "late_text", "component": "Text", "text": "Late", "weight": 2 }
+        ]
+      }
+    }
+  ],
+  "template": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "row_t",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "dataModel": { "items": [{ "name": "One" }, { "name": "Two" }] },
+        "components": [
+          { "id": "root", "component": "Row", "children": { "componentId": "chip", "path": "/items" } },
+          { "id": "chip", "component": "Text", "text": { "@path": "name" } }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "row_bad",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "row_bad",
+        "components": [{ "id": "root", "component": "Row", "children": 42 }]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "row_bad",
+        "components": [{ "id": "root", "component": "Row", "children": [{ "component": "Text", "text": "x" }] }]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "row_bad",
+        "components": [{ "id": "root", "component": "Row", "children": ["missing"], "justify": "sideways" }]
+      }
+    }
+  ]
+}

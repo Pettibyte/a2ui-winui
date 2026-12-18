@@ -1,0 +1,6 @@
+{"version":"1.0","updateDataModel":{"surfaceId":"poster_surface","path":"/media/videoUrl","value":"https://media.example/clip.mp4"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"poster_surface","path":"/media/videoUrl","value":"https://blocked.example/clip.mp4"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"poster_surface","path":"/media/posterUrl","value":"https://media.example/poster-green.png"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"poster_surface","path":"/media/posterUrl","value":"https://media.example/poster-red.png"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"poster_surface","path":"/media/posterUrl","value":"https://media.example/poster-green.png"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"poster_surface","path":"/media/posterUrl","value":"https://blocked.example/p.png"}}

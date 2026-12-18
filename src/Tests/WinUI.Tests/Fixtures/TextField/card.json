@@ -1,0 +1,50 @@
+{
+  "synthetic": true,
+  "note": "Phase 2 TextField card fixture. Deterministic scoped inputs only. Expected values are independent of the renderer and describe the pinned native observations.",
+  "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+  "variants": [
+    {
+      "name": "shortText",
+      "definition": { "id": "root", "component": "TextField", "label": "Email", "value": "", "placeholder": "user@example.com" },
+      "expect": { "native": "TextBox", "acceptsReturn": false, "wrapping": "NoWrap", "scope": "Default", "header": "Email", "placeholderText": "user@example.com", "text": "" }
+    },
+    {
+      "name": "longText",
+      "definition": { "id": "root", "component": "TextField", "label": "Address", "value": "line one\nline two", "variant": "longText" },
+      "expect": { "native": "TextBox", "acceptsReturn": true, "wrapping": "Wrap", "scope": "Default", "header": "Address", "placeholderText": null, "text": "line one\nline two", "note": "The WinUI text control normalizes embedded newlines; the card shows the bound value." }
+    },
+    {
+      "name": "number",
+      "definition": { "id": "root", "component": "TextField", "label": "Quantity", "value": "42", "variant": "number" },
+      "expect": { "native": "TextBox", "acceptsReturn": false, "wrapping": "NoWrap", "scope": "Number", "header": "Quantity", "placeholderText": null, "text": "42" }
+    },
+    {
+      "name": "obscured",
+      "definition": { "id": "root", "component": "TextField", "label": "Secret", "value": "synthetic", "variant": "obscured" },
+      "expect": { "native": "PasswordBox", "header": "Secret" }
+    }
+  ],
+  "binding": {
+    "messages": [
+      {
+        "version": "1.0",
+        "createSurface": {
+          "surfaceId": "binding",
+          "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+          "dataModel": { "username": "Ada" },
+          "components": [
+            { "id": "root", "component": "Column", "children": ["field", "preview"] },
+            { "id": "field", "component": "TextField", "label": "Username", "value": { "@path": "/username" } },
+            { "id": "preview", "component": "Text", "text": { "@path": "/username" } }
+          ]
+        }
+      }
+    ],
+    "userInput": "Grace",
+    "modelUpdate": "Ada"
+  },
+  "snapshot": {
+    "before": { "id": "root", "component": "TextField", "label": "Email", "value": "", "placeholder": "user@example.com" },
+    "after": { "id": "root", "component": "TextField", "label": "Email", "value": "Phase two,\nline one and two", "variant": "longText" }
+  }
+}

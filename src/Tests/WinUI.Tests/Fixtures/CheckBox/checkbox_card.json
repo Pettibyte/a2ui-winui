@@ -1,0 +1,36 @@
+{
+  "name": "checkbox_isolated_two_way",
+  "createSurface": {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "checkbox_card",
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "dataModel": { "form": { "agreed": false } },
+      "components": [
+        { "id": "root", "component": "Column", "children": ["agree_box", "literal_box", "summary"] },
+        {
+          "id": "agree_box",
+          "component": "CheckBox",
+          "label": "Agree",
+          "value": { "@path": "/form/agreed" },
+          "@accessibility": { "label": "Accept Terms and Conditions" }
+        },
+        { "id": "literal_box", "component": "CheckBox", "label": "Fixed", "value": true },
+        {
+          "id": "summary",
+          "component": "Text",
+          "text": { "@call": "formatString", "args": { "value": "agreed=${/form/agreed}" } }
+        }
+      ]
+    }
+  },
+  "agree": {
+    "version": "1.0",
+    "updateDataModel": { "surfaceId": "checkbox_card", "path": "/form/agreed", "value": true }
+  },
+  "disagree": {
+    "version": "1.0",
+    "updateDataModel": { "surfaceId": "checkbox_card", "path": "/form/agreed", "value": false }
+  },
+  "deleteSurface": { "version": "1.0", "deleteSurface": { "surfaceId": "checkbox_card" } }
+}

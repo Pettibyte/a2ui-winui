@@ -1,0 +1,37 @@
+[
+  {
+    "case": "test_evaluate_function_not_true",
+    "call": { "@call": "not", "args": { "value": true } },
+    "expected": false
+  },
+  {
+    "case": "test_evaluate_function_not_false",
+    "call": { "@call": "not", "args": { "value": false } },
+    "expected": true
+  },
+  {
+    "case": "test_evaluate_function_not_truthiness_falsy",
+    "call": { "@call": "not", "args": { "value": "" } },
+    "expected": true
+  },
+  {
+    "case": "test_evaluate_function_not_truthiness_truthy",
+    "call": { "@call": "not", "args": { "value": "hello" } },
+    "expected": true
+  },
+  {
+    "case": "test_evaluate_function_not_validation_result_operand",
+    "call": { "@call": "not", "args": { "value": { "valid": false } } },
+    "expected": true
+  },
+  {
+    "case": "test_evaluate_function_not_non_boolean_valid_operand",
+    "call": { "@call": "not", "args": { "value": { "valid": "true" } } },
+    "expected": true
+  },
+  {
+    "case": "test_function_logical_and_or_not",
+    "call": { "@call": "not", "args": { "value": false } },
+    "expected": true
+  }
+]

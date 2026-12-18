@@ -1,0 +1,226 @@
+{
+  "exclusive": {
+    "surfaceId": "pick",
+    "dataModel": { "form": { "choice": ["opt_a"] } },
+    "components": [
+      { "id": "root", "component": "Column", "children": ["choice_picker", "summary_text"] },
+      {
+        "id": "choice_picker",
+        "component": "ChoicePicker",
+        "label": "Pick one",
+        "variant": "mutuallyExclusive",
+        "options": [
+          { "label": "Option A", "value": "opt_a" },
+          { "label": "Option B", "value": "opt_b" }
+        ],
+        "value": { "@path": "/form/choice" }
+      },
+      {
+        "id": "summary_text",
+        "component": "Text",
+        "text": { "@call": "formatString", "args": { "value": "choice=${/form/choice}" } }
+      }
+    ],
+    "expect": {
+      "nativeType": "Microsoft.UI.Xaml.Controls.ComboBox",
+      "label": "Pick one",
+      "initialTag": "opt_a",
+      "initialSummary": "choice=[\"opt_a\"]",
+      "afterUserSummary": "choice=[\"opt_b\"]"
+    },
+    "updates": { "toA": ["opt_a"], "empty": [] },
+    "delete": { "surfaceId": "pick" }
+  },
+  "multiple": {
+    "surfaceId": "multi",
+    "dataModel": { "sel": ["r", "b"] },
+    "components": [
+      { "id": "root", "component": "Column", "children": ["picker", "summary"] },
+      {
+        "id": "picker",
+        "component": "ChoicePicker",
+        "variant": "multipleSelection",
+        "options": [
+          { "label": "Red", "value": "r" },
+          { "label": "Green", "value": "g" },
+          { "label": "Blue", "value": "b" }
+        ],
+        "value": { "@path": "/sel" }
+      },
+      { "id": "summary", "component": "Text", "text": { "@path": "/sel" } }
+    ],
+    "expect": {
+      "nativeType": "Microsoft.UI.Xaml.Controls.ListView",
+      "initialTags": ["r", "b"],
+      "initialSummary": "[\"r\",\"b\"]",
+      "afterAdd": ["r", "g", "b"],
+      "afterRemove": ["g", "b"],
+      "afterModel": ["b"]
+    },
+    "update": { "path": "/sel", "value": ["b"] }
+  },
+  "chips": {
+    "multi": {
+      "surfaceId": "chips",
+      "dataModel": { "sel": ["r"] },
+      "components": [
+        {
+          "id": "root",
+          "component": "ChoicePicker",
+          "label": "Colors",
+          "displayStyle": "chips",
+          "variant": "multipleSelection",
+          "options": [
+            { "label": "Red", "value": "r" },
+            { "label": "Blue", "value": "b" }
+          ],
+          "value": { "@path": "/sel" }
+        }
+      ],
+      "expect": {
+        "label": "Colors",
+        "afterTapB": ["r", "b"],
+        "afterTapBAgain": ["r"]
+      }
+    },
+    "exclusive": {
+      "surfaceId": "chipsx",
+      "dataModel": { "sel": [] },
+      "components": [
+        {
+          "id": "root",
+          "component": "ChoicePicker",
+          "displayStyle": "chips",
+          "variant": "mutuallyExclusive",
+          "options": [
+            { "label": "Red", "value": "r" },
+            { "label": "Blue", "value": "b" }
+          ],
+          "value": { "@path": "/sel" }
+        }
+      ],
+      "expect": {
+        "afterTapB": ["b"],
+        "afterTapR": ["r"]
+      }
+    }
+  },
+  "filter": {
+    "surfaceId": "filter",
+    "dataModel": { "sel": ["r"] },
+    "components": [
+      {
+        "id": "root",
+        "component": "ChoicePicker",
+        "filterable": true,
+        "variant": "multipleSelection",
+        "options": [
+          { "label": "Red", "value": "r" },
+          { "label": "Green", "value": "g" },
+          { "label": "Blue", "value": "b" }
+        ],
+        "value": { "@path": "/sel" }
+      }
+    ],
+    "cases": [
+      { "text": "", "visible": ["Red", "Green", "Blue"] },
+      { "text": "red", "visible": ["Red"] },
+      { "text": "GREEN", "visible": ["Green"] },
+      { "text": "e", "visible": ["Red", "Green", "Blue"] },
+      { "text": "blu", "visible": ["Blue"] },
+      { "text": "zzz", "visible": [] }
+    ]
+  },
+  "labels": {
+    "surfaceId": "labels",
+    "dataModel": { "labels": { "first": "Alpha", "second": "Beta" }, "sel": ["a"] },
+    "components": [
+      {
+        "id": "root",
+        "component": "ChoicePicker",
+        "variant": "mutuallyExclusive",
+        "options": [
+          { "label": { "@path": "/labels/first" }, "value": "a" },
+          { "label": { "@path": "/labels/second" }, "value": "b" }
+        ],
+        "value": { "@path": "/sel" }
+      }
+    ],
+    "update": { "path": "/labels/first", "value": "Omega" },
+    "expect": {
+      "initial": ["Alpha", "Beta"],
+      "afterUpdate": ["Omega", "Beta"]
+    }
+  },
+  "accessibility": {
+    "surfaceId": "a11y",
+    "components": [
+      {
+        "id": "root",
+        "component": "ChoicePicker",
+        "variant": "mutuallyExclusive",
+        "value": ["1"],
+        "options": [
+          { "label": "Option 1", "value": "1" },
+          { "label": "Option 2", "value": "2" }
+        ],
+        "@accessibility": { "label": "Select Preference" }
+      }
+    ],
+    "expect": { "automationName": "Select Preference", "selectedTag": "1" }
+  },
+  "rejection": {
+    "surfaceId": "bad",
+    "duplicate": [
+      {
+        "id": "root",
+        "component": "ChoicePicker",
+        "value": [],
+        "options": [
+          { "label": "A", "value": "x" },
+          { "label": "B", "value": "x" }
+        ]
+      }
+    ],
+    "invalidVariant": [
+      {
+        "id": "root",
+        "component": "ChoicePicker",
+        "value": [],
+        "variant": "nonsense",
+        "options": [ { "label": "A", "value": "x" } ]
+      }
+    ],
+    "missingValue": [
+      { "id": "root", "component": "ChoicePicker", "options": [ { "label": "A", "value": "x" } ] }
+    ],
+    "recovery": [
+      {
+        "id": "root",
+        "component": "ChoicePicker",
+        "value": ["x"],
+        "options": [ { "label": "A", "value": "x" } ]
+      }
+    ],
+    "expectRecoveryTag": "x"
+  },
+  "capture": {
+    "surfaceId": "capture",
+    "dataModel": { "sel": [] },
+    "components": [
+      {
+        "id": "root",
+        "component": "ChoicePicker",
+        "label": "Colors",
+        "displayStyle": "chips",
+        "variant": "multipleSelection",
+        "options": [
+          { "label": "Red", "value": "r" },
+          { "label": "Blue", "value": "b" }
+        ],
+        "value": { "@path": "/sel" }
+      }
+    ],
+    "expect": { "before": [], "afterTapRed": ["r"] }
+  }
+}

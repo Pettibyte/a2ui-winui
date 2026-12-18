@@ -1,0 +1,15 @@
+{
+  "dataModel": {
+    "email": "a@b.c",
+    "phone": ""
+  },
+  "call": {
+    "@call": "and",
+    "args": {
+      "values": [
+        { "@call": "required", "args": { "value": { "@path": "/email" } } },
+        { "@call": "required", "args": { "value": { "@path": "/phone" } } }
+      ]
+    }
+  }
+}

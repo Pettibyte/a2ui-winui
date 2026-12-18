@@ -1,0 +1,14 @@
+{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "column-card",
+    "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+    "dataModel": { "header": "Header", "footer": "Footer" },
+    "components": [
+      { "id": "root", "component": "Column", "children": ["header", "separator", "footer"], "align": "start", "justify": "start" },
+      { "id": "header", "component": "Text", "text": { "@path": "/header" } },
+      { "id": "separator", "component": "Divider" },
+      { "id": "footer", "component": "Text", "text": { "@path": "/footer" } }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "dataModel": {
+    "email": "invalid-email",
+    "allowOverride": true
+  },
+  "check": {
+    "@call": "and",
+    "args": {
+      "values": [
+        { "@call": "email", "args": { "value": { "@path": "/email" } } },
+        { "@path": "/allowOverride" }
+      ]
+    }
+  }
+}

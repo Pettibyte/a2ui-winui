@@ -1,0 +1,33 @@
+{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "card",
+    "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+    "dataModel": {
+      "form": {
+        "when": "2025-01-01T08:00:00"
+      }
+    },
+    "components": [
+      {
+        "id": "root",
+        "component": "Column",
+        "children": ["when_input", "when_text"]
+      },
+      {
+        "id": "when_input",
+        "component": "DateTimeInput",
+        "label": "When",
+        "enableDate": true,
+        "enableTime": true,
+        "value": { "@path": "/form/when" },
+        "@accessibility": { "label": "Reservation date" }
+      },
+      {
+        "id": "when_text",
+        "component": "Text",
+        "text": { "@path": "/form/when" }
+      }
+    ]
+  }
+}

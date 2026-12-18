@@ -1,0 +1,48 @@
+{
+  "case": "dynamic_repeater_list_insert_delete_reorder_and_index",
+  "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+  "repeater": {
+    "surfaceId": "list",
+    "dataModel": { "items": [ { "name": "Alpha" }, { "name": "Beta" } ] },
+    "components": [
+      { "id": "root", "component": "List", "children": { "componentId": "item_row", "path": "/items" } },
+      { "id": "item_row", "component": "Text", "text": { "@call": "formatString", "args": { "value": "${@index()}: ${name}" } } }
+    ],
+    "initialRows": [ "0: Alpha", "1: Beta" ],
+    "steps": [
+      { "path": "/items", "value": [ { "name": "Alpha" }, { "name": "Gamma" }, { "name": "Beta" } ], "expectRows": [ "0: Alpha", "1: Gamma", "2: Beta" ] },
+      { "path": "/items", "value": [ { "name": "Beta" }, { "name": "Alpha" }, { "name": "Gamma" } ], "expectRows": [ "0: Beta", "1: Alpha", "2: Gamma" ] },
+      { "path": "/items", "value": [ { "name": "Beta" } ], "expectRows": [ "0: Beta" ] }
+    ]
+  },
+  "edit": {
+    "surfaceId": "edit",
+    "dataModel": { "rows": [ { "name": "Ada" }, { "name": "Lin" } ] },
+    "components": [
+      { "id": "root", "component": "List", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": { "componentId": "row", "path": "/rows" } },
+      { "id": "row", "component": "Column", "children": [ "field", "mirror" ] },
+      { "id": "field", "component": "Field", "value": { "@path": "name" } },
+      { "id": "mirror", "component": "Text", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "text": { "@path": "name" } }
+    ]
+  },
+  "static": [
+    {
+      "surfaceId": "static-horizontal",
+      "components": [
+        { "id": "root", "component": "List", "direction": "horizontal", "align": "start", "children": [ "a", "b" ] },
+        { "id": "a", "component": "Text", "text": "A" },
+        { "id": "b", "component": "Text", "text": "B" }
+      ],
+      "expect": [ "Horizontal", "Auto", "Disabled", "Top" ]
+    },
+    {
+      "surfaceId": "static-default",
+      "components": [
+        { "id": "root", "component": "List", "children": [ "a", "b" ] },
+        { "id": "a", "component": "Text", "text": "A" },
+        { "id": "b", "component": "Text", "text": "B" }
+      ],
+      "expect": [ "Vertical", "Disabled", "Auto", "Stretch" ]
+    }
+  ]
+}

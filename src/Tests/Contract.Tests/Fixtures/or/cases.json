@@ -1,0 +1,50 @@
+[
+  {
+    "name": "test_evaluate_function_or_all_false",
+    "description": "Pinned: or returns false when all values are false.",
+    "args": { "values": [false, false] },
+    "expect": false
+  },
+  {
+    "name": "test_evaluate_function_or_one_true",
+    "description": "Pinned: or returns true when at least one value is true.",
+    "args": { "values": [false, true] },
+    "expect": true
+  },
+  {
+    "name": "test_evaluate_function_or_truthiness_coercion_true",
+    "description": "Pinned: or coerces 0 and non-\"true\" strings to false under DynamicBoolean rules.",
+    "args": { "values": [0, "yes"] },
+    "expect": false
+  },
+  {
+    "name": "test_evaluate_function_or_coercion_null_and_object",
+    "description": "Pinned: or coerces null and non-ValidationResult objects to false.",
+    "args": { "values": [null, {}] },
+    "expect": false
+  },
+  {
+    "name": "test_evaluate_function_or_validation_result_operands",
+    "description": "Pinned: or over two failing ValidationResult operands is false in v1.0.",
+    "args": { "values": [{ "valid": false }, { "valid": false }] },
+    "expect": false
+  },
+  {
+    "name": "test_evaluate_function_or_non_boolean_valid_operand",
+    "description": "Pinned: or reads an object whose valid member is not a boolean as false in v1.0.",
+    "args": { "values": [{ "valid": "yes" }, false] },
+    "expect": false
+  },
+  {
+    "name": "test_function_logical_and_or_not",
+    "description": "Pinned or portion: or([true, false]) evaluates to true.",
+    "args": { "values": [true, false] },
+    "expect": true
+  },
+  {
+    "name": "test_evaluate_function_or_fewer_than_two_values_error",
+    "description": "Pinned: or requires at least 2 values per schema; evaluation reports an expression error.",
+    "args": { "values": [false] },
+    "expectError": "ExpressionError"
+  }
+]

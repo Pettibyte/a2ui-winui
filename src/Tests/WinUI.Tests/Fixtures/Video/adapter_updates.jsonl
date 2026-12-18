@@ -1,0 +1,3 @@
+{"version":"1.0","updateDataModel":{"surfaceId":"adapter_surface","path":"/media/videoUrl","value":"https://media.example/intro-v2.mp4"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"adapter_surface","path":"/media/videoUrl","value":"https://blocked.example/evil.mp4"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"adapter_surface","path":"/media/videoUrl","value":"https://media.example/intro.mp4"}}

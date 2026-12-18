@@ -1,0 +1,223 @@
+{
+  "pinnedCase": "tabs_switch_content",
+  "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+  "cases": {
+    "tabs_switch_content": {
+      "upstream": true,
+      "sharedOnly": ["ordered-child-slots", "retain-inactive-state"],
+      "steps": [
+        {
+          "messages": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "adapter_surface",
+                "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Tabs",
+                    "tabs": [
+                      { "title": "First", "child": "tab_one_text" },
+                      { "title": "Second", "child": "tab_two_text" }
+                    ]
+                  },
+                  { "id": "tab_one_text", "component": "Text", "text": "First tab content" },
+                  { "id": "tab_two_text", "component": "Text", "text": "Second tab content" }
+                ]
+              }
+            }
+          ],
+          "expectViewTree": {
+            "id": "root",
+            "type": "Tabs",
+            "children": [
+              { "id": "tab_one_text", "type": "Text", "text": "First tab content" }
+            ]
+          }
+        },
+        {
+          "op": "user_input",
+          "targetNode": "root",
+          "inputValue": 1,
+          "expectViewTree": {
+            "id": "root",
+            "type": "Tabs",
+            "children": [
+              { "id": "tab_two_text", "type": "Text", "text": "Second tab content" }
+            ]
+          }
+        }
+      ]
+    },
+    "tabs_local_titles": {
+      "upstream": false,
+      "steps": [
+        {
+          "messages": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "titles_surface",
+                "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                "dataModel": { "t0": "Home", "t1": "Work" },
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Tabs",
+                    "tabs": [
+                      { "title": { "@path": "/t0" }, "child": "home_text" },
+                      { "title": { "@path": "/t1" }, "child": "work_text" }
+                    ]
+                  },
+                  { "id": "home_text", "component": "Text", "text": "Home body" },
+                  { "id": "work_text", "component": "Text", "text": "Work body" }
+                ]
+              }
+            }
+          ],
+          "expectViewTree": {
+            "id": "root",
+            "type": "Tabs",
+            "headers": ["Home", "Work"],
+            "children": [
+              { "id": "home_text", "type": "Text", "text": "Home body" }
+            ]
+          }
+        }
+      ],
+      "edits": [
+        { "path": "/t0", "value": "Home base", "expectHeaders": ["Home base", "Work"] },
+        { "path": "/t1", "value": "Office", "expectHeaders": ["Home base", "Office"] }
+      ]
+    },
+    "tabs_local_fallback": {
+      "upstream": false,
+      "culture": "en-US",
+      "steps": [
+        {
+          "messages": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "fallback_surface",
+                "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Tabs",
+                    "tabs": [ { "title": { "@path": "/missing" }, "child": "body_text" } ]
+                  },
+                  { "id": "body_text", "component": "Text", "text": "Fallback body" }
+                ]
+              }
+            }
+          ],
+          "expectHeader": "Tab"
+        }
+      ]
+    },
+    "tabs_local_removed": {
+      "upstream": false,
+      "steps": [
+        {
+          "messages": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "removed_surface",
+                "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                "dataModel": { "body": "First body" },
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Tabs",
+                    "tabs": [
+                      { "title": "First", "child": "first_text" },
+                      { "title": "Second", "child": "second_text" }
+                    ]
+                  },
+                  { "id": "first_text", "component": "Text", "text": { "@path": "/body" } },
+                  { "id": "second_text", "component": "Text", "text": "Second body" }
+                ]
+              }
+            }
+          ],
+          "expectViewTree": {
+            "id": "root",
+            "type": "Tabs",
+            "children": [
+              { "id": "first_text", "type": "Text", "text": "First body" },
+              { "id": "second_text", "type": "Text", "text": "Second body" }
+            ]
+          }
+        },
+        {
+          "messages": [
+            {
+              "version": "1.0",
+              "updateComponents": {
+                "surfaceId": "removed_surface",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Tabs",
+                    "tabs": [ { "title": "Second", "child": "second_text" } ]
+                  }
+                ]
+              }
+            }
+          ],
+          "expect": { "tabCount": 1, "header": "Second", "released": true }
+        }
+      ]
+    },
+    "tabs_local_rejected": {
+      "upstream": false,
+      "steps": [
+        {
+          "messages": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "rejected_surface",
+                "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                "components": [
+                  { "id": "root", "component": "Tabs", "tabs": [] },
+                  { "id": "body_text", "component": "Text", "text": "Never mounted" }
+                ]
+              }
+            }
+          ],
+          "expectError": "VALIDATION_FAILED"
+        },
+        {
+          "messages": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "rejected_surface",
+                "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Tabs",
+                    "tabs": [ { "title": "Recovered", "child": "body_text" } ]
+                  },
+                  { "id": "body_text", "component": "Text", "text": "Recovered body" }
+                ]
+              }
+            }
+          ],
+          "expectViewTree": {
+            "id": "root",
+            "type": "Tabs",
+            "children": [
+              { "id": "body_text", "type": "Text", "text": "Recovered body" }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

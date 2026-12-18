@@ -1,0 +1,56 @@
+{
+  "suite": "conformance/core/adapter_conformance.yaml",
+  "case": "media_components_bind_url_and_name",
+  "note": "Exact pinned 1.0 messages for the Image subject. Video, AudioPlayer, Icon and Column are named test substitutes in this isolated card run; only Image is the production subject.",
+  "createSurface": {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "adapter_surface",
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "dataModel": {
+        "media": {
+          "imageUrl": "https://example.com/banner-v1.png",
+          "videoUrl": "https://example.com/intro.mp4",
+          "audioUrl": "https://example.com/podcast-ep1.mp3"
+        }
+      },
+      "components": [
+        {
+          "id": "root",
+          "component": "Column",
+          "children": ["hero_img", "intro_video", "podcast_audio", "status_icon"]
+        },
+        {
+          "id": "hero_img",
+          "component": "Image",
+          "url": { "@path": "/media/imageUrl" },
+          "description": "Hero banner"
+        },
+        {
+          "id": "intro_video",
+          "component": "Video",
+          "url": { "@path": "/media/videoUrl" }
+        },
+        {
+          "id": "podcast_audio",
+          "component": "AudioPlayer",
+          "url": { "@path": "/media/audioUrl" },
+          "description": "Episode 1"
+        },
+        {
+          "id": "status_icon",
+          "component": "Icon",
+          "name": "check"
+        }
+      ]
+    }
+  },
+  "updateDataModel": {
+    "version": "1.0",
+    "updateDataModel": {
+      "surfaceId": "adapter_surface",
+      "path": "/media/imageUrl",
+      "value": "https://example.com/banner-v2.png"
+    }
+  }
+}

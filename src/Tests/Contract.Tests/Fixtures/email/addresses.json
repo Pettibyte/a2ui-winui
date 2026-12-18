@@ -1,0 +1,22 @@
+[
+  { "call": { "@call": "email", "args": { "value": "first.last+tag@sub.example.co.uk" } }, "result": { "valid": true } },
+  { "call": { "@call": "email", "args": { "value": "a@b.co" } }, "result": { "valid": true } },
+  { "call": { "@call": "email", "args": { "value": "ada😀@例子.测试" } }, "result": { "valid": true } },
+  { "call": { "@call": "email", "args": { "value": "" } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } },
+  { "call": { "@call": "email", "args": { "value": "plain" } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } },
+  { "call": { "@call": "email", "args": { "value": "@example.com" } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } },
+  { "call": { "@call": "email", "args": { "value": "user@" } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } },
+  { "call": { "@call": "email", "args": { "value": "@" } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } },
+  { "call": { "@call": "email", "args": { "value": "user@example" } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } },
+  { "call": { "@call": "email", "args": { "value": "user@@example.com" } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } },
+  { "call": { "@call": "email", "args": { "value": "user @example.com" } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } },
+  { "call": { "@call": "email", "args": { "value": "user@example. com" } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } },
+  { "call": { "@call": "email", "args": { "value": " user@example.com" } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } },
+  { "call": { "@call": "email", "args": { "value": "user@example.com " } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } },
+  { "call": { "@call": "email", "args": { "value": "me@例子.例" } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } },
+  { "call": { "@call": "email", "args": { "value": 42 } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } },
+  { "call": { "@call": "email", "args": { "value": true } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } },
+  { "call": { "@call": "email", "args": { "value": { "note": "object" } } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } },
+  { "call": { "@call": "email", "args": { "value": ["user@example.com"] } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } },
+  { "call": { "@call": "email", "args": { "value": { "@path": "/missing" } } }, "result": { "valid": false, "code": "INVALID_EMAIL", "message": "Please enter a valid email address (e.g. user@example.com).", "severity": "error" } }
+]

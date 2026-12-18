@@ -1,0 +1,338 @@
+{
+  "note": "Private Card card-local fixture. The pinned case is copied from inputs/conformance/core/adapter_conformance.yaml at pin 02da109a for progressive_arrival_placeholder_upgrade_in_place and claims only the Card-local part of late-fill-retains-parent. The remaining three cases are Card-local checks, not upstream cases, and their expectations were written before the adapter ran.",
+  "pinnedCase": "progressive_arrival_placeholder_upgrade_in_place",
+  "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+  "cases": {
+    "progressive_arrival_placeholder_upgrade_in_place": {
+      "upstream": true,
+      "sharedOnly": [
+        "late-fill-retains-parent"
+      ],
+      "steps": [
+        {
+          "op": "process_messages",
+          "messages": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "adapter_surface",
+                "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Card",
+                    "child": "deferred_text"
+                  }
+                ]
+              }
+            }
+          ],
+          "expectViewTree": {
+            "id": "root",
+            "type": "Card",
+            "children": [
+              {
+                "id": "deferred_text",
+                "state": "pending"
+              }
+            ]
+          }
+        },
+        {
+          "op": "process_messages",
+          "messages": [
+            {
+              "version": "1.0",
+              "updateComponents": {
+                "surfaceId": "adapter_surface",
+                "components": [
+                  {
+                    "id": "deferred_text",
+                    "component": "Text",
+                    "text": "Arrived Safely"
+                  }
+                ]
+              }
+            }
+          ],
+          "expectViewTree": {
+            "id": "root",
+            "type": "Card",
+            "children": [
+              {
+                "id": "deferred_text",
+                "type": "Text",
+                "state": "resolved",
+                "text": "Arrived Safely"
+              }
+            ]
+          },
+          "expectSameViewIdentity": [
+            "root"
+          ]
+        }
+      ]
+    },
+    "card_local_inline": {
+      "upstream": false,
+      "steps": [
+        {
+          "op": "process_messages",
+          "messages": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "inline_card",
+                "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                "dataModel": {
+                  "title": "Quarterly Report",
+                  "body": "Revenue is up."
+                },
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Card",
+                    "child": "summary",
+                    "@accessibility": {
+                      "label": {
+                        "@path": "/title"
+                      },
+                      "live": "assertive"
+                    }
+                  },
+                  {
+                    "id": "summary",
+                    "component": "Column",
+                    "children": [
+                      "headline",
+                      "detail"
+                    ]
+                  },
+                  {
+                    "id": "headline",
+                    "component": "Text",
+                    "text": {
+                      "@path": "/body"
+                    }
+                  },
+                  {
+                    "id": "detail",
+                    "component": "Text",
+                    "text": "Synthetic detail"
+                  }
+                ]
+              }
+            }
+          ],
+          "expectViewTree": {
+            "id": "root",
+            "type": "Card",
+            "children": [
+              {
+                "id": "summary",
+                "type": "Column",
+                "children": [
+                  {
+                    "id": "headline",
+                    "type": "Text",
+                    "text": "Revenue is up."
+                  },
+                  {
+                    "id": "detail",
+                    "type": "Text",
+                    "text": "Synthetic detail"
+                  }
+                ]
+              }
+            ]
+          },
+          "expectAutomation": {
+            "name": "Quarterly Report",
+            "live": "assertive"
+          }
+        }
+      ],
+      "edits": [
+        {
+          "path": "/body",
+          "value": "Revenue is down.",
+          "expectText": "Revenue is down.",
+          "expectName": "Quarterly Report"
+        },
+        {
+          "path": "/title",
+          "value": "Q4 Report",
+          "expectText": "Revenue is down.",
+          "expectName": "Q4 Report"
+        }
+      ]
+    },
+    "card_local_cleanup": {
+      "upstream": false,
+      "steps": [
+        {
+          "op": "process_messages",
+          "messages": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "cleanup_card",
+                "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                "dataModel": {
+                  "body": "Before delete"
+                },
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Card",
+                    "child": "body_text"
+                  },
+                  {
+                    "id": "body_text",
+                    "component": "Text",
+                    "text": {
+                      "@path": "/body"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "expectViewTree": {
+            "id": "root",
+            "type": "Card",
+            "children": [
+              {
+                "id": "body_text",
+                "type": "Text",
+                "text": "Before delete"
+              }
+            ]
+          }
+        },
+        {
+          "op": "process_messages",
+          "messages": [
+            {
+              "version": "1.0",
+              "deleteSurface": {
+                "surfaceId": "cleanup_card"
+              }
+            }
+          ],
+          "expect": {
+            "surfaces": 0,
+            "subscriptions": 0,
+            "rootChild": null,
+            "staleWrite": false
+          }
+        },
+        {
+          "op": "process_messages",
+          "messages": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "cleanup_card",
+                "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                "dataModel": {
+                  "body": "Before delete"
+                },
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Card",
+                    "child": "body_text"
+                  },
+                  {
+                    "id": "body_text",
+                    "component": "Text",
+                    "text": {
+                      "@path": "/body"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "expectViewTree": {
+            "id": "root",
+            "type": "Card",
+            "children": [
+              {
+                "id": "body_text",
+                "type": "Text",
+                "text": "Before delete"
+              }
+            ]
+          },
+          "expectFresh": true
+        }
+      ]
+    },
+    "card_local_child_validation": {
+      "upstream": false,
+      "steps": [
+        {
+          "op": "process_messages",
+          "messages": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "invalid_card",
+                "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Card",
+                    "child": ""
+                  }
+                ]
+              }
+            }
+          ],
+          "expectError": "VALIDATION_FAILED",
+          "expect": {
+            "surfaces": 0,
+            "views": 0
+          }
+        },
+        {
+          "op": "process_messages",
+          "messages": [
+            {
+              "version": "1.0",
+              "createSurface": {
+                "surfaceId": "invalid_card",
+                "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                "components": [
+                  {
+                    "id": "root",
+                    "component": "Card",
+                    "child": "recovered"
+                  },
+                  {
+                    "id": "recovered",
+                    "component": "Text",
+                    "text": "Recovered"
+                  }
+                ]
+              }
+            }
+          ],
+          "expectViewTree": {
+            "id": "root",
+            "type": "Card",
+            "children": [
+              {
+                "id": "recovered",
+                "type": "Text",
+                "text": "Recovered"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "//": "Pinned pluralize rows copied from the handoff packet. Kind call is a direct function call; kind template is a formatString call whose ${...} expression holds the pluralize call. scope is the collection index of one repeated occurrence.",
+  "cases": [
+    {
+      "case": "test_function_pluralize_categories",
+      "kind": "call",
+      "culture": "en-US",
+      "data": {},
+      "surface": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "calls": [
+        { "args": { "value": 1, "one": "1 item", "other": "items" }, "expect": "1 item" },
+        { "args": { "value": 5, "one": "1 item", "other": "5 items" }, "expect": "5 items" }
+      ]
+    },
+    {
+      "case": "test_evaluate_function_pluralize_explicit_zero",
+      "kind": "call",
+      "culture": "en-US",
+      "data": {},
+      "surface": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "calls": [
+        { "args": { "value": 0, "zero": "No items", "one": "1 item", "other": "{n} items" }, "expect": "No items" }
+      ]
+    },
+    {
+      "case": "test_evaluate_function_pluralize_explicit_one",
+      "kind": "call",
+      "culture": "en-US",
+      "data": {},
+      "surface": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "calls": [
+        { "args": { "value": 1, "zero": "No items", "one": "1 item", "other": "{n} items" }, "expect": "1 item" }
+      ]
+    },
+    {
+      "case": "test_evaluate_function_pluralize_explicit_two",
+      "kind": "call",
+      "culture": "en-US",
+      "data": {},
+      "surface": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "calls": [
+        { "args": { "value": 2, "zero": "No items", "one": "1 item", "two": "A couple items", "other": "{n} items" }, "expect": "A couple items" }
+      ]
+    },
+    {
+      "case": "test_evaluate_function_pluralize_explicit_empty_string",
+      "kind": "call",
+      "culture": "en-US",
+      "data": {},
+      "surface": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "calls": [
+        { "args": { "value": 0, "zero": "", "other": "default" }, "expect": "" }
+      ]
+    },
+    {
+      "case": "test_evaluate_function_pluralize_cldr_other",
+      "kind": "call",
+      "culture": "en-US",
+      "data": {},
+      "surface": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "calls": [
+        { "args": { "value": 5, "one": "1 item", "other": "Many items" }, "expect": "Many items" }
+      ]
+    },
+    {
+      "case": "test_evaluate_function_v10_pluralize_string_binding_one",
+      "kind": "call",
+      "culture": "en-US",
+      "data": { "travelers": "1" },
+      "surface": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "calls": [
+        { "args": { "value": { "@path": "/travelers" }, "one": "traveler", "other": "travelers" }, "expect": "traveler" }
+      ]
+    },
+    {
+      "case": "test_evaluate_function_v10_pluralize_string_binding_other",
+      "kind": "call",
+      "culture": "en-US",
+      "data": { "travelers": "3" },
+      "surface": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "calls": [
+        { "args": { "value": { "@path": "/travelers" }, "one": "traveler", "other": "travelers" }, "expect": "travelers" }
+      ]
+    },
+    {
+      "case": "test_evaluate_function_v10_pluralize_string_binding_empty",
+      "kind": "call",
+      "culture": "en-US",
+      "data": { "travelers": "" },
+      "surface": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "calls": [
+        { "args": { "value": { "@path": "/travelers" }, "zero": "no travelers", "one": "traveler", "other": "travelers" }, "expect": "travelers" }
+      ]
+    },
+    {
+      "case": "test_evaluate_function_v10_pluralize_string_binding_unparseable",
+      "kind": "call",
+      "culture": "en-US",
+      "data": { "travelers": "abc" },
+      "surface": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "calls": [
+        { "args": { "value": { "@path": "/travelers" }, "zero": "no travelers", "one": "traveler", "other": "travelers" }, "expect": "travelers" }
+      ]
+    },
+    {
+      "case": "test_evaluate_function_v10_pluralize_null_binding",
+      "kind": "call",
+      "culture": "en-US",
+      "data": { "travelers": null },
+      "surface": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "calls": [
+        { "args": { "value": { "@path": "/travelers" }, "zero": "no travelers", "one": "traveler", "other": "travelers" }, "expect": "travelers" }
+      ]
+    },
+    {
+      "case": "test_evaluate_function_v10_pluralize_unset_binding",
+      "kind": "call",
+      "culture": "en-US",
+      "data": {},
+      "surface": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "calls": [
+        { "args": { "value": { "@path": "/travelers" }, "zero": "no travelers", "one": "traveler", "other": "travelers" }, "expect": "travelers" }
+      ]
+    },
+    {
+      "case": "test_evaluate_function_v10_format_string_template_call_inherits_catalog_without_default",
+      "kind": "template",
+      "culture": "en-US",
+      "data": {},
+      "surface": null,
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "calls": [
+        { "args": { "value": "Count: ${pluralize(value: 2, one: 'drop', other: 'drops')}" }, "expect": "Count: drops" }
+      ]
+    },
+    {
+      "case": "test_evaluate_function_v10_format_string_template_call_inherits_named_catalog_over_default",
+      "kind": "template",
+      "culture": "en-US",
+      "data": {},
+      "surface": "conformance/custom",
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "calls": [
+        { "args": { "value": "Count: ${pluralize(value: 2, one: 'drop', other: 'drops')}" }, "expect": "Count: drops" }
+      ]
+    },
+    {
+      "case": "test_multi_catalog_format_string_index_and_catalog_call_without_default",
+      "kind": "template",
+      "culture": "en-US",
+      "data": { "items": [ { "count": 1 }, { "count": 2 } ] },
+      "surface": null,
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "calls": [
+        { "args": { "value": "Row ${@index()}: ${pluralize(value: count, one: 'drop', other: 'drops')}" }, "scope": 0, "expect": "Row 0: drop" },
+        { "args": { "value": "Row ${@index()}: ${pluralize(value: count, one: 'drop', other: 'drops')}" }, "scope": 1, "expect": "Row 1: drops" }
+      ]
+    }
+  ]
+}

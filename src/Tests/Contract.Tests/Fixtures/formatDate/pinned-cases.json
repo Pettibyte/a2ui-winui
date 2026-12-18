@@ -1,0 +1,10 @@
+[
+  { "case": "test_function_format_date_tr35_tokens", "value": "2026-09-04T12:00:00Z", "format": "yyyy-MM-dd", "expected": "2026-09-04" },
+  { "case": "test_evaluate_function_format_date_custom_pattern", "value": "2026-08-26T12:00:00Z", "format": "yyyy-MM-dd", "expected": "2026-08-26" },
+  { "case": "test_evaluate_function_format_date_iso_normalized", "value": "2026-08-26T12:00:00.000Z", "format": "ISO", "expected": "2026-08-26T12:00:00.000Z" },
+  { "case": "test_evaluate_function_format_date_impossible_day", "value": "2026-02-30", "format": "yyyy-MM-dd", "expected": "" },
+  { "case": "test_evaluate_function_format_date_impossible_month", "value": "2026-13-01", "format": "yyyy-MM-dd", "expected": "" },
+  { "case": "test_evaluate_function_format_date_utc_time", "value": "2026-09-04T23:30:00Z", "format": "yyyy-MM-dd HH:mm", "expected": "2026-09-04 23:30" },
+  { "case": "test_evaluate_function_format_date_without_offset", "value": "2026-09-04T23:30:00", "format": "yyyy-MM-dd HH:mm", "expected": "2026-09-04 23:30" },
+  { "case": "test_evaluate_function_format_date_keeps_written_offset", "value": "2026-09-04T23:30:00-05:00", "format": "yyyy-MM-dd HH:mm", "expected": "2026-09-04 23:30" }
+]

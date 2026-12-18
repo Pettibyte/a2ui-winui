@@ -1,0 +1,87 @@
+{
+  "bound": {
+    "create": {
+      "message": "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"slider_card\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"dataModel\":{\"level\":10},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"level_slider\",\"summary\"]},{\"id\":\"level_slider\",\"component\":\"Slider\",\"label\":\"Level\",\"min\":10,\"max\":30,\"steps\":4,\"value\":{\"@path\":\"/level\"}},{\"id\":\"summary\",\"component\":\"Text\",\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"level=${/level}\"}}}]}}",
+      "delete": {
+        "message": "{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"slider_card\"}}"
+      },
+      "expect": {
+        "nativeType": "Microsoft.UI.Xaml.Controls.Slider",
+        "min": 10,
+        "max": 30,
+        "stepFrequency": 5,
+        "initialValue": 10,
+        "summaryInitial": "level=10",
+        "afterOneStep": 15,
+        "writesAfterStep": 1,
+        "summaryAfterStep": "level=15",
+        "afterModelUpdate": 30,
+        "writesAfterModelUpdate": 2,
+        "summaryAfterModelUpdate": "level=30",
+        "outOfRangeModel": 42,
+        "clampedView": 30,
+        "writesAfterClamp": 3
+      }
+    },
+    "modelUpdate": {
+      "message": "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"slider_card\",\"path\":\"/level\",\"value\":30}}"
+    },
+    "outOfRange": {
+      "message": "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"slider_card\",\"path\":\"/level\",\"value\":42}}"
+    }
+  },
+  "variants": [
+    {
+      "name": "default-frequency",
+      "slider": { "min": 0, "max": 10, "value": 4 },
+      "expectStepFrequency": 1,
+      "expectMinimum": 0,
+      "expectValue": 4
+    },
+    {
+      "name": "single-division",
+      "slider": { "min": 10, "max": 30, "steps": 1, "value": 10 },
+      "expectStepFrequency": 20,
+      "expectValue": 10
+    },
+    {
+      "name": "two-divisions",
+      "slider": { "min": 10, "max": 30, "steps": 2, "value": 12 },
+      "expectStepFrequency": 10,
+      "expectValue": 12
+    },
+    {
+      "name": "literal-value",
+      "slider": { "max": 10, "value": 4 },
+      "expectStepFrequency": 1,
+      "expectMinimum": 0,
+      "expectValue": 4,
+      "expectLiteralNoPath": true
+    },
+    {
+      "name": "accessibility",
+      "slider": { "min": 0, "max": 10, "value": 4, "@accessibility": { "label": "Volume" } },
+      "expectStepFrequency": 1,
+      "expectValue": 4,
+      "expectAutomationName": "Volume"
+    }
+  ],
+  "rejection": {
+    "inverted": {
+      "message": "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"rejected\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"dataModel\":{\"n\":7},\"components\":[{\"id\":\"root\",\"component\":\"Slider\",\"min\":10,\"max\":5,\"value\":{\"@path\":\"/n\"}}]}}",
+      "error": "VALIDATION_FAILED"
+    },
+    "missingValue": {
+      "message": "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"rejected\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"dataModel\":{\"n\":7},\"components\":[{\"id\":\"root\",\"component\":\"Slider\",\"min\":0,\"max\":10}]}}",
+      "error": "VALIDATION_FAILED"
+    },
+    "recovery": {
+      "message": "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"rejected\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"dataModel\":{\"n\":10},\"components\":[{\"id\":\"root\",\"component\":\"Slider\",\"min\":10,\"max\":30,\"steps\":4,\"value\":{\"@path\":\"/n\"}}]}}",
+      "expectStepFrequency": 5,
+      "expectValue": 10
+    },
+    "delete": {
+      "message": "{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"rejected\"}}"
+    }
+  }
+}

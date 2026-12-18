@@ -1,0 +1,70 @@
+{
+  "source": "Pinned cases transcribed from inputs/conformance/core/functions.yaml at pin 02da109ace10e40f8914c24580cc5dfa54a631f1. Expected values are independent of the renderer. Rows with 'error' expect an ExpressionError; the evaluator surfaces those as FormatException.",
+  "locale": "en-US",
+  "cases": [
+    {
+      "id": "test_evaluate_function_format_number_decimals",
+      "args": { "value": 1234.567, "decimals": 2, "grouping": true },
+      "expect": "1,234.57"
+    },
+    {
+      "id": "test_evaluate_function_format_number_zero_decimals",
+      "args": { "value": 1234.567, "decimals": 0, "grouping": false },
+      "expect": "1235"
+    },
+    {
+      "id": "test_evaluate_function_v10_format_number_string_binding",
+      "model": { "amount": "1234.5" },
+      "args": { "value": { "@path": "/amount" }, "decimals": 2, "grouping": true },
+      "expect": "1,234.50"
+    },
+    {
+      "id": "test_evaluate_function_v10_format_number_string_binding_empty",
+      "model": { "amount": "" },
+      "args": { "value": { "@path": "/amount" }, "decimals": 2 },
+      "expect": ""
+    },
+    {
+      "id": "test_evaluate_function_v10_format_number_string_binding_unparseable",
+      "model": { "amount": "abc" },
+      "args": { "value": { "@path": "/amount" }, "decimals": 2 },
+      "expect": ""
+    },
+    {
+      "id": "test_evaluate_function_v10_format_number_string_binding_infinity",
+      "model": { "amount": "Infinity" },
+      "args": { "value": { "@path": "/amount" }, "decimals": 2 },
+      "expect": ""
+    },
+    {
+      "id": "test_evaluate_function_v10_format_number_string_binding_hex",
+      "model": { "amount": "0x10" },
+      "args": { "value": { "@path": "/amount" }, "decimals": 2 },
+      "expect": ""
+    },
+    {
+      "id": "test_evaluate_function_v10_format_number_string_binding_underscores",
+      "model": { "amount": "1_000" },
+      "args": { "value": { "@path": "/amount" }, "decimals": 2 },
+      "expect": ""
+    },
+    {
+      "id": "test_evaluate_function_v10_format_number_null_binding",
+      "model": { "amount": null },
+      "args": { "value": { "@path": "/amount" }, "decimals": 2 },
+      "expect": ""
+    },
+    {
+      "id": "test_evaluate_function_v10_format_number_unset_binding",
+      "model": {},
+      "args": { "value": { "@path": "/amount" }, "decimals": 2 },
+      "expect": ""
+    },
+    {
+      "id": "test_evaluate_function_v10_format_number_rejects_string_decimals",
+      "model": { "amount": "1234.5" },
+      "args": { "value": { "@path": "/amount" }, "decimals": "2" },
+      "error": "ExpressionError"
+    }
+  ]
+}

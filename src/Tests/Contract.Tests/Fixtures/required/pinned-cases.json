@@ -1,0 +1,45 @@
+{
+  "pin": "02da109ace10e40f8914c24580cc5dfa54a631f1",
+  "suite": "conformance/core/functions.yaml",
+  "note": "Private transcription of the pinned required cases. Expected values come from the pinned suite, never from the implementation. Direct cases are evaluate_function calls on the isolated registry. Surface cases record the boolean that the pinned engine coercion must deliver at the DynamicBoolean boundary; the final pinned outputs of formatNumber, not and and belong to those sibling cards.",
+  "direct": [
+    { "case": "test_evaluate_function_required_string_valid", "value": "hello", "expect": true },
+    { "case": "test_evaluate_function_required_string_empty", "value": "", "expect": false },
+    { "case": "test_evaluate_function_required_null", "value": null, "expect": false },
+    { "case": "test_evaluate_function_required_array_valid", "value": [1, 2], "expect": true },
+    { "case": "test_evaluate_function_required_array_empty", "value": [], "expect": false },
+    { "case": "test_evaluate_function_required_object_empty", "value": {}, "expect": true }
+  ],
+  "surface": [
+    {
+      "case": "test_evaluate_function_v10_validation_result_coerced_in_format_number_grouping",
+      "sharedOnly": ["false-grouping"],
+      "grouping": { "@call": "required", "args": { "value": "" } },
+      "coerced": false
+    },
+    {
+      "case": "test_evaluate_function_v10_validation_result_coerced_in_format_number_grouping_valid",
+      "sharedOnly": ["true-grouping"],
+      "grouping": { "@call": "required", "args": { "value": "x" } },
+      "coerced": true
+    },
+    {
+      "case": "test_evaluate_function_v10_validation_result_coerced_in_not_operand_on_surface",
+      "sharedOnly": ["boolean-operand"],
+      "value": { "@call": "required", "args": { "value": "" } },
+      "coerced": false,
+      "expect": true
+    },
+    {
+      "case": "test_evaluate_function_v10_validation_result_coerced_in_and_operands_on_surface",
+      "sharedOnly": ["boolean-operands"],
+      "dataModel": { "email": "a@b.c", "phone": "" },
+      "values": [
+        { "@call": "required", "args": { "value": { "@path": "/email" } } },
+        { "@call": "required", "args": { "value": { "@path": "/phone" } } }
+      ],
+      "coerced": [true, false],
+      "expect": false
+    }
+  ]
+}

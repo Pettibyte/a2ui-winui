@@ -1,0 +1,38 @@
+{
+  "test_evaluate_function_format_currency_usd": {
+    "value": 99.99,
+    "currency": "USD",
+    "decimals": 2,
+    "expect": "$99.99"
+  },
+  "test_function_format_currency_locale_and_symbol": {
+    "value": 1234.5,
+    "currency": "USD",
+    "decimals": 2,
+    "expect": "$1,234.50"
+  },
+  "test_evaluate_function_v10_format_currency_string_binding": {
+    "amount": "1234.5",
+    "expect": "$1,234.50"
+  },
+  "test_evaluate_function_v10_format_currency_string_binding_empty": {
+    "amount": "",
+    "expect": ""
+  },
+  "test_evaluate_function_v10_format_currency_string_binding_unparseable": {
+    "amount": "abc",
+    "expect": ""
+  },
+  "test_evaluate_function_v10_format_currency_string_binding_neg_infinity": {
+    "amount": "-Infinity",
+    "expect": ""
+  },
+  "test_evaluate_function_v10_format_currency_null_binding": {
+    "amount": null,
+    "expect": ""
+  },
+  "test_expression_parser_nested_function_call": {
+    "price": 49.99,
+    "expect": "Total: $49.99"
+  }
+}
