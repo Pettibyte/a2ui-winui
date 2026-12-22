@@ -1,5 +1,6 @@
 // Evaluate dynamic properties with a fresh budget and dependency set for each refresh.
 // Example: new Evaluation(data, scope, catalogId, functions).Resolve(definition["text"]).
+using A2UI.WinUI.Protocol;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -246,13 +247,13 @@ internal sealed class Evaluation(SurfaceData data, BindingScope scope, string? d
     {
         if (AvailableCatalogs != null && !name.StartsWith('@'))
         {
-            if (catalog == null) throw new Protocol.SurfaceFault("CATALOG_ERROR", "Surface has no default catalogId.");
+            if (catalog == null) throw new Protocol.SurfaceFault(FaultCode.CatalogError, "Surface has no default catalogId.");
             if (!AvailableCatalogs.Contains(catalog))
-                throw new Protocol.SurfaceFault("CATALOG_ERROR", "Catalog not found: " + Protocol.Identifier.Diagnostic(catalog));
+                throw new Protocol.SurfaceFault(FaultCode.CatalogError, "Catalog not found: " + Protocol.Identifier.Diagnostic(catalog));
         }
         if (!agent && Remote != null && !name.StartsWith('@'))
         {
-            if (catalog == null) throw new Protocol.SurfaceFault("CATALOG_ERROR", "Surface has no default catalogId.");
+            if (catalog == null) throw new Protocol.SurfaceFault(FaultCode.CatalogError, "Surface has no default catalogId.");
             if (!functions.Contains(catalog, name)) return await Remote(catalog, name, args);
         }
         functions.Require(catalog, name, agent);

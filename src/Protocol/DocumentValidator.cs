@@ -37,13 +37,13 @@ internal sealed class DocumentValidator(IEnumerable<CatalogSchema> catalogs)
                             if (item[key] is JsonValue identifier && identifier.TryGetValue<string>(out var name) && !Identifier.Valid(name))
                             {
                                 var label = name.Length <= 96 && !name.Any(char.IsControl) ? name : "[identifier]";
-                                throw new SurfaceFault("VALIDATION_FAILED", $"Component {key} '{label}' must be a valid identifier", $"/components/{i}/{key}");
+                                throw new SurfaceFault(FaultCode.ValidationFailed, $"Component {key} '{label}' must be a valid identifier", $"/components/{i}/{key}");
                             }
                     }
                 }
                 var envelope = VersionedEnvelope.Read(root);
                 if (SurfaceId == null) throw new FormatException("Expected a surface message.");
-                var catalog = envelope.Operation == "createSurface" ? (string?)envelope.Body["catalogId"] : _defaults.GetValueOrDefault(SurfaceId);
+                var catalog = envelope.Operation == EnvelopeOperation.CreateSurface ? (string?)envelope.Body["catalogId"] : _defaults.GetValueOrDefault(SurfaceId);
                 // The older Basic URI is a local schema alias, never a request to fetch a catalog.
                 if (catalog == "https://a2ui.org/catalogs/basic/v1/catalog.json" && !_schemas.ContainsKey(catalog)) catalog = PureFunctions.Basic;
                 var lookup = new SurfaceCatalogs(SurfaceId, catalog, _schemas);
@@ -81,12 +81,12 @@ internal sealed class DocumentValidator(IEnumerable<CatalogSchema> catalogs)
                 {
                     throw new FormatException("Circular reference detected");
                 }
-                if (envelope.Operation == "createSurface") _defaults.Add(SurfaceId, catalog);
-                if (envelope.Operation == "deleteSurface") _defaults.Remove(SurfaceId);
+                if (envelope.Operation == EnvelopeOperation.CreateSurface) _defaults.Add(SurfaceId, catalog);
+                if (envelope.Operation == EnvelopeOperation.DeleteSurface) _defaults.Remove(SurfaceId);
             }
             return null;
         }
         catch (SurfaceFault fault) { return fault; }
-        catch (FormatException ex) { return new("VALIDATION_FAILED", ex.Message); }
+        catch (FormatException ex) { return new(FaultCode.ValidationFailed, ex.Message); }
     }
 }

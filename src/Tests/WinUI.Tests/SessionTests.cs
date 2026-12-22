@@ -120,7 +120,7 @@ internal sealed class SessionTests : IVersionOnePeer
             void Receive(JsonNode response)
             {
                 var envelope = A2UI.WinUI.Protocol.VersionedEnvelope.Read(response.AsObject());
-                Check(envelope.Operation == "agentFunctionResponse", key);
+                Check(envelope.Operation == EnvelopeOperation.AgentFunctionResponse, key);
                 session.Accept(envelope.Body);
             }
             var pending = Send(request);

@@ -48,9 +48,9 @@ internal sealed class VersionedSurface : IDisposable
         _tree?.Activate();
     }
 
-    internal string? Update(JsonArray? components, ValidationPolicy policy)
+    internal FaultCode? Update(JsonArray? components, ValidationPolicy policy)
     {
-        if (_disposed) return "INTEGRITY_ERROR";
+        if (_disposed) return FaultCode.IntegrityError;
         _catalogs.ValidateDefault();
         if (components is null) return null;
         if (components.Count == 1 && _holes.Count > 0 && !policy.Strict && policy.AllowDangling && policy.AllowOrphans &&
@@ -64,14 +64,14 @@ internal sealed class VersionedSurface : IDisposable
             var definition = _catalogs.Normalize(components[i]!.AsObject(), i, policy.Strict);
             var id = definition["id"]!.GetValue<string>();
             if (!batch.TryAdd(id, i))
-                throw new SurfaceFault("INTEGRITY_ERROR", $"Duplicate component '{SurfaceCatalogs.SafeId(id)}'");
+                throw new SurfaceFault(FaultCode.IntegrityError, $"Duplicate component '{SurfaceCatalogs.SafeId(id)}'");
             if (staged.TryGetValue(id, out var previous) && JsonNode.DeepEquals(previous, definition)) continue;
-            if (_catalog.Resolve(definition, _defaultCatalog) is not { } factory) return "CATALOG_NOT_FOUND";
-            if (!factory.Validate(definition)) return "VALIDATION_FAILED";
+            if (_catalog.Resolve(definition, _defaultCatalog) is not { } factory) return FaultCode.CatalogNotFound;
+            if (!factory.Validate(definition)) return FaultCode.ValidationFailed;
             staged[id] = definition;
             changed.Add(id);
         }
-        if (staged.Count > SurfaceHost.MaxComponentsPerSurface) return "INTEGRITY_ERROR";
+        if (staged.Count > SurfaceHost.MaxComponentsPerSurface) return FaultCode.IntegrityError;
         ComponentFactory Factory(JsonObject definition) => _catalog.Resolve(definition, _defaultCatalog)!;
         foreach (var (id, def) in staged)
         {
@@ -81,7 +81,7 @@ internal sealed class VersionedSurface : IDisposable
             void CheckParent(string childId, JsonObject child, string parentId, string type)
             {
                 if (Factory(child).AllowedParents is not { } allowed || allowed.Contains(type)) return;
-                throw new SurfaceFault("UNALLOWED_PARENT",
+                throw new SurfaceFault(FaultCode.UnallowedParent,
                     $"Component '{childId}' ({child["component"]}) cannot be placed under parent '{parentId}' ({type}). Allowed parents: {Allowed(allowed)}.",
                     Location(childId));
             }
@@ -92,7 +92,7 @@ internal sealed class VersionedSurface : IDisposable
                 position++;
                 if (!staged.TryGetValue(reference, out var child)) continue;
                 if (parent.AllowedChildren is { } allowed && !allowed.Contains(child["component"]!.GetValue<string>()))
-                    throw new SurfaceFault("UNALLOWED_CHILD",
+                    throw new SurfaceFault(FaultCode.UnallowedChild,
                         $"Container '{id}' ({def["component"]}) cannot contain child '{reference}' ({child["component"]}). Allowed children: {Allowed(allowed)}.",
                         Location(id) + $"/children/{position}");
                 CheckParent(reference, child, id, def["component"]!.GetValue<string>());
@@ -105,14 +105,14 @@ internal sealed class VersionedSurface : IDisposable
             complete: !policy.AllowDangling, allowOrphans: policy.AllowOrphans) is { } problem)
         {
             if (policy.Strict && (problem.StartsWith("Circular", StringComparison.Ordinal) || problem.StartsWith("Self-", StringComparison.Ordinal)))
-                throw new SurfaceFault("RECURSION_LIMIT_EXCEEDED", "Circular reference detected at root")
+                throw new SurfaceFault(FaultCode.RecursionLimitExceeded, "Circular reference detected at root")
                 {
                     RejectedReplacement = _tree != null,
                 };
-            throw new SurfaceFault("INTEGRITY_ERROR", problem);
+            throw new SurfaceFault(FaultCode.IntegrityError, problem);
         }
         if (changed.Count == 0) return null;
-        if (!Fits(staged, Data.Read("/")!)) return "INTEGRITY_ERROR";
+        if (!Fits(staged, Data.Read("/")!)) return FaultCode.IntegrityError;
         if (_tree != null && !_tree.DependsOn(changed))
         {
             _holes.Clear();
@@ -124,7 +124,7 @@ internal sealed class VersionedSurface : IDisposable
         {
             if (_tree != null && TryPatch(staged, changed)) return null;
         }
-        catch (FormatException) { return "VALIDATION_FAILED"; }
+        catch (FormatException) { return FaultCode.ValidationFailed; }
 
         bool committed = false;
         MountedComponent Mount(string id, BindingScope scope, Func<bool>? retained = null)
@@ -150,9 +150,9 @@ internal sealed class VersionedSurface : IDisposable
         catch (FormatException error) when (error.Message is "Unclosed interpolation" or "Max recursion depth exceeded."
             or "@index function can only be evaluated inside a collection template iteration scope.")
         {
-            throw new SurfaceFault("VALIDATION_FAILED", error.Message);
+            throw new SurfaceFault(FaultCode.ValidationFailed, error.Message);
         }
-        catch (FormatException) { return "VALIDATION_FAILED"; }
+        catch (FormatException) { return FaultCode.ValidationFailed; }
         _root.Child = next.View;
         _tree?.Dispose();
         _tree = next;
@@ -192,7 +192,7 @@ internal sealed class VersionedSurface : IDisposable
         if (!Visit(root) || live.Count != _definitions.Count) _holes.Clear();
     }
 
-    private bool TryFillLeaf(JsonObject input, List<PendingSlot> slots, out string? failure)
+    private bool TryFillLeaf(JsonObject input, List<PendingSlot> slots, out FaultCode? failure)
     {
         failure = null;
         var definition = _catalogs.Normalize(input, 0, false);
@@ -230,7 +230,7 @@ internal sealed class VersionedSurface : IDisposable
         }
         catch (FormatException)
         {
-            failure = "VALIDATION_FAILED";
+            failure = FaultCode.ValidationFailed;
             return true;
         }
         finally

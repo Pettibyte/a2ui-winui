@@ -220,7 +220,7 @@ public sealed class A2UIRouter : IDisposable
     {
         foreach (var msg in A2UIMessageParser.ParseForRouter(jsonl, _logger, Session == null ? null :
             error => DispatchToUI(() => Session.Send("error", error)),
-            (reason, path) => DispatchToUI(() => Rejected?.Invoke(new SurfaceFault("VALIDATION_FAILED", reason, path))),
+            (reason, path) => DispatchToUI(() => Rejected?.Invoke(new SurfaceFault(FaultCode.ValidationFailed, reason, path))),
             _dispatcher.HasThreadAccess && Catalog != null ? Catalog.ProtocolOf : null,
             ignoreLegacyTheme: Catalog != null && Validation is { Strict: false, IgnoreLegacyTheme: true }))
         {
@@ -318,7 +318,7 @@ public sealed class A2UIRouter : IDisposable
         };
         if (legacyId != null && _versioned.ContainsKey(legacyId))
         {
-            VersionedError?.Invoke("INTEGRITY_ERROR");
+            VersionedError?.Invoke(FaultCode.IntegrityError.Wire());
             return;
         }
         switch (msg)
@@ -396,31 +396,31 @@ public sealed class A2UIRouter : IDisposable
         }
     }
 
-    private string? ApplyVersioned(VersionedEnvelope envelope, NativeCatalog catalog, out string? detail)
+    private FaultCode? ApplyVersioned(VersionedEnvelope envelope, NativeCatalog catalog, out string? detail)
     {
         detail = null;
         var body = envelope.Body;
-        if (envelope.Operation is "callRendererFunction" or "agentFunctionResponse")
+        if (envelope.Operation is EnvelopeOperation.CallRendererFunction or EnvelopeOperation.AgentFunctionResponse)
         {
-            if (Session == null) return "INVALID_FUNCTION_CALL";
-            if (envelope.Operation == "callRendererFunction") Session.Dispatch(body, catalog.Functions, catalog);
+            if (Session == null) return FaultCode.InvalidFunctionCall;
+            if (envelope.Operation == EnvelopeOperation.CallRendererFunction) Session.Dispatch(body, catalog.Functions, catalog);
             else Session.Accept(body);
             return null;
         }
         var id = body["surfaceId"]!.GetValue<string>();
-        if (envelope.Operation == "createSurface")
+        if (envelope.Operation == EnvelopeOperation.CreateSurface)
         {
             if (_versioned.ContainsKey(id))
             {
                 detail = "Surface already exists.";
-                return "INTEGRITY_ERROR";
+                return FaultCode.IntegrityError;
             }
-            if (_surfaces.ContainsKey(id) || !_dataModel.TryReserve(id)) return "INTEGRITY_ERROR";
+            if (_surfaces.ContainsKey(id) || !_dataModel.TryReserve(id)) return FaultCode.IntegrityError;
             VersionedSurface? created = null;
             try
             {
                 if (body["sendDataModel"]?.GetValue<bool>() == true && Session?.CanSync(id) != true)
-                    return "INTEGRITY_ERROR";
+                    return FaultCode.IntegrityError;
                 created = new VersionedSurface(catalog, body, Session);
                 if (created.Update(body["components"] as System.Text.Json.Nodes.JsonArray, Validation) is { } invalid) return invalid;
                 _versioned.Add(id, created);
@@ -442,24 +442,24 @@ public sealed class A2UIRouter : IDisposable
         {
             // Do not echo arbitrary surface strings into human-readable diagnostics.
             detail = Identifier.Valid(id) ? $"Surface not found: {id}" : "Surface not found.";
-            return envelope.Operation == "deleteSurface" && !_dataModel.ContainsLegacy(id) ? null : "INTEGRITY_ERROR";
+            return envelope.Operation == EnvelopeOperation.DeleteSurface && !_dataModel.ContainsLegacy(id) ? null : FaultCode.IntegrityError;
         }
         switch (envelope.Operation)
         {
-            case "updateComponents":
+            case EnvelopeOperation.UpdateComponents:
                 return surface.Update(body["components"]!.AsArray(), Validation);
-            case "updateDataModel":
+            case EnvelopeOperation.UpdateDataModel:
                 if (surface.Data.Write(body["path"]?.GetValue<string>() ?? "/", body["value"], out var failure)) return null;
                 detail = failure?.Message;
-                return "DATA_ERROR";
-            case "deleteSurface":
+                return FaultCode.DataError;
+            case EnvelopeOperation.DeleteSurface:
                 _versioned.Remove(id);
                 _dataModel.Release(id);
                 surface.Dispose();
                 SurfaceDeleted?.Invoke(this, id);
                 return null;
             default:
-                return "VALIDATION_FAILED";
+                return FaultCode.ValidationFailed;
         }
     }
 

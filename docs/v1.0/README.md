@@ -30,6 +30,7 @@ transport. No producer can install code by naming a catalog.
 | Choose controls and their properties | [Basic components](components.md) |
 | Bind a repeated field or handle a click | [Data and actions](data-and-actions.md) |
 | Validate, format or combine values | [Basic functions](functions.md) |
+| Author or port a catalog | [Host catalogs](host-catalogs.md) |
 | Change the native library or host boundary | [Architecture](architecture.md) |
 | Review coverage or adopt another upstream commit | [Conformance](conformance.md) |
 | Plan delivery and decide when to integrate | [Implementation](implementation.md) |

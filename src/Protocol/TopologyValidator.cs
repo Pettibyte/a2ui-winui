@@ -23,7 +23,7 @@ internal sealed class TopologyValidator
                 Replace(update.SurfaceId, true, update.Components.Select(c => (c.Id, LegacyChildren(c, legacy).ToArray())));
                 break;
             case DataModelUpdateMessage model:
-                if (!VersionedEnvelope.ValidPointer(model.Path ?? "/")) throw new FormatException("Invalid path syntax");
+                if (!JsonPointer.IsValid(model.Path ?? "/")) throw new FormatException("Invalid path syntax");
                 break;
             case DeleteSurfaceMessage delete:
                 Remove(delete.SurfaceId, true);
@@ -44,8 +44,8 @@ internal sealed class TopologyValidator
     {
         var body = envelope.Body;
         var id = body["surfaceId"]?.GetValue<string>() ?? throw new FormatException("Missing surface ID.");
-        if (envelope.Operation == "deleteSurface") { Remove(id, false); return; }
-        if (envelope.Operation == "createSurface") Create(id, "root", false);
+        if (envelope.Operation == EnvelopeOperation.DeleteSurface) { Remove(id, false); return; }
+        if (envelope.Operation == EnvelopeOperation.CreateSurface) Create(id, "root", false);
         if (body["components"] is not JsonArray components) return;
         try
         {
@@ -60,7 +60,7 @@ internal sealed class TopologyValidator
         }
         catch
         {
-            if (envelope.Operation == "createSurface") _surfaces.Remove(id);
+            if (envelope.Operation == EnvelopeOperation.CreateSurface) _surfaces.Remove(id);
             throw;
         }
     }

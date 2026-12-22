@@ -10,15 +10,16 @@ internal sealed record ValidationPolicy(bool Strict = false, bool AllowOrphans =
     bool IgnoreLegacyTheme = false);
 
 /// <summary>A local validation result. Only bounded structural details may reach the disclosure policy.</summary>
-internal sealed class SurfaceFault(string code, string message, string? path = null) : Exception(message)
+internal sealed class SurfaceFault(FaultCode code, string message, string? path = null) : Exception(message)
 {
-    internal string Code { get; } = code;
+    internal FaultCode Kind { get; } = code;
+    internal string Code => Kind.Wire();
     internal JsonArray? Details { get; init; }
     internal static SurfaceFault Field(string message, string field, string code, string? surface = null, string? path = null)
     {
         var detail = new JsonObject { ["path"] = field, ["code"] = code };
         if (surface != null) detail.Add("surfaceId", surface);
-        return new("VALIDATION_FAILED", message, path) { Details = new JsonArray(detail) };
+        return new(FaultCode.ValidationFailed, message, path) { Details = new JsonArray(detail) };
     }
     internal string? Path { get; } = path;
     internal JsonObject RendererError(string id)
@@ -29,14 +30,14 @@ internal sealed class SurfaceFault(string code, string message, string? path = n
     }
 
     internal bool RejectedReplacement { get; init; }
-    internal string Category => Code switch
+    internal string Category => Kind switch
     {
-        "CATALOG_NOT_FOUND" or "CATALOG_ERROR" => "CatalogError",
-        "EXPRESSION_ERROR" => "ExpressionError",
-        "RECURSION_LIMIT_EXCEEDED" when !RejectedReplacement => "RecursionError",
-        "INTEGRITY_ERROR" or "RECURSION_LIMIT_EXCEEDED" => "IntegrityError",
-        "DATA_ERROR" => "DataError",
-        _ => "ValidationError",
+        FaultCode.CatalogNotFound or FaultCode.CatalogError => "CatalogError",
+        FaultCode.ExpressionError => "ExpressionError",
+        FaultCode.RecursionLimitExceeded when !RejectedReplacement => "RecursionError",
+        FaultCode.IntegrityError or FaultCode.RecursionLimitExceeded => "IntegrityError",
+        FaultCode.DataError => "DataError",
+        _ => FaultCode.ValidationError.Wire(),
     };
 }
 
@@ -63,7 +64,7 @@ internal sealed class SurfaceCatalogs(string surfaceId, string? defaultId, IRead
         catch (FormatException)
         {
             var id = requested ?? defaultId;
-            throw new SurfaceFault("CATALOG_NOT_FOUND", id == null ? "Surface has no default catalogId." : "Catalog not found: " + CatalogLabel(id));
+            throw new SurfaceFault(FaultCode.CatalogNotFound, id == null ? "Surface has no default catalogId." : "Catalog not found: " + CatalogLabel(id));
         }
     }
 
@@ -90,17 +91,17 @@ internal sealed class SurfaceCatalogs(string surfaceId, string? defaultId, IRead
             if (key == "catalogId" && definition["@catalogId"] == null && chosen != null || schema?.Declares(type, key) != true)
             {
                 if (strict && normalized.ContainsKey("@" + key))
-                    throw new SurfaceFault("VALIDATION_FAILED", "Conflicting component fields", path + "/" + key);
+                    throw new SurfaceFault(FaultCode.ValidationFailed, "Conflicting component fields", path + "/" + key);
                 normalized.Remove(key);
                 if (!normalized.ContainsKey("@" + key)) normalized.Add("@" + key, definition[key]?.DeepClone());
             }
         }
         if (normalized.ContainsKey("@metadata") && !VersionedEnvelope.Metadata(normalized["@metadata"]))
-            throw new SurfaceFault("VALIDATION_FAILED", "Invalid metadata", path + "/@metadata");
+            throw new SurfaceFault(FaultCode.ValidationFailed, "Invalid metadata", path + "/@metadata");
         if (normalized.ContainsKey("@accessibility") && !VersionedEnvelope.Accessibility(normalized["@accessibility"]))
-            throw new SurfaceFault("VALIDATION_FAILED", "Invalid accessibility", path + "/@accessibility");
+            throw new SurfaceFault(FaultCode.ValidationFailed, "Invalid accessibility", path + "/@accessibility");
         if (normalized.ContainsKey("@checks") && normalized["@checks"] is not JsonArray)
-            throw new SurfaceFault("VALIDATION_FAILED", "Invalid checks", path + "/@checks");
+            throw new SurfaceFault(FaultCode.ValidationFailed, "Invalid checks", path + "/@checks");
         if (schema == null) return normalized; // Factory-only catalogs validate their own property grammar.
         if (schema.Components[type] is not { } component)
             throw SurfaceFault.Field($"Unrecognized component '{SafeId(type)}'", "/component", "invalid_value", surfaceId, path + "/component");
@@ -120,9 +121,9 @@ internal sealed class SurfaceCatalogs(string surfaceId, string? defaultId, IRead
                     part["required"] is JsonArray keys && keys.Any(k => !instance.ContainsKey((string)k!)) ||
                     part["allOf"] is JsonArray all && all.Any(p => Missing(p!, instance));
                 if (strict && problem == null && (extra == null || Missing(component, normalized)))
-                    throw new SurfaceFault("VALIDATION_FAILED", $"Invalid {SafeId(type)} component", path);
+                    throw new SurfaceFault(FaultCode.ValidationFailed, $"Invalid {SafeId(type)} component", path);
                 var key = SafeId(problem ?? extra ?? "component");
-                throw new SurfaceFault("VALIDATION_FAILED", "Invalid " + key, path + "/" + key);
+                throw new SurfaceFault(FaultCode.ValidationFailed, "Invalid " + key, path + "/" + key);
             }
         }
         else
@@ -149,7 +150,7 @@ internal sealed class SurfaceCatalogs(string surfaceId, string? defaultId, IRead
                             throw SurfaceFault.Field($"Invalid {key}", "/" + key, "invalid_value", surfaceId, path + "/" + key);
                     }
                 }
-                throw new SurfaceFault("VALIDATION_FAILED", $"Invalid component '{SafeId(type)}'", path);
+                throw new SurfaceFault(FaultCode.ValidationFailed, $"Invalid component '{SafeId(type)}'", path);
             }
         }
         return normalized;
@@ -157,7 +158,7 @@ internal sealed class SurfaceCatalogs(string surfaceId, string? defaultId, IRead
 
     private static string String(JsonObject value, string key, string path) =>
         value[key]?.GetValueKind() == JsonValueKind.String ? value[key]!.GetValue<string>() :
-            throw new SurfaceFault("VALIDATION_FAILED", $"{key} must be a string", path + "/" + key);
+            throw new SurfaceFault(FaultCode.ValidationFailed, $"{key} must be a string", path + "/" + key);
 
     private void Calls(JsonNode? node, string path, bool strict)
     {
@@ -167,21 +168,21 @@ internal sealed class SurfaceCatalogs(string surfaceId, string? defaultId, IRead
         if (!obj.ContainsKey("@call"))
         {
             if (strict && obj.Count == 1 && obj["@path"] is JsonValue atom && atom.TryGetValue<string>(out var pointer)
-                && !VersionedEnvelope.ValidPointer(pointer.StartsWith('/') ? pointer : "/" + pointer))
-                throw new SurfaceFault("VALIDATION_FAILED", "Invalid path syntax", path);
+                && !JsonPointer.IsValid(pointer.StartsWith('/') ? pointer : "/" + pointer))
+                throw new SurfaceFault(FaultCode.ValidationFailed, "Invalid path syntax", path);
             foreach (var (key, value) in obj) Calls(value, path + "/" + SafeId(key), strict);
             return;
         }
         var name = String(obj, "@call", path);
-        if (name.StartsWith('@') && name != "@index") throw new SurfaceFault("VALIDATION_FAILED", "Unknown system function @" + SafeId(name[1..]), path);
-        if (name != "@index" && !Identifier.Valid(name)) throw new SurfaceFault("VALIDATION_FAILED", "Expected valid UAX #31 identifier", path);
+        if (name.StartsWith('@') && name != "@index") throw new SurfaceFault(FaultCode.ValidationFailed, "Unknown system function @" + SafeId(name[1..]), path);
+        if (name != "@index" && !Identifier.Valid(name)) throw new SurfaceFault(FaultCode.ValidationFailed, "Expected valid UAX #31 identifier", path);
         var selected = obj.ContainsKey("catalogId") ? String(obj, "catalogId", path) : null;
         var id = name == "@index" ? null : Resolve(selected);
         var definition = id == null ? null : schemas[id]?.Functions[name];
         if ((string?)definition?["allowedCallers"] == "agentOnly")
-            throw new SurfaceFault("VALIDATION_FAILED", $"Function '{SafeId(name)}' is agentOnly", path);
+            throw new SurfaceFault(FaultCode.ValidationFailed, $"Function '{SafeId(name)}' is agentOnly", path);
         if (id != null && strict && definition == null)
-            throw new SurfaceFault("VALIDATION_FAILED", $"Unrecognized function '{SafeId(name)}'", path);
+            throw new SurfaceFault(FaultCode.ValidationFailed, $"Unrecognized function '{SafeId(name)}'", path);
         Calls(obj["args"], path + "/args", strict);
         if (definition?["properties"]?["args"] is { } spec)
         {
@@ -190,13 +191,13 @@ internal sealed class SurfaceCatalogs(string surfaceId, string? defaultId, IRead
             if (id == PureFunctions.Basic && strict && args is JsonObject basicArgs)
                 foreach (var (key, value) in basicArgs)
                     if (spec["properties"]?[key] is { } field && !common.ValidateProperty(field, value))
-                        throw new SurfaceFault("VALIDATION_FAILED", "Invalid " + SafeId(key), path + "/args/" + SafeId(key));
+                        throw new SurfaceFault(FaultCode.ValidationFailed, "Invalid " + SafeId(key), path + "/args/" + SafeId(key));
             if (id != PureFunctions.Basic && !schemas[id!]!.Matches(spec, args, common))
             {
                 var key = (args as JsonObject)?.FirstOrDefault(p => spec["properties"]?[p.Key] is not { } field ||
                     !schemas[id!]!.Matches(field, p.Value, common)).Key;
                 var arg = SafeId(key ?? "args");
-                throw new SurfaceFault("VALIDATION_FAILED", "Invalid " + arg, path + "/args/" + arg);
+                throw new SurfaceFault(FaultCode.ValidationFailed, "Invalid " + arg, path + "/args/" + arg);
             }
         }
     }

@@ -44,7 +44,7 @@ internal sealed class LegacyDocumentValidator(CatalogSchema catalog)
             }
             return null;
         }
-        catch (FormatException error) { return new("VALIDATION_FAILED", error.Message); }
+        catch (FormatException error) { return new(FaultCode.ValidationFailed, error.Message); }
     }
 
     private static string Display(JsonNode? value) => value?.GetValueKind() == JsonValueKind.String

@@ -43,6 +43,6 @@ locations from its own bounded traversal.
 ## Retest
 
 Run [LocalReferenceLocations](../../src/Tests/Conformance/SchemaCandidate.cs) with detailed output using the
-[validator instructions](winui-api-gaps.md#validator-decision). Check both
+[validator instructions](host-catalogs.md#validator-decision). Check both
 the direct path above and `/$ref/items` for the [referenced case](jsonschema-net-bug-ref.md).
 A correct evaluation path does not by itself prove a correct schema location.

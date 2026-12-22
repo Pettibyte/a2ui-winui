@@ -32,7 +32,7 @@ internal sealed class SurfaceData(JsonObject? seed) : IDisposable
 
     private static string[] Segments(string path)
     {
-        if (!Protocol.VersionedEnvelope.ValidPointer(path)) throw new FormatException("Invalid model pointer.");
+        if (!Protocol.JsonPointer.IsValid(path)) throw new FormatException("Invalid model pointer.");
         return path is "" or "/" ? [] : path[1..].Split('/').Select(s => s.Replace("~1", "/").Replace("~0", "~")).ToArray();
     }
 
@@ -96,7 +96,7 @@ internal sealed class SurfaceData(JsonObject? seed) : IDisposable
     internal bool Write(string path, JsonNode? value, out WriteError? error)
     {
         error = new("Cannot set path");
-        if (_disposed || _preparing || !Protocol.VersionedEnvelope.ValidPointer(path)) return false;
+        if (_disposed || _preparing || !Protocol.JsonPointer.IsValid(path)) return false;
         var segments = Segments(path);
         if (segments.FirstOrDefault(part => part is "__proto__" or "constructor" or "prototype") is { } reserved)
         {

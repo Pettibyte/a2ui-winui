@@ -1,3 +1,4 @@
+using A2UI.WinUI.Protocol;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -201,7 +202,7 @@ public sealed class DataModelStore
     /// Use <c>basePath</c> to traverse into nested objects.
     /// </summary>
     private static string EncodePointerToken(string key) =>
-        key.Replace("~", "~0").Replace("/", "~1");
+        JsonPointer.Escape(key);
 
     public JsonNode? Read(string surfaceId, string pointer)
     {
@@ -345,7 +346,7 @@ public sealed class DataModelStore
             var parts = p.Split('/');
             var result = new List<string>(parts.Length);
             foreach (var part in parts)
-                result.Add(part.Replace("~1", "/").Replace("~0", "~"));
+                result.Add(JsonPointer.Unescape(part));
             return result;
         }
     }

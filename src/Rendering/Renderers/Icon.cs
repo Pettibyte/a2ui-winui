@@ -1,4 +1,5 @@
 // Basic 1.0 Icon factory. The card test registers it through CardHarness; production registration waits for integration.
+using A2UI.WinUI.Protocol;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -50,7 +51,7 @@ internal static class IconAdapter
         Border? host = definition["name"] is JsonObject ? new Border() : null;
         FrameworkElement view = host ?? (FrameworkElement)icon;
         if (host != null) AutomationProperties.SetAccessibilityView(icon, AccessibilityView.Raw);
-        if (definition["@accessibility"]?["label"] is null)
+        if (definition[EnvelopeKeys.Accessibility]?["label"] is null)
             AutomationProperties.SetAccessibilityView(view, AccessibilityView.Raw);
 
         mount.BindProperty("name", definition["name"], value =>

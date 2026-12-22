@@ -1,6 +1,7 @@
 // Basic 1.0 Button factory. Variant styling reuses ButtonRenderer.CreateButton;
 // Click dispatches through the mount, so checks, activation and disclosure
 // stay with the shared session instead of a 0.8 action sink.
+using A2UI.WinUI.Protocol;
 using System.Text.Json.Nodes;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -43,7 +44,7 @@ internal static class ButtonAdapter
         // screen readers. An explicit @accessibility label is applied after
         // this and wins, so only infer when the definition has none. Keep the
         // inferred name in sync while the child text is bound.
-        if (child is { View: TextBlock label } && definition["@accessibility"]?["label"] is null)
+        if (child is { View: TextBlock label } && definition[EnvelopeKeys.Accessibility]?["label"] is null)
         {
             void Sync()
             {

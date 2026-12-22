@@ -47,6 +47,6 @@ fails or that the wrong alternative was selected.
 A consumer using this URI to look up a child or binding declaration can
 lose the declaration. WinUI does not infer mount slots from this URI or
 strip path segments. Run [LocalReferenceLocations](../../src/Tests/Conformance/SchemaCandidate.cs) using the
-[validator instructions](winui-api-gaps.md#validator-decision). Verify the
+[validator instructions](host-catalogs.md#validator-decision). Verify the
 fragment resolves to the integer schema and the instance location remains
 `/0` for both accepting and rejecting inputs.

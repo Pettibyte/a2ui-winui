@@ -52,7 +52,7 @@ public sealed class VersionBoundaryTests
             {"deleteSurface":{"surfaceId":"a"}}
             """);
         Assert.Collection(messages,
-            first => Assert.Equal("deleteSurface", Assert.IsType<VersionedEnvelope>(first).Operation),
+            first => Assert.Equal(EnvelopeOperation.DeleteSurface, Assert.IsType<VersionedEnvelope>(first).Operation),
             second => Assert.Equal("a", Assert.IsType<DeleteSurfaceMessage>(second).SurfaceId));
     }
 

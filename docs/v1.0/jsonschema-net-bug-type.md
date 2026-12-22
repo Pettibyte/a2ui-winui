@@ -39,7 +39,7 @@ and uses the same exact decimal integrality test as Basic and Slider.
 A type union that already accepts all numbers must still allow fractions.
 
 Run [IntegerExponent](../../src/Tests/Conformance/SchemaCandidate.cs)
-with the [validator instructions](winui-api-gaps.md#validator-decision).
+with the [validator instructions](host-catalogs.md#validator-decision).
 Compare the raw observation with the renderer test
 `HostCatalogTests.IntegerUsesDecimalValue`. Remove the adaptation only
 after the library accepts the exact integer and rejects near integers

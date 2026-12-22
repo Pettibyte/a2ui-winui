@@ -44,7 +44,7 @@ internal sealed class NativeCatalog
     internal void AddSchema(CatalogSchema schema)
     {
         if (_entries.ContainsKey(schema.Id) || !_schemas.TryAdd(schema.Id, schema))
-            throw new SurfaceFault("CATALOG_NOT_FOUND", "Catalog already registered.");
+            throw new SurfaceFault(FaultCode.CatalogNotFound, "Catalog already registered.");
     }
 
     internal SurfaceCatalogs Capture(string surfaceId, string? defaultId)
@@ -111,16 +111,16 @@ internal sealed class NativeCatalog
 
     internal JsonObject RemoteCall(string id, string name, JsonObject arguments, Func<bool>? activated = null)
     {
-        if (!Contains(id)) throw new SurfaceFault("CATALOG_ERROR", "Catalog not found.");
-        if (!Identifier.Valid(name) || _actions.ContainsKey((id, name))) throw new SurfaceFault("EXPRESSION_ERROR", "Invalid function identifier.");
+        if (!Contains(id)) throw new SurfaceFault(FaultCode.CatalogError, "Catalog not found.");
+        if (!Identifier.Valid(name) || _actions.ContainsKey((id, name))) throw new SurfaceFault(FaultCode.ExpressionError, "Invalid function identifier.");
         try
         {
             if (_agentSchemas.TryGetValue((id, name), out var declaration))
             {
                 if (declaration["allowedCallers"]?.GetValue<string>() == "agentOnly")
-                    throw new SurfaceFault("EXPRESSION_ERROR", $"Function '{name}' is agent-only.");
+                    throw new SurfaceFault(FaultCode.ExpressionError, $"Function '{name}' is agent-only.");
                 if (declaration["requiresUserActivation"]?.GetValue<bool>() == true && activated?.Invoke() != true)
-                    throw new SurfaceFault("EXPRESSION_ERROR", $"Function '{name}' requires user activation.");
+                    throw new SurfaceFault(FaultCode.ExpressionError, $"Function '{name}' requires user activation.");
                 if (declaration["args"] is JsonObject schema)
                 {
                     ApplyDefaults(arguments, schema);
@@ -137,7 +137,7 @@ internal sealed class NativeCatalog
         }
         catch (Exception ex) when (ex is ArgumentException or FormatException or System.Text.Json.JsonException)
         {
-            throw new SurfaceFault("EXPRESSION_ERROR", $"Validation failed for function '{name}'");
+            throw new SurfaceFault(FaultCode.ExpressionError, $"Validation failed for function '{name}'");
         }
         return new() { ["@call"] = name, ["catalogId"] = id, ["args"] = arguments };
     }

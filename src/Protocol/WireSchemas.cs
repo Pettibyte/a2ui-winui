@@ -1,4 +1,4 @@
-// Wire model projections. WireSchemas.Messages("1.0") exports the sender contract,
+// Wire model projections. WireSchemas.Messages(ProtocolVersions.V1) exports the sender contract,
 // not the renderer's stricter resource, host-authority or stream-state checks.
 // Descriptions follow the pinned A2UI specification (see THIRD-PARTY-NOTICES.md).
 using System.Text.Json.Nodes;
@@ -22,8 +22,8 @@ internal static class WireSchemas
 
     internal static JsonObject Messages(string version) => version switch
     {
-        "v0.8" => Legacy(),
-        "1.0" => Current(),
+        ProtocolVersions.V08 => Legacy(),
+        ProtocolVersions.V1 => Current(),
         _ => throw new NotSupportedException(),
     };
 
@@ -129,7 +129,7 @@ internal static class WireSchemas
         {
             var model = char.ToUpperInvariant(name[0]) + name[1..] + "Message";
             choices.Add(Ref(model));
-            definitions.Add(model, Closed(null, new() { ["version"] = Const("1.0"), [name] = payload }, name, "version"));
+            definitions.Add(model, Closed(null, new() { ["version"] = Const(ProtocolVersions.V1), [name] = payload }, name, "version"));
         }
         Operation("createSurface", Closed("Signals the renderer to create a new surface and begin rendering it. Creating a surface implicitly instantiates the canonical 'Surface' container component ('common_types.json#/$defs/Surface') with 'child': 'root'. It is an error to try to create a surface with an existing ID without first deleting it; surfaceId MUST be globally unique for the renderer's lifetime. The component tree and initial data model may be provided inline via 'components' and 'dataModel', or sent later in 'updateComponents' and/or 'updateDataModel' messages for the same surfaceId.", new()
         {
@@ -217,7 +217,7 @@ internal static class WireSchemas
         var args = Record(null, new() { ["offset"] = offset });
         args.Add("unevaluatedProperties", false);
         var index = Record("Returns the 0-based index of the current item when rendering a dynamic list from a template. This function MUST ONLY be available when evaluating template items within a list context.",
-            new() { ["@call"] = Const("@index"), ["args"] = args }, "@call");
+            new() { [EnvelopeKeys.Call] = Const(EnvelopeKeys.Index), ["args"] = args }, EnvelopeKeys.Call);
         index.Add("unevaluatedProperties", false);
         index.Add("returnType", "number");
         return index;
@@ -244,7 +244,7 @@ internal static class WireSchemas
         extensions.Add("additionalProperties", false);
         var literal = Scalar("object");
         literal.Add("propertyNames", new JsonObject { ["not"] = new JsonObject { ["pattern"] = "^@([^@]|$)" } });
-        literal.Add("not", new JsonObject { ["anyOf"] = new JsonArray(Requires("@path"), Requires("@call")) });
+        literal.Add("not", new JsonObject { ["anyOf"] = new JsonArray(Requires(EnvelopeKeys.Path), Requires(EnvelopeKeys.Call)) });
         var function = Scalar("object", "Invokes a named function, combining common function properties with the catalog function definition.");
         function.Add("allOf", new JsonArray(Ref("FunctionCommon"),
             new JsonObject { ["oneOf"] = new JsonArray(CatalogRef("anyFunction"), Ref("IndexSystemFunction")) }));
@@ -262,9 +262,9 @@ internal static class WireSchemas
             ["ComponentCommon"] = Record(null, new()
             {
                 ["id"] = Ref("ComponentId"),
-                ["@catalogId"] = Text("The catalog ID for this component, overriding any surface-level default catalogId."),
-                ["@accessibility"] = Ref("AccessibilityAttributes"),
-                ["@metadata"] = Closed("Optional component-level metadata for vendor extensions.", new() { ["extensions"] = Ref("Extensions") }),
+                [EnvelopeKeys.CatalogId] = Text("The catalog ID for this component, overriding any surface-level default catalogId."),
+                [EnvelopeKeys.Accessibility] = Ref("AccessibilityAttributes"),
+                [EnvelopeKeys.Metadata] = Closed("Optional component-level metadata for vendor extensions.", new() { ["extensions"] = Ref("Extensions") }),
             }, "id"),
             ["Child"] = Ref("ComponentId", "A reference to a single child component ID."),
             ["ChildList"] = new JsonObject
@@ -273,7 +273,7 @@ internal static class WireSchemas
                     Closed("A template for generating a dynamic list of children from a data model list. The `componentId` is the component to use as a template.",
                         new() { ["componentId"] = Ref("ComponentId"), ["path"] = Text("The path to the list of component property objects in the data model.") }, "componentId", "path")),
             },
-            ["DataBinding"] = Closed(null, new() { ["@path"] = Text("A JSON Pointer path to a value in the data model.") }, "@path"),
+            ["DataBinding"] = Closed(null, new() { [EnvelopeKeys.Path] = Text("A JSON Pointer path to a value in the data model.") }, EnvelopeKeys.Path),
             ["DynamicValue"] = Dynamic("A value that can be a literal, a path, or a function call returning any type.",
                 Text(), Scalar("number"), Scalar("boolean"), Scalar("array"), literal),
             ["DynamicString"] = Dynamic("Represents a string", Text()),
@@ -282,9 +282,9 @@ internal static class WireSchemas
             ["DynamicStringList"] = Dynamic("Represents a value that can be either a literal array of strings, a path to a string array in the data model, or a function call returning a string array.", ListOf(Text())),
             ["FunctionCommon"] = Record("Baseline envelope properties common to all function calls. Function-specific argument schemas ('args') are defined individually by each function in the active catalog.", new()
             {
-                ["@call"] = Text("The name of the function to call."),
+                [EnvelopeKeys.Call] = Text("The name of the function to call."),
                 ["catalogId"] = Text("The catalog ID for this function, overriding any surface-level default catalogId."),
-            }, "@call"),
+            }, EnvelopeKeys.Call),
             ["IndexSystemFunction"] = IndexFunction(),
             ["FunctionCall"] = function,
             ["CheckRule"] = Closed("A single validation check rule applied to an input component. The condition function or path evaluates to a structured validation result object or a boolean (which is coerced to a validation result object).", new()
@@ -294,7 +294,7 @@ internal static class WireSchemas
             }, "condition"),
             ["Checkable"] = Record("Properties for components that support renderer-side checks.", new()
             {
-                ["@checks"] = ListOf(Ref("CheckRule"), "A list of validation check rules to perform on the component."),
+                [EnvelopeKeys.Checks] = ListOf(Ref("CheckRule"), "A list of validation check rules to perform on the component."),
             }),
             ["Action"] = Action(),
             ["Surface"] = surface,

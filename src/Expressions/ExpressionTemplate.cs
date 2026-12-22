@@ -1,4 +1,5 @@
 // Parse formatString templates without executing calls. Example: ExpressionTemplate.Parse("Hi ${/name}").
+using A2UI.WinUI.Protocol;
 using System.Globalization;
 using System.Text;
 
@@ -82,7 +83,7 @@ internal sealed class ExpressionTemplate(string input)
         if (char.IsAsciiDigit(Current) || Current == '.' && _position + 1 < input.Length && char.IsAsciiDigit(input[_position + 1]))
             return Number(start);
         _position = start;
-        var system = Take("@");
+        var system = Take(EnvelopeKeys.Prefix);
         while (_position < input.Length && Rune.TryGetRuneAt(input, _position, out var rune) &&
             (Continue(rune) || rune.Value is '/' or '.' or '-' or '~')) _position += rune.Utf16SequenceLength;
         var token = input[start.._position];

@@ -26,7 +26,7 @@ public sealed class SurfaceDataTests
         Assert.Equal(name, fixture["name"]!.GetValue<string>());
         Assert.Equal("validate", fixture["action"]!.GetValue<string>());
         var steps = fixture["steps"]!.AsArray();
-        var create = Parse(Assert.Single(steps[0]!["payload"]!.AsArray())!, "createSurface");
+        var create = Parse(Assert.Single(steps[0]!["payload"]!.AsArray())!, EnvelopeOperation.CreateSurface);
         var id = create["surfaceId"]!.GetValue<string>();
         using var data = new SurfaceData(create["dataModel"]!.AsObject());
         foreach (var step in steps.Skip(1))
@@ -35,7 +35,7 @@ public sealed class SurfaceDataTests
             SurfaceData.WriteError? error = null;
             foreach (var message in step!["payload"]!.AsArray())
             {
-                var update = Parse(message!, "updateDataModel");
+                var update = Parse(message!, EnvelopeOperation.UpdateDataModel);
                 Assert.Equal(id, update["surfaceId"]!.GetValue<string>());
                 if (!data.Write(update["path"]!.GetValue<string>(), update["value"], out error)) break;
             }
@@ -46,7 +46,7 @@ public sealed class SurfaceDataTests
         if (fixture["expect"] is { } expected)
             Assert.True(JsonNode.DeepEquals(expected["surfaces"]![id]!["dataModel"], data.Read("/")), suite);
 
-        static JsonObject Parse(JsonNode message, string operation)
+        static JsonObject Parse(JsonNode message, EnvelopeOperation operation)
         {
             var envelope = Assert.IsType<VersionedEnvelope>(A2UIMessageParser.ParseLine(message.ToJsonString()));
             Assert.Equal(operation, envelope.Operation);

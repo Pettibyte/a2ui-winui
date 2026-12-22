@@ -1,3 +1,4 @@
+using A2UI.WinUI.Protocol;
 using System;
 using System.Collections.Generic;
 using System.Text.Json.Nodes;
@@ -200,7 +201,7 @@ internal static class SecretRedactor
         var changed = false;
         for (var i = 0; i < parts.Length; i++)
         {
-            var decoded = parts[i].Replace("~1", "/").Replace("~0", "~");
+            var decoded = JsonPointer.Unescape(parts[i]);
             if (!int.TryParse(
                     decoded,
                     System.Globalization.NumberStyles.Integer,
@@ -223,5 +224,5 @@ internal static class SecretRedactor
     }
 
     private static string EncodeSegment(string key) =>
-        key.Replace("~", "~0").Replace("/", "~1");
+        JsonPointer.Escape(key);
 }

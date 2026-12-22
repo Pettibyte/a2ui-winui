@@ -143,7 +143,7 @@ internal sealed class BasicSchema(string? surfaceCatalog, Func<string, string, b
             if (name == "FunctionCall") return Function(value);
             if (name == "DataBinding") return value is JsonObject { Count: 1 } binding &&
                 binding["@path"] is JsonValue path && path.TryGetValue<string>(out var key) &&
-                VersionedEnvelope.ValidPointer(key.StartsWith('/') ? key : "/" + key);
+                JsonPointer.IsValid(key.StartsWith('/') ? key : "/" + key);
             return Matches(Type(name), value);
         }
         if (schema["const"] is { } constant && !JsonNode.DeepEquals(constant, value)) return false;

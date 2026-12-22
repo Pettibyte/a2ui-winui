@@ -265,7 +265,7 @@ public static class A2UIMessageParser
         if (root.ContainsKey("version"))
         {
             if (catalogVersion != null && root["version"] is JsonValue version && version.TryGetValue<string>(out var wire)
-                && wire is "v0.8" or "v0.9" or "v0.9.1" && root["createSurface"] is JsonObject creation
+                && wire is ProtocolVersions.V08 or ProtocolVersions.V09 or ProtocolVersions.V091 && root["createSurface"] is JsonObject creation
                 && creation["catalogId"] is JsonValue id && id.TryGetValue<string>(out var catalog)
                 && catalogVersion(catalog) is { } registered && registered != wire)
                 throw new FormatException($"Catalog protocol version does not match message protocol version ({wire})");

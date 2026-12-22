@@ -20,15 +20,15 @@ internal static class CatalogDocuments
 
     internal static CatalogSchema Builtin(string version) => version switch
     {
-        "v0.8" => CatalogSchema.Read(Sources[version]!.AsObject(), LegacyId, version),
-        "1.0" => CatalogSchema.Read(Sources[version]!.AsObject(), PureFunctions.Basic),
+        ProtocolVersions.V08 => CatalogSchema.Read(Sources[version]!.AsObject(), LegacyId, version),
+        ProtocolVersions.V1 => CatalogSchema.Read(Sources[version]!.AsObject(), PureFunctions.Basic),
         _ => throw new NotSupportedException(),
     };
 
     internal static JsonObject Validation(CatalogSchema schema)
     {
         var source = schema.Export();
-        var legacy = schema.Version == "v0.8";
+        var legacy = schema.Version == ProtocolVersions.V08;
         var definitions = source["$defs"]?.DeepClone().AsObject() ?? new();
         var components = new JsonObject();
         var document = new JsonObject
@@ -51,7 +51,7 @@ internal static class CatalogDocuments
         return document;
     }
 
-    private static JsonObject Union(JsonObject entries, string group)
+    internal static JsonObject Union(JsonObject entries, string group)
     {
         if (entries.Count == 0) return new() { ["not"] = new JsonObject() };
         var choices = new JsonArray();
@@ -85,10 +85,10 @@ internal static class CatalogDocuments
             if (part["allOf"] is JsonArray bases) foreach (var item in bases) Merge(item!.AsObject(), true);
             foreach (var (key, value) in part["properties"]?.AsObject() ?? [])
             {
-                if (commonEnvelope && key is "id" or "@catalogId") continue;
+                if (commonEnvelope && key is "id" or EnvelopeKeys.CatalogId) continue;
                 if (key == "component" && value is JsonObject { Count: 1 } discriminator &&
                     (string?)discriminator["const"] == name) continue;
-                if (key is "id" or "component" or "@catalogId")
+                if (key is "id" or "component" or EnvelopeKeys.CatalogId)
                     throw new FormatException("Unsupported component envelope constraint.");
                 if (properties.ContainsKey(key) && !JsonNode.DeepEquals(properties[key], value))
                     throw new FormatException("Overlapping component property constraints.");

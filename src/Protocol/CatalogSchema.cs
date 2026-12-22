@@ -11,6 +11,7 @@ internal sealed class CatalogSchema
 {
     private readonly JsonObject _source;
     private readonly CatalogAssertions _assertions = new();
+    internal bool HostOwned { get; private init; }
     internal string Id { get; }
     internal string Version { get; }
     internal JsonObject Components { get; }
@@ -26,20 +27,22 @@ internal sealed class CatalogSchema
         Functions = Entries("functions", "anyFunction");
     }
 
-    internal static CatalogSchema Read(JsonObject input, string? id = null, string defaultVersion = "1.0")
+    internal static CatalogSchema Read(JsonObject input, string? id = null, string defaultVersion = ProtocolVersions.V1, bool hostOwned = false)
     {
         var source = input.DeepClone().AsObject();
         id ??= source["catalogId"]?.GetValue<string>();
         if (string.IsNullOrEmpty(id)) throw new FormatException("catalog_id must be provided or exist in catalog schema");
         var version = source["protocolVersion"]?.GetValue<string>() ?? defaultVersion;
-        if (version != "v0.8" || source.ContainsKey("catalogId")) source["catalogId"] = id;
-        if (version != "v0.8" || source.ContainsKey("protocolVersion")) source["protocolVersion"] = version;
-        if (version == "1.0")
+        if (version != ProtocolVersions.V08 || source.ContainsKey("catalogId")) source["catalogId"] = id;
+        if (version != ProtocolVersions.V08 || source.ContainsKey("protocolVersion")) source["protocolVersion"] = version;
+        if (version == ProtocolVersions.V1)
         {
             ValidateMetadata(source);
-            CheckReferences(source);
+            // HostCatalogDocument already validated references in schema positions.
+            // A "$ref" inside a default or constant is literal application data.
+            if (!hostOwned) CheckReferences(source);
         }
-        return new(source, id, version);
+        return new(source, id, version) { HostOwned = hostOwned };
     }
 
     private static void ValidateMetadata(JsonObject source)
@@ -61,7 +64,7 @@ internal sealed class CatalogSchema
     private JsonObject Entries(string key, string union)
     {
         var entries = _source[key]?.AsObject() ?? new();
-        if (Version != "1.0") return entries;
+        if (Version != ProtocolVersions.V1) return entries;
         foreach (var (name, value) in entries)
         {
             if (!Identifier.Valid(name)) throw new FormatException($"Invalid UAX #31 {key[..^1]} identifier");
@@ -69,9 +72,8 @@ internal sealed class CatalogSchema
             ValidateMetadata(definition);
             if (key == "functions")
             {
-                var callers = definition["allowedCallers"]?.GetValue<string>() ?? "rendererOnly";
-                if (callers is not ("rendererOnly" or "agentOnly" or "rendererOrAgent")) throw new FormatException("Invalid allowedCallers");
-                if (definition["requiresUserActivation"]?.GetValue<bool>() == true && callers != "rendererOnly")
+                var callers = CallerPolicy.Parse((string?)definition["allowedCallers"]);
+                if (definition["requiresUserActivation"]?.GetValue<bool>() == true && callers != Expressions.Callers.RendererOnly)
                     throw new FormatException("requiresUserActivation requires rendererOnly");
             }
             ValidateNames(definition, key);
@@ -96,8 +98,8 @@ internal sealed class CatalogSchema
         if (schema["properties"] is JsonObject props)
             foreach (var (name, child) in props)
             {
-                var mixin = kind == "components" && name is "@metadata" or "@catalogId" or "@accessibility" or "@checks";
-                if (!mixin && !(kind == "functions" && name == "@call") && !Identifier.Valid(name))
+                var mixin = kind == "components" && name is EnvelopeKeys.Metadata or EnvelopeKeys.CatalogId or EnvelopeKeys.Accessibility or EnvelopeKeys.Checks;
+                if (!mixin && !(kind == "functions" && name == EnvelopeKeys.Call) && !Identifier.Valid(name))
                     throw new FormatException("Invalid UAX #31 property identifier");
                 if (kind == "functions" && name == "args" && child is JsonObject args) ValidateNames(args, "arguments");
             }
@@ -125,7 +127,7 @@ internal sealed class CatalogSchema
         var id = requested ?? defaultId ?? throw new FormatException($"Surface '{surface}' has no default catalogId.");
         if (!supported.TryGetValue(id, out var version))
             throw new FormatException($"Catalog '{id}' is not supported by surface '{surface}'.");
-        if (version != "1.0")
+        if (version != ProtocolVersions.V1)
             throw new FormatException($"Protocol version mismatch: cannot mix catalog '{id}' ({version}) with surface version 1.0.");
         return id;
     }
