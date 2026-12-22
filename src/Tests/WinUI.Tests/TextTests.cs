@@ -121,15 +121,17 @@ internal static class TextTests
         using var allowed = new MediaResolver();
         allowed.AllowHost("media.example");
         allowed.AllowHost("127.0.0.1");
-        foreach (var policy in new MediaResolver?[] { null, allowed })
+        var declared = new MediaPolicy { AllowedHosts = ["media.example"] };
+        foreach (var (resolver, policy, approved) in new (MediaResolver?, MediaPolicy, bool)[]
+            { (null, default, false), (null, declared, true), (allowed, default, true) })
         {
             using var router = CardHarness.Create(panel, "Text", A2UI.WinUI.Rendering.Renderers.Text.Factory,
-                new Dictionary<string, ComponentFactory>(), new() { OpenUrl = _ => true }, policy);
+                new Dictionary<string, ComponentFactory>(), new() { OpenUrl = _ => true }, resolver, policy);
             VersionedSurface? surface = null;
             router.VersionedCreated += s => surface = s;
             router.PushFixture(Greeting);
             var mount = surface!.Tree!;
-            Check(mount.ResolvePlayback(url) == (policy == null ? null : new Uri(url)), "media host policy");
+            Check(mount.ResolvePlayback(url) == (approved ? new Uri(url) : null), "media host policy");
             Check(mount.ResolvePlayback("https://127.0.0.1/clip") == null &&
                 mount.ResolvePlayback("http://media.example/clip") == null &&
                 mount.ResolvePlayback("https://user@media.example/clip") == null, "unsafe playback");

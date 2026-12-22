@@ -13,18 +13,14 @@ using Windows.Storage.Streams;
 namespace A2UI.WinUI.Rendering;
 
 /// <summary>
-/// Single resolver for image/video/audio URLs in A2UI surfaces. Enforces the
-/// security policy from the spec:
-///   - https://&lt;allowlist&gt; only
-///   - data: image/png|jpeg|webp|svg+xml up to 2 MiB
-///   - everything else → broken-image fallback (logged once)
-/// Allowlist is mutable at runtime so a future <c>createSurface.theme</c> /
-/// manifest can extend it without restarting the process.
+/// Enforces the Windows embedding application's media policy on resolved URLs.
+/// Only images use the bounded HTTP client. Windows handles native playback.
 /// </summary>
 public sealed class MediaResolver : IDisposable
 {
     private readonly Action<A2UILogLevel, string>? _logger;
     private readonly HashSet<string> _hostAllowlist = new(StringComparer.OrdinalIgnoreCase);
+    private readonly bool _allowAnyHost;
     private readonly HttpClient _http;
     private bool _disposed;
     /// <summary>Maximum concurrent SVG decodes; further SVG loads queue for a slot for up to <see cref="SvgRenderTimeout"/>.</summary>
@@ -36,18 +32,35 @@ public sealed class MediaResolver : IDisposable
     /// <summary>Bound on SVG SetSourceAsync. SVG render time isn't bounded by the byte cap (a 1 MiB path expression can be pathologically expensive), so cap wall time here.</summary>
     internal static readonly TimeSpan SvgRenderTimeout = TimeSpan.FromSeconds(8);
 
-    public MediaResolver(Action<A2UILogLevel, string>? logger = null) : this(logger, handler: null) { }
+    public MediaResolver(Action<A2UILogLevel, string>? logger = null) : this(default, logger, null) { }
 
-    /// <summary>
-    /// Test seam: pass a custom <see cref="HttpMessageHandler"/> to stub the
-    /// network. Production callers use the parameterless overload.
-    /// </summary>
+    public MediaResolver(MediaPolicy policy, Action<A2UILogLevel, string>? logger = null)
+        : this(policy, logger, null) { }
+
+    // Tests can replace the transport without changing URL authorization.
     internal MediaResolver(Action<A2UILogLevel, string>? logger, HttpMessageHandler? handler)
+        : this(default, logger, handler) { }
+
+    internal MediaResolver(MediaPolicy policy, Action<A2UILogLevel, string>? logger, HttpMessageHandler? handler)
     {
+        _allowAnyHost = policy.AllowAnyHost;
+        foreach (var host in policy.AllowedHosts)
+        {
+            if (_allowAnyHost)
+                throw new ArgumentException("Specify exact media hosts or AnyPublicHttps, not both.", nameof(policy));
+            if (Uri.CheckHostName(host) == UriHostNameType.Unknown)
+                throw new ArgumentException("Each media host must be a host name or IP address.", nameof(policy));
+            _hostAllowlist.Add(Uri.CheckHostName(host) == UriHostNameType.IPv6
+                ? $"[{IPAddress.Parse(host)}]" : host);
+        }
         _logger = logger;
         _http = handler != null
             ? new HttpClient(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(15) }
             : new HttpClient(BuildSafeHandler(logger), disposeHandler: true) { Timeout = TimeSpan.FromSeconds(15) };
+        // Some image hosts (for example the NWS API) reject UA-less clients
+        // with 403. Identify the renderer by default so an allowlisted host
+        // can actually serve the image; policy stays about hosts, not headers.
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("A2UI.WinUI MediaResolver");
     }
 
     /// <summary>
@@ -66,8 +79,9 @@ public sealed class MediaResolver : IDisposable
             // we never validated against the allowlist. Disable redirects
             // entirely — a broken image is preferable to an SSRF window.
             AllowAutoRedirect = false,
-            // Disable connection pooling so a host's resolution can't be cached
-            // across requests in a way that bypasses revalidation.
+            // A proxy would resolve the origin outside the pinned connection.
+            UseProxy = false,
+            // Limit reuse of an already validated connection.
             PooledConnectionLifetime = TimeSpan.FromMinutes(2),
             ConnectCallback = async (ctx, ct) =>
             {
@@ -81,7 +95,7 @@ public sealed class MediaResolver : IDisposable
                 {
                     if (!MediaAddressPolicy.IsPublicAddress(ip))
                     {
-                        logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Refusing to connect to non-public address");
+                        logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Image blocked: MediaAddressNotPublic");
                         throw new HttpRequestException($"Refusing to connect to non-public address {ip} for host '{ctx.DnsEndPoint.Host}'");
                     }
                 }
@@ -119,17 +133,23 @@ public sealed class MediaResolver : IDisposable
         _hostAllowlist.Add(host);
     }
 
-    public bool IsAllowed(string url)
+    /// <summary>Checks URL policy only. Image connections also validate DNS answers.</summary>
+    public bool IsAllowed(string url) => Rejection(url, image: true, out _) == null;
+
+    private string? Rejection(string url, bool image, out Uri? uri)
     {
-        if (string.IsNullOrWhiteSpace(url)) return false;
-        if (url.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
-        {
-            return IsSafeDataImage(url);
-        }
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
-        if (uri.Scheme != Uri.UriSchemeHttps) return false;
-        if (!string.IsNullOrEmpty(uri.UserInfo)) return false;
-        return _hostAllowlist.Contains(uri.Host);
+        uri = null;
+        if (string.IsNullOrWhiteSpace(url)) return "MediaUrlInvalid";
+        if (image && url.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+            return IsSafeDataImage(url) ? null : "MediaDataImageRejected";
+        if (!Uri.TryCreate(url, UriKind.Absolute, out uri)) return "MediaUrlInvalid";
+        if (uri.Scheme != Uri.UriSchemeHttps) return "MediaSchemeNotAllowed";
+        if (!string.IsNullOrEmpty(uri.UserInfo)) return "MediaCredentialsNotAllowed";
+        if (!_allowAnyHost && !_hostAllowlist.Contains(uri.Host))
+            return "MediaHostNotAllowed. Configure MediaPolicy.AllowedHosts for trusted hosts.";
+        if (uri.IsLoopback || (IPAddress.TryParse(uri.Host, out var ip) && !MediaAddressPolicy.IsPublicAddress(ip)))
+            return "MediaAddressNotPublic";
+        return null;
     }
 
     private static bool IsSafeDataImage(string url)
@@ -171,9 +191,9 @@ public sealed class MediaResolver : IDisposable
 
     public async Task<ImageSource?> LoadImageAsync(string url, CancellationToken cancellationToken)
     {
-        if (!IsAllowed(url))
+        if (Rejection(url, image: true, out _) is { } reason)
         {
-            _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Image blocked");
+            _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] Image blocked: {reason}");
             return null;
         }
         try
@@ -246,13 +266,15 @@ public sealed class MediaResolver : IDisposable
             .ConfigureAwait(false);
         if (!resp.IsSuccessStatusCode)
         {
-            _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] Image fetch HTTP {(int)resp.StatusCode}");
+            _logger?.Invoke(A2UILogLevel.Warning, (int)resp.StatusCode is >= 300 and < 400
+                ? "[A2UI] Image blocked: MediaRedirectRejected"
+                : $"[A2UI] Image fetch HTTP {(int)resp.StatusCode}");
             return null;
         }
         var contentLength = resp.Content.Headers.ContentLength;
         if (contentLength is long cl && cl > RemoteImageMaxBytes)
         {
-            _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] Image rejected by Content-Length ({cl} > {RemoteImageMaxBytes})");
+            _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] MediaResponseTooLarge: Image rejected by Content-Length ({cl} > {RemoteImageMaxBytes})");
             return null;
         }
 
@@ -269,7 +291,7 @@ public sealed class MediaResolver : IDisposable
             total += read;
             if (total > RemoteImageMaxBytes)
             {
-                _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] Image stream exceeded cap ({total} > {RemoteImageMaxBytes})");
+                _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] MediaResponseTooLarge: Image stream exceeded cap ({total} > {RemoteImageMaxBytes})");
                 return null;
             }
             ms.Write(buffer, 0, read);
@@ -281,33 +303,15 @@ public sealed class MediaResolver : IDisposable
         Uri.TryCreate(url, UriKind.Absolute, out var u) ? u : null;
 
     /// <summary>
-    /// Gate URL for Video / AudioPlayer playback. Enforces HTTPS+allowlist
-    /// (via <see cref="IsAllowed"/>) and rejects IP-literal hosts that are not
-    /// public (catches accidental allowlist entries like https://10.0.0.1/).
-    ///
-    /// NOT a DNS-rebinding pin: the OS media stack
-    /// (<c>MediaSource.CreateFromUri</c>) performs its own DNS resolution at
-    /// playback time, so any DNS lookup here would only be best-effort triage
-    /// against the lookup the platform actually uses. The allowlist is the
-    /// load-bearing defense; image fetches go through the safe
-    /// <see cref="HttpClient"/>'s <c>ConnectCallback</c> path which DOES pin.
+    /// Windows resolves playback hosts independently. Only literal addresses and
+    /// known loopback names can be checked here. Prefer explicit host approval.
     /// </summary>
     public Uri? TryResolveMediaUri(string url)
     {
-        if (!IsAllowed(url))
-        {
-            _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Media blocked");
-            return null;
-        }
-        var uri = AsUri(url);
-        // IsAllowed also accepts inline images. Only approved HTTPS sources can play.
-        if (uri == null || uri.Scheme != Uri.UriSchemeHttps ||
-            (IPAddress.TryParse(uri.Host, out var literal) && !MediaAddressPolicy.IsPublicAddress(literal)))
-        {
-            _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Media blocked");
-            return null;
-        }
-        return uri;
+        var reason = Rejection(url, image: false, out var uri);
+        if (reason == null) return uri;
+        _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] Media blocked: {reason}");
+        return null;
     }
 
     private static async Task<BitmapImage> BitmapFromBytes(byte[] bytes)

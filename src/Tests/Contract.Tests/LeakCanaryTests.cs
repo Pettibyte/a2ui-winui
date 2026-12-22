@@ -93,7 +93,7 @@ public sealed class LeakCanaryTests
         // data: URL with a marker that is not valid base64: decode-failure path.
         Assert.Null(await media.LoadImageAsync("data:image/png;base64," + Malformed));
 
-        Assert.Contains(captured, c => c.Message == "[A2UI] Media blocked");
+        Assert.Contains(captured, c => c.Message.StartsWith("[A2UI] Media blocked: MediaHostNotAllowed", StringComparison.Ordinal));
         Assert.Contains(captured, c => c.Message == "[A2UI] data: image decode failed");
         AssertNoLeak(captured);
     }

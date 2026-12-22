@@ -170,9 +170,8 @@ public sealed class A2UIRouter : IDisposable
     /// <summary>
     /// Create on the UI thread. The router creates and owns its MediaResolver;
     /// disposing the router releases it, along with the HttpClient and
-    /// connection pool inside. Hosts that need to configure the media allowlist
-    /// should use <see cref="CreateWithResolver"/> with their own instance
-    /// instead, since the owned resolver is not exposed.
+    /// connection pool inside. By default remote media is blocked. Supply an
+    /// application media policy to authorize HTTPS hosts at creation.
     /// </summary>
     public static A2UIRouter Create(
         DispatcherQueue dispatcher,
@@ -180,9 +179,20 @@ public sealed class A2UIRouter : IDisposable
         Action<A2UILogLevel, string>? diagnostic = null,
         Func<string, string?>? localize = null,
         IA2UITelemetry? telemetry = null)
+        => Create(dispatcher, default(MediaPolicy), actions, diagnostic, localize, telemetry);
+
+    /// <summary>Create on the UI thread. The router owns the resolver and copies
+    /// the application's approved media hosts at creation.</summary>
+    public static A2UIRouter Create(
+        DispatcherQueue dispatcher,
+        MediaPolicy mediaPolicy,
+        IActionSink? actions = null,
+        Action<A2UILogLevel, string>? diagnostic = null,
+        Func<string, string?>? localize = null,
+        IA2UITelemetry? telemetry = null)
     {
         ArgumentNullException.ThrowIfNull(dispatcher);
-        return new(dispatcher, new MediaResolver(diagnostic), ownedMedia: true,
+        return new(dispatcher, new MediaResolver(mediaPolicy, diagnostic), ownedMedia: true,
             actions, diagnostic, localize, telemetry);
     }
 

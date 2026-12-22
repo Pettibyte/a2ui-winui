@@ -74,14 +74,56 @@ background thread and must not throw.
 GetSnapshot redacts secret model paths, not arbitrary component literals.
 Never include credentials in definitions, identifiers or sample data.
 
-A2UIRouter.Create gives the router its own MediaResolver, disposed with
-the router. A2UIRouter.CreateWithResolver renders through a resolver you
-own: the router never disposes it, so allow only trusted HTTPS hosts and
-dispose it after the router. The default policy blocks remote URLs.
-Image requests check resolved addresses. Native audio/video playback performs
-its own DNS lookup, so the resolver can only check literal addresses for
-those URLs. The Windows App SDK brings WebView2 transitively; the
-renderer does not use it.
+## Authorize remote media
+
+WinUI blocks remote media by default. Unlike Web, SwiftUI and Flutter,
+WinUI requires host approval because an agent can otherwise cause requests
+from the user's network without a click. This is a Windows policy, not an
+A2UI protocol requirement.
+
+Use `MediaPolicy` from `A2UI.WinUI.Rendering`. Supply exact host names
+from trusted application configuration, never from a surface or agent.
+For an image at `https://images.example/photo.png`, use:
+
+```csharp
+using var router = A2UIRouter.Create(dispatcher, mediaPolicy: new MediaPolicy
+{
+    AllowedHosts = ["images.example", "video.example"]
+});
+```
+
+The router owns the resolver. It copies the host list at creation.
+The resolver compares names without regard to case. Approval covers all
+HTTPS ports on that host, not subdomains. Supply names without schemes,
+ports, paths or wildcards. To diagnose blocked requests, pass a
+`diagnostic` callback to `Create`. Warnings include reasons such as
+`MediaHostNotAllowed` without the URL.
+
+If your app accepts requests to arbitrary HTTPS hosts, use
+`MediaPolicy.AnyPublicHttps` instead. This permits tracking and disclosure
+of data in URLs. You can pass the policy to `Create` or own the resolver:
+
+```csharp
+using var media = new MediaResolver(MediaPolicy.AnyPublicHttps);
+using var router = A2UIRouter.CreateWithResolver(dispatcher, media);
+```
+
+Dispose the router before the resolver. For resolver diagnostics, pass
+`logger` to the resolver constructor. Existing apps can still call
+`AllowHost` on their own resolver.
+
+Both policies use direct image connections without a system proxy.
+The resolver rejects non-public DNS answers, connects to a checked address
+and refuses redirects. It limits remote images to 8 MiB and inline
+`data:` images to 2 MiB. These limits apply to image bytes, not decoded pixels.
+
+For audio and video, Windows resolves names and handles playback itself.
+The resolver rejects known loopback names and non-public IP literals.
+It cannot enforce image connection or download limits on playback.
+Even with `AnyPublicHttps`, a playback host can resolve to a private address.
+Prefer explicit hosts for agent-authored surfaces.
+
+The Windows App SDK brings WebView2 transitively. The renderer does not use it.
 
 ## Try 1.0 alongside 0.8
 

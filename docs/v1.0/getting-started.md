@@ -289,6 +289,50 @@ For IDE completion in your own catalog, [generate C# types](../../src/README.md#
 Generation is optional. Neither generation nor partial rendering bypasses
 [JSON Schema compatibility limits](README.md#json-schema-compatibility).
 
+## Load remote media
+
+The form above uses no remote images, so the default media policy works.
+Unlike the Web, SwiftUI and Flutter renderers, WinUI blocks every remote media
+URL until the application approves its hosts. The app owns that decision.
+Add `using A2UI.WinUI.Rendering;` and pass exact host names from trusted
+application configuration to `Create`:
+
+```csharp
+router = A2UIRouter.Create(DispatcherQueue, mediaPolicy: new MediaPolicy
+{
+    AllowedHosts = ["images.example.com"]
+});
+```
+
+The router copies the host list when it is created. The renderer matches
+host names without regard to case. Approval covers all HTTPS ports on that
+host, but not subdomains. Do not include schemes, ports, paths or wildcards.
+Never build this list from a surface, agent output or remote document.
+
+For an image at `https://images.example.com/photo.png`, a blocked host
+renders nothing and leaves no request. Pass `diagnostic` to `Create` to see
+the reason, such as `MediaHostNotAllowed`. Warnings do not include the URL.
+WinUI rejects image redirects, so use direct image URLs. The resolver
+limits remote images to 8 MiB and inline images to 2 MiB. It identifies
+itself with a default `User-Agent`, so hosts that reject UA-less requests,
+such as the NWS API, still serve images. See
+[media authorization](../../src/README.md#authorize-remote-media).
+
+If your app accepts requests to any HTTPS host, choose `AnyPublicHttps`
+instead. The app owner accepts the risk of tracking and data disclosed in
+URLs. This option also applies to audio and video. Windows resolves their
+hosts separately, so a playback host can still reach a private network.
+
+```csharp
+using var media = new MediaResolver(MediaPolicy.AnyPublicHttps);
+router = A2UIRouter.CreateWithResolver(DispatcherQueue, media);
+```
+
+Dispose the router before the resolver. With `Create`, the router owns the
+resolver. The default remains an empty host list. WinUI keeps DNS pinning,
+the address check, the redirect refusal and the image byte limits under both
+policies.
+
 ## Use a source project instead
 
 Reference `src/A2UI.WinUI.csproj` from your
@@ -330,6 +374,9 @@ standalone sample, not the form you built above.
 - **No form:** subscribe to `VersionOneCreated` before the first `Push`.
   Each JSON object must occupy one line. Look for the exact version string
   and a component with `"id": "root"`.
+- **No remote image:** approve its host in `MediaPolicy.AllowedHosts`
+  before creating the router. Check the log reason from the `diagnostic`
+  callback. Inline `data:` images still load under the byte limit.
 - **No event:** check the Debug output, the source ID and both host
   callbacks. Omitting the peer permits local rendering but disables delivery.
 - **Need diagnostics:** set `VersionOneHost.Diagnostic` to inspect the

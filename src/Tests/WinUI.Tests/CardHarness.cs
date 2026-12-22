@@ -49,7 +49,8 @@ internal static class CardHarness
         }));
 
     internal static A2UIRouter Create(StackPanel panel, string subject, ComponentFactory factory,
-        IReadOnlyDictionary<string, ComponentFactory> substitutes, VersionOneHost? host = null, MediaResolver? media = null)
+        IReadOnlyDictionary<string, ComponentFactory> substitutes, VersionOneHost? host = null, MediaResolver? media = null,
+        MediaPolicy mediaPolicy = default)
     {
         if (substitutes.ContainsKey(subject) || substitutes.ContainsKey("Text"))
             throw new ArgumentException("Cannot substitute the subject or production Text.");
@@ -57,7 +58,7 @@ internal static class CardHarness
         // disposes it); without one, Create owns its resolver and releases it
         // on dispose, matching the pre-hardening constructor's media semantics.
         var router = media == null
-            ? A2UIRouter.Create(panel.DispatcherQueue)
+            ? A2UIRouter.Create(panel.DispatcherQueue, mediaPolicy: mediaPolicy)
             : A2UIRouter.CreateWithResolver(panel.DispatcherQueue, media);
         try
         {
