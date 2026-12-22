@@ -1,0 +1,23 @@
+{
+  "components": {
+    "AudioPlayer": "AudioPlayer", "Button": "ButtonAdapter", "Card": "Card",
+    "CheckBox": "CheckBoxAdapter", "ChoicePicker": "ChoicePickerAdapter",
+    "Column": "ColumnAdapter", "DateTimeInput": "DateTimeInputAdapter",
+    "Divider": "DividerAdapter", "Icon": "IconAdapter", "Image": "ImageAdapter",
+    "List": "List", "Modal": "Modal", "Row": "Row", "Slider": "SliderAdapter",
+    "Tabs": "Tabs", "Text": "Text", "TextField": "TextField", "Video": "Video"
+  },
+  "functions": {
+    "and": "AndFunction.Evaluate", "email": "EmailFunction.Evaluate",
+    "formatCurrency": "FormatCurrencyFunction.Invoke", "formatDate": "FormatDateCard.Handler",
+    "formatNumber": "FormatNumber.Handle", "formatString": "builtin", "length": "LengthFunction",
+    "not": "NotFunction.Invoke", "numeric": "Functions.Numeric.Execute", "openUrl": "builtin",
+    "or": "OrFunction.Evaluate", "pluralize": "PluralizeFunction.Handle", "regex": "builtin",
+    "required": "RequiredFunction.Evaluate"
+  },
+  "legacy": [
+    "AudioPlayer", "Button", "Card", "CheckBox", "Column", "DateTimeInput",
+    "Divider", "Icon", "Image", "List", "Modal", "MultipleChoice", "Row",
+    "Slider", "Tabs", "Text", "TextField", "Video"
+  ]
+}

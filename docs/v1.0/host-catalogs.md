@@ -141,6 +141,50 @@ var combined = Catalog.Compose("partner.mixed",
     [partner.Components["Caption"], local.Components["Frame"]]);
 ```
 
+### Generated typed definitions
+
+The pinned Basic catalog ships generated authoring code, refreshed offline from
+`src/Protocol/CatalogSources.json`:
+
+```powershell
+python -B Tests/Conformance/generate_basic.py          # refresh BasicDefinitions.g.cs
+python -B Tests/Conformance/generate_basic.py --check # fail when the checked-in file is stale
+```
+
+`--catalog <document> --name <X> --output <Y>` generates the same shapes for any
+local 1.0 document. The generator (`catalog_shapes.py`) emits authoring records,
+not validators; wire validation stays with the document rules and matcher.
+
+- `BasicDefinitions` (internal) names every declared component and function and
+  reads its schema from the imported document.
+- `BasicComponents` and `BasicFunctions` expose the entries as
+  `ComponentEntry`/`FunctionEntry` values, including declarations with no
+  native implementation.
+- `BasicShapes` exposes typed records for component properties and function
+  arguments: `CatalogValue<T>` is a literal, a `@path` binding or a `@call`;
+  `CatalogChildren` is static IDs in presentation order or one repeated
+  template; `CatalogField<T>.From` copies the original property schema,
+  constraints and references included.
+
+```csharp
+var text = new BasicShapes.TextProps
+{
+    Text = CatalogValue<string>.Path("/title"),
+    Variant = BasicShapes.TextPropsVariantOption.Caption,
+};
+// {"component":"Text","text":{"@path":"/title"},"variant":"caption"}
+var props = text.ToJson();
+
+var column = new BasicShapes.ColumnProps { Children = CatalogChildren.Items("b", "a") };
+var rows = column with { Children = CatalogChildren.Template("item", "/rows") };
+```
+
+`BasicCatalog.V1` assembles the Basic catalog: the pinned document is imported
+once, 18 native factories and 14 pure function strategies bind by declared
+name, and assembly fails unless the generated names, the declared names and
+the bound names are the same set. Hosts reference `BasicCatalog.V1` or these
+accessors; they never restate the Basic schema.
+
 ## Porting a catalog
 
 A developer who ports a catalog keeps its ID, schemas, component names,

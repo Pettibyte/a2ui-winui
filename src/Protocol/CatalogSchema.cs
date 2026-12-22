@@ -185,63 +185,125 @@ internal sealed class CatalogSchema
         };
     }
 
-    internal bool Matches(JsonNode schema, JsonNode? value, BasicSchema common)
+    internal bool MatchHostCall(JsonNode declaration, JsonObject call, BasicSchema common) =>
+        common.Function(call) && (!call.ContainsKey("args") || declaration["properties"]?["args"] != null) &&
+        Matches(declaration, call, common);
+
+    internal const int MatchLimit = 8192;
+
+    internal bool Matches(JsonNode schema, JsonNode? value, BasicSchema common, List<string>? slots = null,
+        List<(string Name, bool Boolean)>? properties = null,
+        List<(JsonObject Target, JsonObject Fields)>? defaults = null)
     {
         // Selected unions own detached copies. Only retain compiled assertions for catalog snapshots.
         var root = schema.Root;
         var assertions = root == _source || root == Components || root == Functions ? _assertions : new CatalogAssertions();
-        int budget = 8192;
-        bool Match(JsonNode part, JsonNode? data, int depth)
+        int budget = MatchLimit;
+        bool Match(JsonNode part, JsonNode? data, int depth, string pointer, HashSet<string>? parentFields = null)
         {
             if (--budget < 0 || depth > 64) throw new FormatException("Global recursion limit exceeded");
             if (part["$ref"] is JsonValue reference)
             {
                 var path = reference.GetValue<string>();
                 if (path.StartsWith("#/$defs/", StringComparison.Ordinal) && _source["$defs"]?[path[8..]] is { } leaf)
-                    return Match(leaf, data, depth + 1);
-                return common.Common(path.Split('/')[^1], data);
+                    return Match(leaf, data, depth + 1, pointer, parentFields);
+                var name = path.Split('/')[^1];
+                if (!common.Common(name, data)) return false;
+                if (parentFields != null && data is JsonObject record)
+                {
+                    if (name == "Checkable") parentFields.Add(EnvelopeKeys.Checks);
+                    else if (name == "ComponentCommon") parentFields.UnionWith(["id", EnvelopeKeys.CatalogId, EnvelopeKeys.Metadata, EnvelopeKeys.Accessibility]);
+                    else parentFields.UnionWith(record.Select(pair => pair.Key));
+                }
+                if (name is "Child" or "ChildList" or "ComponentId") slots?.Add(pointer);
+                if (properties != null && pointer.Length > 1 && !pointer.AsSpan(1).Contains('/') &&
+                    name is "DynamicString" or "DynamicNumber" or "DynamicBoolean" or "DynamicStringList" or "DynamicValue" or "DataBinding" or "FunctionCall")
+                    properties.Add((JsonPointer.Unescape(pointer[1..]), name == "DynamicBoolean"));
+                return true;
             }
-            if (part["if"] is { } predicate && part["then"] is { } consequence &&
-                Match(predicate, data, depth + 1) && !Match(consequence, data, depth + 1)) return false;
-            if (part["allOf"] is JsonArray all && !all.All(p => Match(p!, data, depth + 1))) return false;
-            if (part["anyOf"] is JsonArray any && !any.Any(p => Match(p!, data, depth + 1))) return false;
-            if (part["oneOf"] is JsonArray one && one.Count(p => Match(p!, data, depth + 1)) != 1) return false;
+            // Scope property annotations to this object and publish them to the
+            // enclosing combinator only after every assertion here has passed.
+            bool closed = part["unevaluatedProperties"]?.GetValueKind() == JsonValueKind.False;
+            var evaluated = data is JsonObject && (closed || parentFields != null)
+                ? new HashSet<string>(StringComparer.Ordinal) : null;
+            if (part["if"] is { } predicate && part["then"] is { } consequence)
+            {
+                int slotStart = slots?.Count ?? 0, propertyStart = properties?.Count ?? 0;
+                int defaultStart = defaults?.Count ?? 0;
+                bool applies = Match(predicate, data, depth + 1, pointer);
+                defaults?.RemoveRange(defaultStart, defaults.Count - defaultStart);
+                slots?.RemoveRange(slotStart, slots.Count - slotStart);
+                properties?.RemoveRange(propertyStart, properties.Count - propertyStart);
+                if (applies && !Match(consequence, data, depth + 1, pointer, evaluated)) return false;
+            }
+            if (part["allOf"] is JsonArray all && !all.All(p => Match(p!, data, depth + 1, pointer, evaluated))) return false;
+            // A branch can match a child before failing a later discriminator.
+            // Discard those annotations, but keep every successful anyOf branch.
+            bool Variant(JsonNode? option)
+            {
+                int start = slots?.Count ?? 0;
+                int propertyStart = properties?.Count ?? 0;
+                int defaultStart = defaults?.Count ?? 0;
+                if (Match(option!, data, depth + 1, pointer, evaluated)) return true;
+                defaults?.RemoveRange(defaultStart, defaults.Count - defaultStart);
+                slots?.RemoveRange(start, slots.Count - start);
+                properties?.RemoveRange(propertyStart, properties.Count - propertyStart);
+                return false;
+            }
+            if (part["anyOf"] is JsonArray any && (slots == null && defaults == null && evaluated == null ? !any.Any(Variant) : any.Count(Variant) == 0)) return false;
+            if (part["oneOf"] is JsonArray one && one.Count(Variant) != 1) return false;
             if (!assertions.Accepts(part, data)) return false;
             if (part["pattern"] is JsonValue pattern && data?.GetValueKind() == JsonValueKind.String &&
                 !Regex.IsMatch(data.GetValue<string>(), pattern.GetValue<string>(), RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(100))) return false;
             if (part["format"] is JsonValue format && data?.GetValueKind() == JsonValueKind.String &&
                 !BasicSchema.ValidFormat(format.GetValue<string>(), data.GetValue<string>())) return false;
-            if (data is JsonArray items && part["items"] is { } itemSchema && !items.All(i => Match(itemSchema, i, depth + 1))) return false;
+            if (data is JsonArray items && part["items"] is { } itemSchema)
+                for (int i = 0; i < items.Count; i++)
+                    if (!Match(itemSchema, items[i], depth + 1, slots == null ? "" : new JsonPointer(pointer).Append(i).Value))
+                        return false;
             if (data is not JsonObject obj) return true;
-            foreach (var (key, child) in obj)
+            if (defaults != null && part["properties"] is JsonObject fields)
             {
+                if (defaults.Count >= MatchLimit) throw new FormatException("Default plan limit exceeded.");
+                defaults.Add((obj, fields));
+            }
+            // Walk present properties in schema order, never in the producer's object order.
+            IEnumerable<string> keys = slots != null && part["properties"] is JsonObject declared
+                ? declared.Select(field => field.Key).Where(obj.ContainsKey)
+                    .Concat(obj.Select(field => field.Key).Where(key => !declared.ContainsKey(key)))
+                : obj.Select(field => field.Key);
+            foreach (var key in keys)
+            {
+                var child = obj[key];
                 if (part["properties"]?[key] is { } prop)
                 {
-                    if (!Match(prop, child, depth + 1)) return false;
+                    var field = slots == null ? "" : new JsonPointer(pointer).Append(key).Value;
+                    if (!Match(prop, child, depth + 1, field)) return false;
+                    evaluated?.Add(key);
                 }
                 else if (part["additionalProperties"] is JsonObject extra)
                 {
-                    if (!Match(extra, child, depth + 1)) return false;
+                    var field = slots == null ? "" : new JsonPointer(pointer).Append(key).Value;
+                    if (!Match(extra, child, depth + 1, field)) return false;
+                    evaluated?.Add(key);
                 }
                 else if (part["additionalProperties"]?.GetValueKind() == JsonValueKind.False) return false;
-                else if (part["unevaluatedProperties"]?.GetValueKind() == JsonValueKind.False &&
-                    !KnownField(part, key, depth + 1)) return false;
+                else if (part["additionalProperties"]?.GetValueKind() == JsonValueKind.True) evaluated?.Add(key);
+                else if (closed && !evaluated!.Contains(key)) return false;
+            }
+            if (parentFields != null)
+            {
+                if (part["unevaluatedProperties"]?.GetValueKind() == JsonValueKind.True)
+                    parentFields.UnionWith(obj.Select(pair => pair.Key));
+                else parentFields.UnionWith(evaluated!);
             }
             return true;
         }
-        bool KnownField(JsonNode part, string key, int depth)
-        {
-            if (--budget < 0 || depth > 64) throw new FormatException("Global recursion limit exceeded");
-            if (part["properties"]?[key] != null) return true;
-            if (part["$ref"] is { } reference)
-            {
-                var name = reference.GetValue<string>().Split('/')[^1];
-                if (name == "ComponentCommon") return key is "id" or "@catalogId" or "@metadata" or "@accessibility";
-                if (_source["$defs"]?[name] is { } leaf) return KnownField(leaf, key, depth + 1);
-            }
-            return part["allOf"] is JsonArray all && all.Any(p => KnownField(p!, key, depth + 1));
-        }
-        return Match(schema, value, 0);
+        int initialSlots = slots?.Count ?? 0, initialProperties = properties?.Count ?? 0;
+        if (Match(schema, value, 0, "")) return true;
+        slots?.RemoveRange(initialSlots, slots.Count - initialSlots);
+        properties?.RemoveRange(initialProperties, properties.Count - initialProperties);
+        return false;
     }
 
     // Check the decimal spelling before native conversion: a double can round a fraction to an integer.
