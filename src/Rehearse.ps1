@@ -44,7 +44,7 @@ try {
     $archive = [IO.Compression.ZipFile]::OpenRead("$feed/$id.$version.nupkg")
     try {
         $archive.Entries.FullName | Set-Content "$root/files.txt"
-        foreach ($file in 'LICENSE', 'LICENSE.upstream', 'README.md', 'THIRD-PARTY-NOTICES.md') {
+        foreach ($file in 'LICENSE', 'LICENSE.upstream', 'licenses/json-everything/LICENSE', 'README.md', 'THIRD-PARTY-NOTICES.md') {
             if (!$archive.GetEntry($file)) { throw "Missing $file in $id" }
         }
         $entry = $archive.GetEntry("$id.nuspec")
@@ -52,12 +52,17 @@ try {
         $metadata = ([xml](Get-Content "$root/$id.nuspec" -Raw)).package.metadata
         if ($metadata.repository.commit -ne $Revision) { throw 'Incorrect repository revision' }
         $dependencies = @($metadata.dependencies.group.dependency)
-        if ($dependencies.Count -ne 1 -or $dependencies[0].id -ne 'Microsoft.WindowsAppSDK') {
-            throw 'Expected only the Windows App SDK as a direct dependency'
+        if ($dependencies.Count -ne 2 -or $dependencies.id -notcontains 'Microsoft.WindowsAppSDK' -or
+            $dependencies.id -notcontains 'Humanizer.Core') {
+            throw 'Expected only the Windows App SDK and Humanizer.Core as direct dependencies'
         }
         $libraries = @($archive.Entries.FullName -like '*.dll')
-        if ($libraries.Count -ne 1 -or $libraries[0] -notlike "lib/*/$id.dll") {
-            throw 'Expected one renderer assembly'
+        $jsonAssemblies = @('JsonSchema.Net.dll', 'JsonPointer.Net.dll', 'Json.More.dll')
+        $renderer = @($libraries -like "lib/*/$id.dll")
+        if ($renderer.Count -ne 1 -or $libraries.Count -ne 4) { throw 'Unexpected renderer package layout' }
+        $lib = $renderer[0].Substring(0, $renderer[0].LastIndexOf('/') + 1)
+        foreach ($dll in $jsonAssemblies) {
+            if (!$archive.GetEntry("$lib$dll")) { throw "Missing source-built $dll" }
         }
     }
     finally { $archive.Dispose() }
@@ -125,10 +130,18 @@ try {
     dotnet list package --no-restore --include-transitive | Tee-Object "$root/dependencies.txt"
     foreach ($project in '.', 'Controls') {
         $assets = Get-Content "$project/obj/project.assets.json" -Raw | ConvertFrom-Json -AsHashtable
-        if ($assets.libraries.Keys -match "OpenClaw|Reactor|$forbidden") { throw 'Unexpected dependency' }
+        if ($assets.libraries.Keys -match "OpenClaw|Reactor|$forbidden|^(JsonSchema|JsonPointer|Json\.More)\.Net/") { throw 'Unexpected dependency' }
         if ($assets.libraries["$id/$version"].type -ne 'package') { throw "Expected package $id in $project" }
     }
     if ((Get-ChildItem bin -File -Recurse).Name -match $forbidden) { throw 'Unexpected consumer asset' }
+    # Verify the consumer actually received the locally compiled bits, not upstream NuGet binaries.
+    $source = if ($env:JsonEverythingRoot) { $env:JsonEverythingRoot } else { "$PSScriptRoot/../../json-everything" }
+    foreach ($dll in $jsonAssemblies) {
+        $projectName = $dll -replace '(\.Net)?\.dll$', ''
+        $compiled = Get-FileHash "$source/src/$projectName/bin/Release/net10.0/$dll"
+        $installed = Get-FileHash "$root/packages/$id/$version/$lib$dll"
+        if ($compiled.Hash -ne $installed.Hash) { throw "Wrong source assembly for $dll" }
+    }
     $local = (Get-FileHash "$feed/$id.$version.nupkg").Hash
     $restored = (Get-FileHash "$root/packages/$id/$version/$id.$version.nupkg").Hash
     if ($local -ne $restored) { throw "Wrong package restored for $id" }

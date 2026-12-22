@@ -6,11 +6,297 @@ not need a Gateway, a web server or a copy of the upstream repository.
 
 ## Prepare the project
 
-Use Windows x64, the Windows SDK, .NET 10 and a WinUI 3 desktop application
-targeting `net10.0-windows10.0.22621.0`. Keep the template's
-`XamlControlsResources` in `App.xaml`. In your application project, add a
-project reference to `src/A2UI.WinUI.csproj`.
-Select the library, not the sample or Companion executable.
+Start with a working C# WinUI 3 desktop app on Windows x64. This example
+uses the Windows SDK, .NET 10, `net10.0-windows10.0.22621.0` and Windows App SDK
+2.7.0. Keep the template's `XamlControlsResources` in `App.xaml`.
+
+Use the **A2UI.WinUI** preview package from a trusted feed. This guide uses
+`A2UI.WinUI.0.8.0-preview.1.nupkg` built from this source tree. The package
+version is not the protocol version. The router accepts v0.8 by default.
+The example calls `EnableVersionOne` to add v1.0 support.
+
+1. If you received a local package, add its folder to **Package Sources**
+   in Visual Studio's NuGet Package Manager settings. Keep a source for
+   the Windows App SDK and other dependencies enabled.
+2. In your application project, add this reference inside an `ItemGroup`
+   and restore NuGet packages:
+
+   ```xml
+   <PackageReference Include="A2UI.WinUI" Version="[0.8.0-preview.1]" />
+   ```
+
+The package includes the JSON Schema libraries. You do not need their
+source, a code generator or the sample project. If you have only the
+renderer source, use the [source project alternative](#use-a-source-project-instead).
+Do not reference both the package and the project.
+
+## Mount the form
+
+In `MainWindow.xaml`, keep the `Window` element and its `x:Class`. Replace
+its child with this panel:
+
+```xml
+<StackPanel x:Name="Surfaces" />
+```
+
+In `MainWindow.xaml.cs`, add these imports above your project's namespace.
+Replace the window class inside that namespace. Keep the app's existing
+code that creates and activates the window.
+
+Create the router on the window's UI thread. The app adds each root to
+the panel and removes it when the router deletes the surface. The local
+peer counts Save events without receiving the name.
+
+```csharp
+using System.Collections.Generic;
+using System.Text.Json.Nodes;
+using A2UI.WinUI.Hosting;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+
+public sealed partial class MainWindow : Window
+{
+    private readonly A2UIRouter router;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        var roots = new Dictionary<string, FrameworkElement>();
+        router = A2UIRouter.Create(DispatcherQueue);
+        router.EnableVersionOne(new VersionOneHost
+        {
+            Peer = new LocalCounter(),
+            AgentRouting = AgentRoutingMode.ExplicitOnly,
+            AllowDisclosure = (message, metadata) =>
+                metadata is null &&
+                message["action"] is JsonObject { Count: 5 } action &&
+                (string?)action["surfaceId"] == "form" &&
+                (string?)action["sourceComponentId"] == "save" &&
+                (string?)action["name"] == "saveName" &&
+                action["timestamp"] is JsonValue &&
+                action["context"] is JsonObject { Count: 0 }
+        });
+        router.VersionOneCreated += view =>
+        {
+            roots.Add(view.SurfaceId, view.Root);
+            Surfaces.Children.Add(view.Root);
+        };
+        router.SurfaceDeleted += (_, id) =>
+        {
+            if (roots.Remove(id, out var root)) Surfaces.Children.Remove(root);
+        };
+        Closed += (_, _) => router.Dispose();
+
+        ShowForm();
+    }
+
+    private void ShowForm()
+    {
+        var catalogId = BasicCatalog.V1.Id;
+        var root = new BasicShapes.ColumnProps
+        {
+            Children = CatalogChildren.Items("name", "hello", "save")
+        }.ToJson();
+        var field = new BasicShapes.TextFieldProps
+        {
+            Label = "Name",
+            Value = CatalogValue<string>.Path("/name")
+        }.ToJson();
+        var format = new BasicShapes.FormatStringArgs { Value = "Hello ${/name}" };
+        var greeting = new BasicShapes.TextProps
+        {
+            Text = CatalogValue<string>.Call(format.ToJson())
+        }.ToJson();
+        var save = new BasicShapes.ButtonProps
+        {
+            Child = "caption",
+            Action = new JsonObject
+            {
+                ["event"] = new JsonObject { ["name"] = "saveName" }
+            }
+        }.ToJson();
+        var caption = new BasicShapes.TextProps { Text = "Save" }.ToJson();
+
+        var form = new JsonObject
+        {
+            ["surfaceId"] = "form",
+            ["catalogId"] = catalogId,
+            ["dataModel"] = new JsonObject { ["name"] = "Ada" },
+            ["components"] = new JsonArray(
+                Component("root", root), Component("name", field),
+                Component("hello", greeting), Component("save", save),
+                Component("caption", caption))
+        };
+        router.Push(new JsonObject { ["version"] = "1.0", ["createSurface"] = form }.ToJsonString());
+    }
+
+    private static JsonObject Component(string id, JsonObject props)
+    {
+        props["id"] = id;
+        return props;
+    }
+
+    private sealed class LocalCounter : IVersionOnePeer
+    {
+        private int count;
+        public bool TrySend(JsonObject envelope, JsonObject? metadata)
+        {
+            System.Diagnostics.Debug.WriteLine($"Save event {++count}");
+            return true;
+        }
+    }
+}
+```
+
+Run the app in Debug with the debugger attached. Expect **Hello Ada**.
+Enter **Lin** and select **Save** once. Expect **Hello Lin** and one
+`Save event 1` in the debug output. The event has an empty context by
+design. Save does not persist the form. A real peer needs a policy for the
+entire message, including optional fields and metadata. Do not forward
+this example's messages to a server.
+
+## Follow the data and the action
+
+The C# compiler checks required members and types in `BasicShapes`.
+The renderer still validates the JSON, including raw action objects.
+`ToJson()` creates a fresh JSON object. The `Component` helper adds its ID.
+For example, the greeting becomes this entry in the `components` array:
+
+```json
+{
+  "id": "hello",
+  "component": "Text",
+  "text": {
+    "@call": "formatString",
+    "args": { "value": "Hello ${/name}" }
+  }
+}
+```
+
+The field writes directly to `/name`. The greeting reads the same path
+through Basic's local `formatString` function. Keep `"Hello ${/name}"` as
+a plain C# string. The renderer interprets the expression, not C#.
+
+A producer can send the same JSON without using C# types. Pass one complete
+message per line to `Push`. Use `createSurface` to send the initial components
+as above, or send them later in `updateComponents`. The host validates both.
+
+The Save button raises an event, not a function call. `AllowDisclosure`
+approves the event before `TrySend` runs. Omit the peer for display and
+editing without event delivery. A connected host defaults to protocol
+fallback for unresolved calls. This example sets `ExplicitOnly` and declares
+no remote functions. See [connected host policies](../../src/README.md#connect-a-recording-peer).
+
+## Update and remove a surface
+
+To test a producer update, add this line at the end of `ShowForm` and rerun.
+The field and greeting must both start with Lin. No save event should appear.
+
+```csharp
+router.Push("""{"version":"1.0","updateDataModel":{"surfaceId":"form","path":"/name","value":"Lin"}}""");
+```
+
+For a second form, push a fresh creation message with a different `surfaceId`.
+Component IDs can repeat across surfaces. The example policy still accepts
+only the first form. Delete just that form with:
+
+```csharp
+router.Push("""{"version":"1.0","deleteSurface":{"surfaceId":"form"}}""");
+```
+
+Use `router.ResetAll()` to clear all surfaces within the same session. Dispose the
+router when the window closes or the authenticated connection changes.
+To display v0.8 alongside v1.0, also subscribe to `SurfaceCreated` and
+add `host.RootElement` to both the roots dictionary and the panel. Use a
+distinct surface ID for each live surface across both versions. Without
+`EnableVersionOne`, use only v0.8.
+
+## Add a native control to the form
+
+To replace the greeting with a larger label, add this method to `MainWindow`.
+The renderer supplies a `ComponentNode` for each occurrence. Return a fresh
+view each time and observe the resolved text instead of parsing `@call`.
+
+```csharp
+private static FrameworkElement BuildCaption(ComponentNode node)
+{
+    var label = new TextBlock { Style = (Style)Application.Current.Resources["TitleTextBlockStyle"] };
+    node.Props.Observe("text", value => label.Text = value?.ToString() ?? "");
+    return label;
+}
+```
+
+In `ShowForm`, replace `var catalogId = BasicCatalog.V1.Id;` with this code:
+
+```csharp
+var captions = new Catalog("captions",
+    [new ComponentImplementation("Caption",
+        ComponentSchema.Object(required: [Property.DynamicString("text")]),
+        BuildCaption)]);
+
+var formCatalog = Catalog.Compose("name-form",
+    [BasicComponents.Column, BasicComponents.TextField, BasicComponents.Button,
+     BasicComponents.Text, captions.Components["Caption"]],
+    [BasicFunctions.FormatString]);
+router.AddCatalog(formCatalog);
+var catalogId = formCatalog.Id;
+```
+
+Replace the `var greeting = new BasicShapes.TextProps ...` declaration with:
+
+```csharp
+var greeting = new JsonObject { ["component"] = "Caption", ["text"] = format.ToJson() };
+```
+
+Run the app again. The larger greeting still follows the name field.
+The button still uses Basic Text for its caption. The form needs only
+`name-form` because it includes every component and function the form uses.
+
+Register a catalog once, before creating surfaces that use it. If you call
+`ShowForm` more than once, move registration to the constructor. `AddCatalog`
+affects future surfaces only. Alternatively, pass `Catalogs` to
+`VersionOneHost` at startup. An explicit list replaces the Basic default.
+Include `BasicCatalog.V1` if other surfaces use its ID.
+
+Use `Compose` to combine entries from different sources. Start with
+`Derive` or `Select` to keep most of an existing catalog. See
+[registration and selection examples](../../src/README.md#register-host-catalogs).
+
+## Import a catalog instead of defining it in C#
+
+A catalog document describes components and functions, not executable code.
+To try an import, export the `captions` catalog above. Insert these lines
+before `Catalog.Compose`:
+
+```csharp
+var document = captions.ToJson();
+var imported = Catalog.FromJson(document).WithComponent("Caption", BuildCaption);
+```
+
+In `Compose`, replace `captions.Components["Caption"]` with
+`imported.Components["Caption"]`. Expect the same live greeting. For a
+partner catalog, supply its local JSON object instead of the export.
+Use `WithFunction` to bind a declared function. A catalog ID never triggers
+a download.
+
+By default, registration requires a builder for each declared component.
+To preview an incomplete catalog, put its ID in `PartialCatalogIds` on the
+host and register the catalog itself. The host still validates declared
+components. Unknown types require a separate `AllowUnknownComponents`
+opt-in and relaxed validation. See the sample's **Partial catalog** command.
+
+For IDE completion in your own catalog, [generate C# types](../../src/README.md#author-typed-component-properties-and-calls).
+Generation is optional. Neither generation nor partial rendering bypasses
+[JSON Schema compatibility limits](README.md#json-schema-compatibility).
+
+## Use a source project instead
+
+Reference `src/A2UI.WinUI.csproj` from your
+application, not the sample or Companion executable. Follow
+[Build from source](../../src/README.md#build-from-source)
+first. This path requires the pinned `json-everything` checkout beside the
+repository or an absolute `JsonEverythingRoot` pointing to that checkout.
+For a different layout, set the variable before starting the build or IDE.
 
 For a build check before editing your app, run these commands from the
 repository root in a development checkout with the standalone library:
@@ -31,112 +317,26 @@ For an interactive check on your own isolated desktop, run
 `dotnet run --project Sample -c Release` from the renderer directory.
 Select **1.0 Text**, **Update Text**, then **Delete Text**. The greeting
 changes from Ada to Lin and disappears. The separate v0.8 form stays open.
-Close the sample before continuing.
 
-## Mount the form
-
-In `MainWindow.xaml`, replace the window's child with this panel:
-
-```xml
-<StackPanel x:Name="Surfaces" />
-```
-
-In `MainWindow.xaml.cs`, keep your project's namespace. Add the imports
-below and replace the window class. The local peer accepts one event shape
-and counts it. It does not save the name or implement a network transport.
-
-```csharp
-using System.Collections.Generic;
-using System.Text.Json.Nodes;
-using A2UI.WinUI.Hosting;
-using Microsoft.UI.Xaml;
-
-public sealed partial class MainWindow : Window
-{
-    private readonly A2UIRouter router;
-
-    public MainWindow()
-    {
-        InitializeComponent();
-        var roots = new Dictionary<string, FrameworkElement>();
-        router = A2UIRouter.Create(DispatcherQueue);
-        router.EnableVersionOne(new VersionOneHost
-        {
-            Peer = new LocalCounter(),
-            AllowDisclosure = (message, metadata) =>
-                metadata is null &&
-                message["action"]?["surfaceId"]?.ToString() == "form" &&
-                message["action"]?["sourceComponentId"]?.ToString() == "save" &&
-                message["action"]?["name"]?.ToString() == "saveName" &&
-                message["action"]?["context"] is JsonObject { Count: 0 }
-        });
-        router.VersionOneCreated += view =>
-        {
-            roots.Add(view.SurfaceId, view.Root);
-            Surfaces.Children.Add(view.Root);
-        };
-        router.SurfaceDeleted += (_, id) =>
-        {
-            if (roots.Remove(id, out var root)) Surfaces.Children.Remove(root);
-        };
-        Closed += (_, _) => router.Dispose();
-
-        router.Push("""
-            {"version":"1.0","createSurface":{"surfaceId":"form","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","dataModel":{"name":"Ada"}}}
-            {"version":"1.0","updateComponents":{"surfaceId":"form","components":[{"id":"root","component":"Column","children":["name","hello","save"]},{"id":"name","component":"TextField","label":"Name","value":{"@path":"/name"}},{"id":"hello","component":"Text","text":{"@call":"formatString","args":{"value":"Hello ${/name}"}}},{"id":"save","component":"Button","child":"caption","action":{"event":{"name":"saveName"}}},{"id":"caption","component":"Text","text":"Save"}]}}
-            """);
-    }
-
-    private sealed class LocalCounter : IVersionOnePeer
-    {
-        private int count;
-        public bool TrySend(JsonObject envelope, JsonObject? metadata)
-        {
-            System.Diagnostics.Debug.WriteLine($"Save event {++count}");
-            return true;
-        }
-    }
-}
-```
-
-Run the app in Debug with the debugger attached. Expect **Hello Ada**.
-Enter **Lin** and select **Save** once. Expect **Hello Lin** and one
-`Save event 1` in the debug output. The event has an empty context by
-design. A real peer needs a policy for the entire message, including optional
-fields and metadata. Do not forward this example's messages to a server.
-
-## Update and remove a surface
-
-To test a producer update, add this line after the first `Push` and rerun.
-The field and greeting must both start with Lin. No save event should appear.
-
-```csharp
-router.Push("""{"version":"1.0","updateDataModel":{"surfaceId":"form","path":"/name","value":"Lin"}}""");
-```
-
-For a second form, send both original lines with a different `surfaceId`.
-Component IDs can repeat across surfaces. The example policy still accepts
-only the first form. Delete just that form with:
-
-```csharp
-router.Push("""{"version":"1.0","deleteSurface":{"surfaceId":"form"}}""");
-```
-
-Use `ResetAll()` to clear all surfaces within the same session. Dispose the
-router when the window closes or the authenticated connection changes.
-To display v0.8 alongside v1.0, also subscribe to `SurfaceCreated` and
-mount `host.RootElement`. Without `EnableVersionOne`, use only v0.8.
+Select **Host catalog** to see Names, Ada and Lin. Select **Partial catalog**
+to see Report and Unavailable: Diagram. These commands belong to the
+standalone sample, not the form you built above.
 
 ## If the example does not work
 
-- **No form:** check that the event handlers run before the first push.
+- **Package not found:** confirm your feed contains the preview build.
+  This guide does not assume it is published on NuGet.org. If you have
+  a checkout, you can [build a local package](conformance.md#package-rehearsal).
+- **No form:** subscribe to `VersionOneCreated` before the first `Push`.
   Each JSON object must occupy one line. Look for the exact version string
-  and a component named `root`.
+  and a component with `"id": "root"`.
 - **No event:** check the Debug output, the source ID and both host
   callbacks. Omitting the peer permits local rendering but disables delivery.
-- **Need diagnostics:** pass `diagnostic: (level, message) => ...` to
-  `Create`. The callback can run off the UI thread. Do not throw from it
-  or log raw messages. Use synthetic data while debugging.
+- **Need diagnostics:** set `VersionOneHost.Diagnostic` to inspect the
+  operation and reason, such as `DisclosureDenied`. For router logging,
+  pass `diagnostic: (level, message) => ...` to `A2UIRouter.Create`. Keep
+  callbacks thread-safe and nonblocking. Do not throw, call back into the
+  router or log raw messages. Use synthetic data while debugging.
 
 See [data and actions](data-and-actions.md) for disclosure rules and
 [architecture](architecture.md) for threading and resource lifetimes.

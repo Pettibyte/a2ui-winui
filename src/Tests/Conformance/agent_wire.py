@@ -14,9 +14,10 @@ import tarfile
 import tempfile
 
 from import_fixtures import REVISION, encode
-from report import inventory
+from inventory import inventory
 
 SUITE = 'e2e/missing_surface_error.yaml'
+CONVERSATIONS = ('e2e/login_form_action.yaml', 'e2e/newsletter_signup.yaml', 'e2e/restaurant_list_booking.yaml')
 
 
 def parse(root, case):
@@ -33,8 +34,9 @@ def parse(root, case):
             state = sdk.RendererState(catalogs)
             # The upstream parser needs a known catalog for a standalone update.
             # This seeds the agent only. Never send this create to the renderer.
-            state.apply([{'version': '1.0', 'createSurface': {
-                'surfaceId': 'missing', 'catalogId': catalogs[0].catalog_id}}])
+            if case['name'] == 'missing_surface_error':
+                state.apply([{'version': '1.0', 'createSurface': {
+                    'surfaceId': 'missing', 'catalogId': catalogs[0].catalog_id}}])
             turns = []
             for turn in case['turns']:
                 chunks = turn['modelChunks'][name]
@@ -75,11 +77,21 @@ def main():
         try:
             os.chdir(root)
             parsed = parse(root, case)
+            conversations = {}
+            for path in CONVERSATIONS:
+                scenario, = suites[path]
+                data = (corpus / 'conformance' / path).read_bytes()
+                if (root / 'conformance' / path).read_bytes() != data:
+                    raise ValueError(f'Agent and renderer fixture mismatch: {path}')
+                conversations[path] = dict(fixture=hashlib.sha256(data).hexdigest(), parsed=parse(root, scenario))
+                print('Verified', path, len(scenario['turns']), 'turns per mode')
         finally:
             os.chdir(original)
     receipt = {'revision': REVISION, 'fixture': hashlib.sha256(fixture.read_bytes()).hexdigest(), 'parsed': parsed}
     with (corpus / 'agent-wire.json').open('x', encoding='utf-8', newline='\n') as output:
         output.write(encode(receipt))
+    with (corpus / 'conversations.json').open('x', encoding='utf-8', newline='\n') as output:
+        output.write(encode(dict(revision=REVISION, conversations=conversations)))
     print('Verified agent transcripts:', ', '.join(parsed))
 
 

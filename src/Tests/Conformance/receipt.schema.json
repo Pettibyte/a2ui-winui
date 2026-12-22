@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Standalone WinUI conformance receipt v1",
+  "oneOf": [
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","card","sha256","index"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"cardInput"},
+        "card": {"type":"string","minLength":1},
+        "sha256": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+        "index": {"type":"integer","minimum":0}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","sha256"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"renderer"},
+        "sha256": {"type":"string","pattern":"^[a-f0-9]{64}$"}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","sha256"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"contractSource"},
+        "sha256": {"type":"string","pattern":"^[a-f0-9]{64}$"}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","ordinal","digest"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"contractWhole"},
+        "ordinal": {"type":"integer","minimum":0},
+        "digest": {"type":"string","pattern":"^[a-zA-Z0-9+/]{43}=$"}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","ordinal","name"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"indexed"},
+        "ordinal": {"type":"integer","minimum":0},
+        "name": {"type":"string","minLength":1}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","ordinal","name","digest"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"binding"},
+        "ordinal": {"type":"integer","minimum":0},
+        "name": {"type":"string","minLength":1},
+        "digest": {"type":"string","pattern":"^[a-zA-Z0-9+/]{43}=$"}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","suffix","checks"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"arguments"},
+        "suffix": {"type":"string","minLength":1},
+        "checks": {"type":"array","items":{"type":"string","minLength":1}}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","suite","name"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"contractCase"},
+        "suite": {"type":"string","minLength":1},
+        "name": {"type":"string","minLength":1}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","file"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"parse"},
+        "file": {"type":"string","minLength":1}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","file"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"schema"},
+        "file": {"type":"string","minLength":1}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","suite","name"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"passed"},
+        "suite": {"type":"string","minLength":1},
+        "name": {"type":"string","minLength":1}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","id"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"check"},
+        "id": {"type":"string","minLength":1}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","id","subject","substitute"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"probe"},
+        "id": {"type":"string","minLength":1},
+        "subject": {"type":"string","minLength":1},
+        "substitute": {"type":"string","minLength":1}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","name"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"accessibility"},
+        "name": {"type":"string","minLength":1}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","name"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"boundary"},
+        "name": {"type":"string","minLength":1}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","name","assertion","sha256"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"shared"},
+        "name": {"type":"string","minLength":1},
+        "assertion": {"type":"string","minLength":1},
+        "sha256": {"type":"string","pattern":"^[a-f0-9]{64}$"}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","file","state","errors","mounted"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"example"},
+        "file": {"type":"string","minLength":1},
+        "state": {"const":"created"},
+        "errors": {"type":"array","items":{"const":"CATALOG_NOT_FOUND"}},
+        "mounted": {"type":"boolean"}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","file","sha256"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"rendered"},
+        "file": {"type":"string","minLength":1},
+        "sha256": {"type":"string","pattern":"^[a-f0-9]{64}$"}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","sha256"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"agentWire"},
+        "sha256": {"type":"string","pattern":"^[a-f0-9]{64}$"}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","sha256"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"conversations"},
+        "sha256": {"type":"string","pattern":"^[a-f0-9]{64}$"}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","name","mode","turns"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"transcript"},
+        "name": {"type":"string","minLength":1},
+        "mode": {"type":"string","minLength":1},
+        "turns": {"type":"integer","minimum":0}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","ordinal","digest","status"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"whole"},
+        "ordinal": {"type":"integer","minimum":0},
+        "digest": {"type":"string","pattern":"^[a-zA-Z0-9+/]{43}=$"},
+        "status": {"enum":["passed","failed","skipped"]}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","ordinal","digest","status"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"composed"},
+        "ordinal": {"type":"integer","minimum":0},
+        "digest": {"type":"string","pattern":"^[a-zA-Z0-9+/]{43}=$"},
+        "status": {"enum":["passed","failed","skipped"]}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","sha256"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"production"},
+        "sha256": {"type":"string","pattern":"^[a-f0-9]{64}$"}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"lifetime"}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","sha256"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"fixtures"},
+        "sha256": {"type":"string","pattern":"^[a-f0-9]{64}$"}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["version","type","sha256"],
+      "properties": {
+        "version": {"const":1},
+        "type": {"const":"completed"},
+        "sha256": {"type":"string","pattern":"^[a-f0-9]{64}$"}
+      }
+    }
+  ]
+}

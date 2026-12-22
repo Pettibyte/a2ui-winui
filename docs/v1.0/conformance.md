@@ -45,6 +45,12 @@ Require a positive test for the safe behavior in each case. A strict
 comparison must still expose those four differences. Do not relax the
 comparison to make it green.
 
+The [Phase 5 Windows run](winui-api-gaps.md#phase-5-results) passed all
+726 supported cases with no missing Phase 1B receipts. The strict diagnostic
+still returned 1 for the four differences above and 246 out-of-scope cases.
+The independent package consumer also ran the public component scenarios.
+Those checks do not add upstream cases.
+
 ### What each check proves
 
 - **Foundation:** require the foundation subset, shared observations and
@@ -62,6 +68,13 @@ v1.0 conversation scenarios. Check login, newsletter, booking and missing
 surface behavior against actual views, model state and outbound messages.
 Do not infer native rendering from schema validation.
 
+### Public registration evidence
+
+Keep the [separate consumer verification](host-catalogs.md#acceptance-and-verification)
+outside the pinned Basic inventory. A passing internal factory test does
+not prove public access. A successful package rehearsal does not prove
+that a project reference can register a custom catalog.
+
 ## Reproduce a baseline
 
 Use Windows x64, the Windows SDK, .NET 10 and PowerShell 7.4 or later.
@@ -75,14 +88,14 @@ For agent transcripts, use Python 3.12+ with pytest and the pinned upstream
 agent and core dependencies.
 
 1. Follow [Reproduce pinned checks](../../src/README.md#reproduce-pinned-checks)
-   and the **verification procedure**.
+   and the [verification procedure](../../src/Tests/Conformance/acceptance.md#verify-one-source).
    Run the full offline suite, import and verify the pinned corpus, then run
    the expanded suite with its absolute corpus path. Check that missing,
    corrupt and stale inputs fail. Test the return to offline mode.
 2. Keep the complete expanded TRX test result file. Preserve test names,
    IDs, execution identities, multiplicity and outcomes. Discovery output,
    a filtered run and a successful build cannot replace it.
-3. On an authorized isolated desktop, use the **receipt instructions**.
+3. On an authorized isolated desktop, use the [receipt instructions](../../src/Tests/Conformance/receipts.md).
    Set `A2UI_RECEIPTS` to a fresh file for the full native runner. Pass the
    unmodified stream to `--native`. Do not append, splice or substitute logs.
    Without desktop authority, report missing native evidence.
@@ -130,7 +143,7 @@ safety assertions. Carried-forward test identities are not new results.
 
 ### Review and apply in isolation
 
-Use the **pin review runbook**
+Use the [pin review runbook](../../src/Tests/Conformance/acceptance.md#propose-a-pin-without-approving-it)
 for the machine-readable comparison and exact commands.
 
 1. Implement support for new operations or drivers before importing them.

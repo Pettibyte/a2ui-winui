@@ -1,0 +1,659 @@
+{"count":1,"id":"0da3bce0-c8f3-bbd9-4759-ee6358b6396d","name":"SessionTests.CombinedMetadataCannotStarveDeliverySilently"}
+{"count":1,"id":"25e0a7c7-9654-9c17-3b26-f43fd5f7dec0","name":"HostCatalogTests.IntegerUsesDecimalValue(number: \"40e-1\", accepted: True)"}
+{"count":1,"id":"2fcd4468-de8c-d02b-9b2e-338bc7d7cb05","name":"RoutePolicyTests.ForwardOnlyApplicableItemDefaultsAndPreserveNull"}
+{"count":1,"id":"3823b3d9-dbf9-91df-c5c5-4f89ea72cbd4","name":"HostCatalogTests.WireAndExpressionsUseTheSameIdentifierProfile(name: \"ͺx\", valid: False)"}
+{"count":1,"id":"41ad2627-7ef0-c9ab-0027-35e0e60ad452","name":"HostCatalogTests.IntegerUsesDecimalValue(number: \"4.00000000000000000000001\", accepted: False)"}
+{"count":1,"id":"671bbb3d-364c-b94d-59a6-1b733f11b7a5","name":"SessionTests.HistoriesAreSeparateAndResetCannotReplayEffects"}
+{"count":1,"id":"6ac48d66-9309-7027-584a-82590b7fdaf6","name":"HostCatalogTests.IntegerUsesDecimalValue(number: \"4\", accepted: True)"}
+{"count":1,"id":"6fe019a8-4ba9-05c9-610c-14cf947cb4bd","name":"HostCatalogTests.WireAndExpressionsUseTheSameIdentifierProfile(name: \"_a·3\", valid: True)"}
+{"count":1,"id":"7ace802e-e9b3-3dac-6dae-70e2b6ed0095","name":"HostCatalogTests.IntegerUsesDecimalValue(number: \"4.5\", accepted: False)"}
+{"count":1,"id":"7c3077d4-1b1a-73a5-fb90-9a44f965d563","name":"HostCatalogTests.WireAndExpressionsUseTheSameIdentifierProfile(name: \"\\ud801\\udc00x\", valid: True)"}
+{"count":1,"id":"80528113-f185-eecf-1656-f4c9c82ef2d2","name":"HostCatalogTests.WireAndExpressionsUseTheSameIdentifierProfile(name: \"·a\", valid: False)"}
+{"count":1,"id":"87c35962-e469-cc4c-598b-fb9275028505","name":"HostCatalogTests.IntegerUsesDecimalValue(number: \"1e-100\", accepted: False)"}
+{"count":1,"id":"89904391-e35f-ad4f-d20d-f46b5d286774","name":"HostCatalogTests.IntegerUsesDecimalValue(number: \"4e0\", accepted: True)"}
+{"count":1,"id":"c2f52b01-45e0-5843-9838-2e727e0d209e","name":"SessionTests.BindingDiagnosticsSeparateAbsentNullPendingAndFailure"}
+{"count":1,"id":"cf97863c-51f8-8b4a-35b4-49f979147731","name":"HostCatalogTests.WireAndExpressionsUseTheSameIdentifierProfile(name: \"℘item\", valid: True)"}
+{"count":1,"id":"d8bfdb6c-701f-5ef3-bf36-4d85b5f2c116","name":"HostCatalogTests.MountPlanKeepsEverySuccessButNeverAProbeOrFailedBinding"}
+{"count":1,"id":"e0e904e1-c2df-36ea-87ed-4e6d658d956c","name":"DocumentTests.MinimumLengthIsNotSilentlyIgnored"}
+{"count":1,"id":"ebbefa7a-f667-b41b-ce68-5e22457cde9d","name":"HostCatalogTests.IntegerUsesDecimalValue(number: \"4.0\", accepted: True)"}
+{"count":1,"id":"ee7855f9-9acf-f811-aba3-7ed6a4cca9bb","name":"HostCatalogTests.WireAndExpressionsUseTheSameIdentifierProfile(name: \"a\\ud83d\\ude00\", valid: False)"}
+{"count":1,"id":"f1e84d20-d422-9f9b-d318-babfcefdb84b","name":"HostCatalogTests.WireAndExpressionsUseTheSameIdentifierProfile(name: \"a℘\", valid: True)"}
+{"count":1,"id":"87b24d10-660a-7a33-e5aa-22f1982bce78","name":"A2UI.Tests.LeakCanaryTests.DataModel_Canary_RejectedNotificationsNeverLogWireData"}
+{"count":1,"id":"c327c40b-3d48-df88-1405-3bf896ec7d5e","name":"A2UI.Tests.LeakCanaryTests.Media_Canary_BlockedUrlsAndDecodeFailuresNeverLogWireData"}
+{"count":1,"id":"bd8d3cf7-b352-1b40-489f-da2d73986b82","name":"A2UI.Tests.LeakCanaryTests.Parser_Canary_NeverLogsWireData"}
+{"count":1,"id":"25afc554-8c77-3ec2-6c4d-bfb9c9bcffe3","name":"CatalogAuthoringTests.AutomaticPlanFollowsSelectedSchemaAndArrayOrder"}
+{"count":1,"id":"e5a19087-cc37-e044-4186-ba4747dd64fe","name":"CatalogAuthoringTests.DerivedEntriesAreImplementationsNotAliases"}
+{"count":1,"id":"1d9a3b70-2ee7-5c6e-7422-02764f0ec857","name":"CatalogAuthoringTests.FunctionImplementationsKeepCallerAndRouteRestrictions"}
+{"count":1,"id":"3d7567db-2484-777a-9088-16e159e17bbb","name":"CatalogAuthoringTests.ReuseImportAndDerivePreserveTheDocumentWithoutSharingMutableState"}
+{"count":1,"id":"e3d8fee1-3d9c-4404-a5e5-472f8c6709ad","name":"CatalogFixtureTests.StandardExportMatchesReviewedBytesAndInventory"}
+{"count":1,"id":"e7e187fd-c005-c204-e036-88d29e6cab33","name":"ContractTests.Envelope_PreservesLegacyActionFields"}
+{"count":1,"id":"8b04f99f-6c8c-212e-8a47-d9a7cb52df7e","name":"ContractTests.Parse_RecoversWithoutLoggingInput"}
+{"count":1,"id":"f754e335-640b-7777-50b3-29ac078de958","name":"ContractTests.Redaction_CoversRegisteredArrayElementsAndDenylistWithoutMutatingModel"}
+{"count":1,"id":"a1b93609-1f6a-fa98-53c9-ce809ecb32bd","name":"ContractTests.SchedulerRejection_DoesNotInvokeOnWrongThread"}
+{"count":1,"id":"8160d36e-4112-2189-0590-79479c32baee","name":"ContractTests.TypedArray_UpdatesNotifyOnlyUntilUnsubscribe"}
+{"count":1,"id":"0bf04bfe-edf1-2876-31a8-ea471548f57f","name":"DocumentTests.EmptyArrayAndCyclicDefinitions"}
+{"count":1,"id":"6ad6d991-89ef-d4f7-011b-5cf51b4a27f3","name":"DocumentTests.Enforced(field: \"{\\\"additionalProperties\\\":{\\\"type\\\":\\\"boolean\\\"}}\", good: \"{\\\"a\\\":true}\", bad: \"{\\\"a\\\":true,\\\"b\\\":1}\")"}
+{"count":1,"id":"771626d2-b812-7ceb-11f2-087df6768a09","name":"DocumentTests.Enforced(field: \"{\\\"format\\\":\\\"date-time\\\"}\", good: \"\\\"2024-01-01T12:00:00Z\\\"\", bad: \"\\\"12:00\\\"\")"}
+{"count":1,"id":"f75f9c2e-27a5-8106-efc0-60cc9c53844e","name":"DocumentTests.Enforced(field: \"{\\\"format\\\":\\\"date\\\"}\", good: \"\\\"2024-02-29\\\"\", bad: \"\\\"2023-02-29\\\"\")"}
+{"count":1,"id":"738a2f32-9300-6447-ae5d-05f67b739522","name":"DocumentTests.Enforced(field: \"{\\\"format\\\":\\\"time\\\"}\", good: \"\\\"12:34\\\"\", bad: \"\\\"25:30\\\"\")"}
+{"count":1,"id":"428c3460-88b6-8cc1-fa3a-b92c7658bb3b","name":"DocumentTests.Enforced(field: \"{\\\"format\\\":\\\"uri\\\"}\", good: \"\\\"https://example.org\\\"\", bad: \"\\\"relative/path\\\"\")"}
+{"count":1,"id":"ff6069c7-4c40-2776-7b4f-b274607a63c9","name":"DocumentTests.Enforced(field: \"{\\\"if\\\":{\\\"type\\\":\\\"string\\\"},\\\"then\\\":{\\\"oneOf\\\":\"···, good: \"{\\\"@path\\\":\\\"/day\\\"}\", bad: \"\\\"wrong\\\"\")"}
+{"count":1,"id":"d9772d12-6de7-5007-9999-760a3db1dee1","name":"DocumentTests.Enforced(field: \"{\\\"maxItems\\\":1}\", good: \"[1]\", bad: \"[1,2]\")"}
+{"count":1,"id":"cd8e977d-e93e-93cb-82d5-8f3c9b856e66","name":"DocumentTests.Enforced(field: \"{\\\"maximum\\\":2}\", good: \"2\", bad: \"3\")"}
+{"count":1,"id":"4b9829cb-b600-982a-7105-6a115d732de7","name":"DocumentTests.Enforced(field: \"{\\\"minItems\\\":2}\", good: \"[1,2]\", bad: \"[1]\")"}
+{"count":1,"id":"8d4ebd14-9f2f-b856-34d2-84ce335f1d32","name":"DocumentTests.Enforced(field: \"{\\\"type\\\":[\\\"number\\\",\\\"string\\\"]}\", good: \"1\", bad: \"true\")"}
+{"count":1,"id":"01f7e97e-5b3f-9101-572f-ea9d87086fc9","name":"DocumentTests.Malformed(field: \"{\\\"additionalProperties\\\":42}\")"}
+{"count":1,"id":"aa79ae83-1f80-d846-ac38-81f203790a06","name":"DocumentTests.Malformed(field: \"{\\\"if\\\":{\\\"type\\\":\\\"string\\\"}}\")"}
+{"count":1,"id":"22c52efe-2750-f943-9643-67290a1237c0","name":"DocumentTests.Malformed(field: \"{\\\"maxItems\\\":\\\"1\\\"}\")"}
+{"count":1,"id":"1936a5fd-88bd-a060-550c-05c8d98644fa","name":"DocumentTests.Malformed(field: \"{\\\"minItems\\\":-1}\")"}
+{"count":1,"id":"3ed7c4a2-ca99-5b7c-5af2-0b1557efbb39","name":"DocumentTests.Malformed(field: \"{\\\"minItems\\\":1.5}\")"}
+{"count":1,"id":"77876c19-614e-55b0-da88-bf1d7bc5231f","name":"DocumentTests.Malformed(field: \"{\\\"type\\\":[\\\"number\\\",\\\"number\\\"]}\")"}
+{"count":1,"id":"9d966b0d-615a-8f14-ccef-224ac39ed4c9","name":"DocumentTests.Malformed(field: \"{\\\"type\\\":[]}\")"}
+{"count":1,"id":"b4dbf014-042e-dfe0-fe71-2b5815831f8f","name":"DocumentTests.PublishedConstraintsAgree(name: \"DateTimeInput\", field: \"max\", json: \"\\\"2024-02-30\\\"\", expected: False)"}
+{"count":1,"id":"7b9a9be7-e83b-99eb-7292-c486128f5fd0","name":"DocumentTests.PublishedConstraintsAgree(name: \"DateTimeInput\", field: \"min\", json: \"\\\"2024-01-01\\\"\", expected: True)"}
+{"count":1,"id":"ed3423a6-b8f6-40ae-6fbf-366a09f823e8","name":"DocumentTests.PublishedConstraintsAgree(name: \"DateTimeInput\", field: \"min\", json: \"{\\\"@path\\\":\\\"/date\\\"}\", expected: True)"}
+{"count":1,"id":"b5d7767c-9b44-bde1-d59e-f2b31c4463ee","name":"DocumentTests.PublishedConstraintsAgree(name: \"Tabs\", field: \"tabs\", json: \"[]\", expected: False)"}
+{"count":1,"id":"85e6a62e-bd54-7209-70f6-54554fae224f","name":"DocumentTests.PublishedConstraintsAgree(name: \"and\", field: \"values\", json: \"[true]\", expected: False)"}
+{"count":1,"id":"17a4327f-7d11-0e50-d95c-da7a8a36d15c","name":"DocumentTests.PublishedConstraintsAgree(name: \"or\", field: \"values\", json: \"[true,false]\", expected: True)"}
+{"count":1,"id":"cbee3694-4e5b-9da2-a8a0-d18563f523db","name":"DocumentTests.StandaloneIfDoesNotOverrideSiblingAssertions"}
+{"count":1,"id":"bcd3d33e-8eb2-ad71-70d1-c76fd4b5046c","name":"DocumentTests.Standard"}
+{"count":1,"id":"c21dfbf3-e509-ee72-683e-7b8bb29e59ce","name":"DocumentTests.TabsRoundTrip"}
+{"count":1,"id":"7dcd99b6-510c-e112-5074-2f26ae8ac21f","name":"EntryTests.ComposeAndSelectKeepOnlyReferencedDefinitions"}
+{"count":1,"id":"92ad1216-eaa2-cfa4-111b-cc70c9132ec7","name":"EntryTests.InspectDeclarationsWithoutConstructingViews"}
+{"count":1,"id":"e9d2fd8e-0c1d-e515-d474-e6e9f370327c","name":"EvaluationTests.BooleanDeclarationsAreCatalogScopedAndDoNotRewriteModelOrUntypedArguments"}
+{"count":1,"id":"1000a029-fcff-755d-0374-08db92d1529d","name":"EvaluationTests.InvalidOrUnsafePassiveExpressionFailsClosed(input: \"{\\\"@call\\\":\\\"@index\\\"}\")"}
+{"count":1,"id":"6b2216c1-8d00-9d8f-ff4c-e148ca3f09f8","name":"EvaluationTests.InvalidOrUnsafePassiveExpressionFailsClosed(input: \"{\\\"@call\\\":\\\"formatString\\\",\\\"args\\\":{\\\"value\\\":\\\"\"···)"}
+{"count":1,"id":"79656bae-a84e-fc34-fc4f-b1fe946d056e","name":"EvaluationTests.InvalidOrUnsafePassiveExpressionFailsClosed(input: \"{\\\"@call\\\":\\\"formatString\\\",\\\"args\\\":{\\\"value\\\":\\\"\"···)"}
+{"count":1,"id":"7711d02e-9454-fad9-4ece-c3cbcb7ca671","name":"EvaluationTests.InvalidOrUnsafePassiveExpressionFailsClosed(input: \"{\\\"@call\\\":\\\"formatString\\\",\\\"catalogId\\\":\\\"unknow\"···)"}
+{"count":1,"id":"56b2dc27-8b97-182b-2d4c-9cd156454ebf","name":"EvaluationTests.InvalidOrUnsafePassiveExpressionFailsClosed(input: \"{\\\"@call\\\":\\\"openUrl\\\",\\\"args\\\":{\\\"url\\\":\\\"https:/\"···)"}
+{"count":1,"id":"84c98231-86c6-494d-a66e-27d971de1005","name":"EvaluationTests.InvalidOrUnsafePassiveExpressionFailsClosed(input: \"{\\\"@path\\\":\\\"/large\\\",\\\"@call\\\":\\\"probe\\\"}\")"}
+{"count":1,"id":"4f370db8-b1da-8ad5-cdd5-a0eaf7054a38","name":"EvaluationTests.LimitsApplyPerEvaluationAndDoNotPoisonTheNextRead"}
+{"count":1,"id":"85fb3436-c6f5-b0b2-0f98-92d237cb4645","name":"EvaluationTests.NestedTemplateUsesEnclosingCallCatalogAndNeverReinterpretsModelData"}
+{"count":1,"id":"da8875a5-0dc7-5263-ab76-3f1ef5270014","name":"EvaluationTests.RegexChecksBeforeInitialModelStayInvalidAndRecover"}
+{"count":1,"id":"c89213ff-16bf-bc8e-23df-5feeab470ff8","name":"EvaluationTests.RegexLimitsCountScalarsAndBoundWorkPerMatch"}
+{"count":1,"id":"204cda36-517f-49a1-8d68-1f69467632b1","name":"EvaluationTests.ScopedTemplateReadsInnermostIndexAndOnlyItsOwnDependencies"}
+{"count":1,"id":"178454cb-3a0f-4fc6-66cc-498bfdb295a0","name":"EvaluationTests.TemplateSizeAndNodeLimitsRecoverOnTheNextParse"}
+{"count":1,"id":"c913050d-6e04-3314-27fc-46c97bd71682","name":"GraphTests.ClosedAndStreamingPolicies"}
+{"count":1,"id":"4944502f-ea8b-73d0-339e-469f5e4465a5","name":"GraphTests.DepthIncludesCachedSuffixAndLateSlot"}
+{"count":1,"id":"b2636bba-6e75-40b1-7c62-30353921ad31","name":"GraphTests.DocumentDistinguishesInitialCycleFromRejectedUpdate"}
+{"count":1,"id":"6f99d1d2-a3cf-5ee6-6b99-fb013a985783","name":"GraphTests.DocumentFieldAnnotation(strict: False, child: \"late\", suffix: \"\")"}
+{"count":1,"id":"bf23d372-9dfc-d9da-6365-7a7079185bfd","name":"GraphTests.DocumentFieldAnnotation(strict: True, child: \"late\", suffix: \" in field 'slots[0]'\")"}
+{"count":1,"id":"61aa770c-fac5-cc82-05a9-61384bec30ea","name":"GraphTests.DocumentFieldAnnotation(strict: True, child: \"late'id\", suffix: \"\")"}
+{"count":1,"id":"4dd0a385-e7e2-3edc-1061-73723b09832b","name":"HostCatalogTests.BlankDuplicateAndBasicCollisionIdsAreRejected"}
+{"count":1,"id":"238670a0-5d5e-a5a8-85f2-09e484c2fc39","name":"HostCatalogTests.ChecksRequireTheTraitAndValidRulesWithoutStealingCustomChecks"}
+{"count":1,"id":"d07ae5aa-29d5-6a01-d82d-7ff240fb4f22","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"allOf\\\":[{\\\"$ref\\\":\\\"common\"···, fragment: \"not an allowed common trait\")"}
+{"count":1,"id":"88014be1-d621-47fd-ac26-342cd9e266e4","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"allowedParents\\\":[\\\"Surface\"···, fragment: \"must not repeat\")"}
+{"count":1,"id":"53107816-efc4-0c43-9d85-a7fd986a5fd3","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"anyOf\\\":[],\\\"properties\\\":{\"···, fragment: \"unsupported key 'anyOf'\")"}
+{"count":1,"id":"0709c20d-6e3f-af3f-cb16-4655dd756130","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"oneOf\\\":[],\\\"properties\\\":{\"···, fragment: \"unsupported key 'oneOf'\")"}
+{"count":1,"id":"58174072-9586-646d-5eff-8a496f503f0a","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"allowed common_types.json\")"}
+{"count":1,"id":"bcf3191b-583b-7a6e-bb7b-349652c11753","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"allowed common_types.json\")"}
+{"count":1,"id":"ca26a5ae-0ef3-7ad8-d2d9-d126c6d823a1","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"allowed common_types.json\")"}
+{"count":1,"id":"8bfcdbeb-db2f-1080-6219-49184ec7f8da","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"envelope property '@catalogId'\")"}
+{"count":1,"id":"974b776d-da0c-6b3a-3cfb-5e718fdb7ff3","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"envelope property 'id'\")"}
+{"count":1,"id":"242a2f16-da2d-b7e3-bef0-864be7222a5a","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"format is unsupported\")"}
+{"count":1,"id":"32032696-d207-9aa1-9873-bfa7459640c9","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"local leaf definition\")"}
+{"count":1,"id":"06b70316-7dfd-0e8b-bfc5-bef19d2455e9","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"matching the catalog entry name\")"}
+{"count":1,"id":"fcb58b67-1737-c441-3729-d07e274d101a","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"matching the catalog entry name\")"}
+{"count":1,"id":"c8df0b66-c460-1642-37ae-d4771c690576","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"maximum must be a number\")"}
+{"count":1,"id":"59418e48-92c5-4c03-4e18-1caf2dde4175","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"minItems must be a nonnegative integer\")"}
+{"count":1,"id":"04c1aa42-c56e-e0e1-05d7-7385447bf5d0","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"requires both if and then\")"}
+{"count":1,"id":"820a5f88-df1d-5132-5d34-203db3fa0ba5","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"unsupported keyword 'id'\")"}
+{"count":1,"id":"6e6d8aea-779e-c20c-a425-a76c899bc231","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"minLength must be a nonnegative integer\")"}
+{"count":1,"id":"3b0c70ec-bb08-82c6-a212-e9861952d554","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"unsupported keyword 'not'\")"}
+{"count":1,"id":"5ede28f7-be65-276b-4991-ea24b62e89db","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"string\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"type must be \\\"object\\\"\")"}
+{"count":1,"id":"33fd0110-fa07-337c-dae7-67d5ffbd6051","name":"HostCatalogTests.CompositionConstraintsReachTheHostFactory"}
+{"count":1,"id":"6924287c-d763-d18a-8d9f-8ff94d544119","name":"HostCatalogTests.DefsRejections(document: \"{\\\"catalogId\\\":\\\"x\\\",\\\"protocolVersion\\\":\\\"1.0\\\",\\\"···, fragment: \"anyComponent\")"}
+{"count":1,"id":"a201d578-dfea-95b4-6837-aaa40e4f3a04","name":"HostCatalogTests.DefsRejections(document: \"{\\\"catalogId\\\":\\\"x\\\",\\\"protocolVersion\\\":\\\"1.0\\\",\\\"···, fragment: \"missing components entry\")"}
+{"count":1,"id":"c9d5584c-3339-a55f-064c-1f4bee13969d","name":"HostCatalogTests.DefsRejections(document: \"{\\\"catalogId\\\":\\\"x\\\",\\\"protocolVersion\\\":\\\"1.0\\\",\\\"···, fragment: \"must declare discriminator\")"}
+{"count":1,"id":"bd64eadd-bf77-9510-b73c-d04210262525","name":"HostCatalogTests.DefsRejections(document: \"{\\\"catalogId\\\":\\\"x\\\",\\\"protocolVersion\\\":\\\"1.0\\\",\\\"···, fragment: \"must not define a component schema\")"}
+{"count":1,"id":"bfe00b87-5880-83e5-5d39-f6a214d3f471","name":"HostCatalogTests.DefsRejections(document: \"{\\\"catalogId\\\":\\\"x\\\",\\\"protocolVersion\\\":\\\"1.0\\\",\\\"···, fragment: \"top-level functions entry\")"}
+{"count":1,"id":"1650cc6c-17ff-d7a9-7b92-860b10b6338a","name":"HostCatalogTests.DocumentShapeRejections(document: \"{\\\"catalogId\\\":5,\\\"protocolVersion\\\":\\\"1.0\\\"}\", fragment: \"catalogId\")"}
+{"count":1,"id":"591ab7a7-1b6c-7b71-3703-53ed56ba2d68","name":"HostCatalogTests.DocumentShapeRejections(document: \"{\\\"catalogId\\\":\\\"x\\\",\\\"components\\\":{}}\", fragment: \"protocolVersion\")"}
+{"count":1,"id":"0cf30308-31ad-f4f6-a10d-39816858b473","name":"HostCatalogTests.DocumentShapeRejections(document: \"{\\\"catalogId\\\":\\\"x\\\",\\\"protocolVersion\\\":10,\\\"comp\"···, fragment: \"protocolVersion\")"}
+{"count":1,"id":"16b04b1d-f6af-b500-b4ab-e1e229555be2","name":"HostCatalogTests.DocumentShapeRejections(document: \"{\\\"catalogId\\\":\\\"x\\\",\\\"protocolVersion\\\":\\\"0.9\\\",\\\"···, fragment: \"protocolVersion\")"}
+{"count":1,"id":"1b798430-963e-b788-382f-30cd598c7097","name":"HostCatalogTests.DocumentShapeRejections(document: \"{\\\"catalogId\\\":\\\"x\\\",\\\"protocolVersion\\\":\\\"1.0\\\",\\\"···, fragment: \"$defs must be an object\")"}
+{"count":1,"id":"fbbf6105-8e6e-5647-f15a-7b76ab8991d4","name":"HostCatalogTests.DocumentShapeRejections(document: \"{\\\"catalogId\\\":\\\"x\\\",\\\"protocolVersion\\\":\\\"1.0\\\",\\\"···, fragment: \"Unsupported root key\")"}
+{"count":1,"id":"6c92364a-8590-1fc2-f085-cf37db6e335c","name":"HostCatalogTests.DocumentShapeRejections(document: \"{\\\"catalogId\\\":\\\"x\\\",\\\"protocolVersion\\\":\\\"1.0\\\",\\\"···, fragment: \"components must be an object\")"}
+{"count":1,"id":"875e30d3-05e2-9277-a66e-bb8655bf3236","name":"HostCatalogTests.DocumentShapeRejections(document: \"{\\\"catalogId\\\":\\\"x\\\",\\\"protocolVersion\\\":\\\"1.0\\\",\\\"···, fragment: \"metadata\")"}
+{"count":1,"id":"15a24f3a-09d8-9a70-1dd9-03240ed48623","name":"HostCatalogTests.DocumentShapeRejections(document: \"{\\\"catalogId\\\":\\\"x\\\",\\\"protocolVersion\\\":\\\"1.0\\\",\\\"···, fragment: \"title must be a string\")"}
+{"count":1,"id":"e7c28303-3c12-bcc3-018d-ce6be16ae47c","name":"HostCatalogTests.DocumentShapeRejections(document: \"{\\\"protocolVersion\\\":\\\"1.0\\\"}\", fragment: \"catalogId\")"}
+{"count":1,"id":"081de571-8576-387a-b7bb-0a9b2a2412b4","name":"HostCatalogTests.EqualNamesInDifferentCatalogsAreIndependent"}
+{"count":1,"id":"4e914427-d375-9ce1-c497-f8b4c9bf8ee3","name":"HostCatalogTests.FactorySetMustMatchTheDeclaredComponents"}
+{"count":1,"id":"8ed90ba3-c8af-d7f4-dccf-773b0fde8c23","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"allowedCallers\")"}
+{"count":1,"id":"6b70b3e7-7889-633d-74d4-9da913e92c51","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"matching the catalog entry name\")"}
+{"count":1,"id":"a224a608-bb9c-ed9f-2e6e-39ebb9550719","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"may only describe\")"}
+{"count":1,"id":"5c1615d2-b7f1-2d61-27e3-5f3ded936d42","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"must contain\")"}
+{"count":1,"id":"906ea521-078a-a718-f82d-b7d37c45c1a9","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"required\")"}
+{"count":1,"id":"eade6bc6-5259-5650-21bb-0505c5fba5e5","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"requiresUserActivation\")"}
+{"count":1,"id":"8f8576c7-12d4-3cac-a62f-f8076961868e","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"returnType\")"}
+{"count":1,"id":"cede83a4-fbf3-bb0f-ce2e-390cc62914e1","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"returnType\")"}
+{"count":1,"id":"f72202e4-2479-b853-d8aa-8742a2093fb3","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"unsupported key\")"}
+{"count":1,"id":"7e0f4704-0d3a-3ca7-d022-f04941422d95","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: null)"}
+{"count":1,"id":"cf873327-b815-29b9-6f46-930e84f6ae06","name":"HostCatalogTests.HostPredicateAndFactoryGuardingBehave"}
+{"count":1,"id":"0b74e46c-15cc-13af-842c-c7fd4dc110c6","name":"HostCatalogTests.NestedSlotsResolveThroughArrayItems"}
+{"count":1,"id":"faf24fef-7346-eb6f-983d-d7a0490f9a2f","name":"HostCatalogTests.NullEntriesAndMissingDelegatesAreRejected"}
+{"count":1,"id":"9e6c1ad5-a657-8d03-3cb0-988649391b42","name":"HostCatalogTests.OnlyMatchingVariantsContributeChildSlots(union: \"anyOf\")"}
+{"count":1,"id":"a9641fc7-36d8-0b6d-0703-052ae6d9f370","name":"HostCatalogTests.OnlyMatchingVariantsContributeChildSlots(union: \"oneOf\")"}
+{"count":1,"id":"c49ac05b-a81a-7dce-a553-dcc5982a304f","name":"HostCatalogTests.PlanPointersResolveInOrderAndRejectBadShapes"}
+{"count":1,"id":"38763055-bc4d-fb62-f7fb-5c4fa80bf97e","name":"HostCatalogTests.RegistrationCopiesDocumentsAndSnapshotsEntries"}
+{"count":1,"id":"31dbba03-4255-a1c8-8bd8-49c99fded179","name":"HostCatalogTests.SchemaKeysStayOrdinalWithCaseInsensitiveInput"}
+{"count":1,"id":"d7b25153-904f-4cc8-d36b-2fd6f3648f5d","name":"HostCatalogTests.SelectionUsesExplicitThenSurfaceCatalogAndRejectsUnknown"}
+{"count":1,"id":"53714f3f-f81e-ccc2-8c71-65a4b8123976","name":"HostCatalogTests.SelectorsCannotHideComponentOrFunctionDeclarations"}
+{"count":1,"id":"9970504d-c34c-866e-e848-17cddda3937b","name":"HostCatalogTests.StreamingRejectsImpossibleChildIdentifiers"}
+{"count":1,"id":"90afbcbd-9eef-e9e3-6f92-483a0379c64b","name":"HostCatalogTests.SurfaceComponentNameIsReserved"}
+{"count":1,"id":"32c10882-e7aa-ef19-4136-cdc503728c9f","name":"HostCatalogTests.TemplateSlotEdgesExistEvenWithZeroRows"}
+{"count":1,"id":"781a3aa2-0492-aad7-fa40-42e6f975551b","name":"HostCatalogTests.TemplateSlotsResolveAtTheirPointerAndPreserveOrder"}
+{"count":1,"id":"717fafc9-fba3-8bd3-97f4-b220d5e69815","name":"HostCatalogTests.UserActivationRequiresRendererOnly"}
+{"count":1,"id":"528cb74d-afdd-ba47-2c37-af647040e0b3","name":"HostCatalogTests.ValidCatalogRegistersWithOrdinarySnapshots"}
+{"count":1,"id":"0ef4aa0b-ec92-55bc-4964-65ed20abd5c8","name":"HostCatalogTests.ValidComponentWithTraitMetadataAndCompositionConstraintsRegisters"}
+{"count":1,"id":"56274218-7590-e41d-4cd9-5df7e8511472","name":"HostCatalogTests.ValidFunctionCatalogRegistersAndGrantsNoExecutionRights"}
+{"count":1,"id":"b83c4585-3eab-9f32-e0d8-708757906ca3","name":"HostCatalogTests.WireCallsRespectSelectionSystemShapeAndRequiredKeys"}
+{"count":1,"id":"dbf1b44e-9f25-ad2a-8d79-da9d7ed10fa4","name":"ProbeFunctionTests.RecordingFunctionReceivesTypedChangesAndInjectedEnvironment"}
+{"count":1,"id":"267d5dd9-6671-36df-a3a3-3b5ccafb1a7c","name":"ProductionTests.DefaultCatalog"}
+{"count":1,"id":"032f3846-4b7f-544a-8444-8d3452569ea9","name":"ProductionTests.DirectBindingRequiresValidPointerInOriginalAndDerivedCatalogs"}
+{"count":1,"id":"0d986c14-0c5f-6a5d-df4a-8839bd528abc","name":"ProductionTests.FirstAccess(first: \"basic\")"}
+{"count":1,"id":"e9286bd5-dbfd-3474-1111-16d42e527a99","name":"ProductionTests.FirstAccess(first: \"default\")"}
+{"count":1,"id":"29f5efa5-87cb-bf44-2d23-54012a6b06ca","name":"ProductionTests.FirstAccess(first: \"document\")"}
+{"count":1,"id":"dc55955f-a784-fc1d-ee1a-20d9b716da46","name":"ProductionTests.FirstAccess(first: \"explicit\")"}
+{"count":1,"id":"4d2e6bcf-b4e4-9f1d-5900-176810249173","name":"ProductionTests.RejectsMissingAndSubstitutedFactories"}
+{"count":1,"id":"b6f71e33-e13e-82c4-4cb0-59288fda87c5","name":"ReceiptTests.SerializerMatchesGoldenLines"}
+{"count":1,"id":"a8e5ca3d-5681-3e4a-0ebf-bb34f89b138a","name":"RoutePolicyTests.AuthorityMustSurviveDisclosure(outcome: \"approve\")"}
+{"count":1,"id":"314e71aa-1fa8-5708-4644-67de1469d932","name":"RoutePolicyTests.AuthorityMustSurviveDisclosure(outcome: \"cancel\")"}
+{"count":1,"id":"0bf14150-78b9-ea63-8070-72b9db52af1d","name":"RoutePolicyTests.AuthorityMustSurviveDisclosure(outcome: \"delete\")"}
+{"count":1,"id":"613266dd-d4f4-21f6-71a4-a66d36adcdce","name":"RoutePolicyTests.AuthorityMustSurviveDisclosure(outcome: \"refuse\")"}
+{"count":1,"id":"6a577eaa-4a1f-21b6-10da-a3b085b2d0e2","name":"RoutePolicyTests.AuthorityMustSurviveDisclosure(outcome: \"reset\")"}
+{"count":1,"id":"4f4ef808-548f-e753-52e3-fa8ba71311e4","name":"RoutePolicyTests.InboundActivationCannotBeAdvertised"}
+{"count":1,"id":"1a9e14c6-45c2-db03-d353-8b7f8fae9460","name":"RoutePolicyTests.RestrictiveHostsNeedAnExplicitGrant"}
+{"count":1,"id":"bf6b66ea-60b2-b2ab-6e2b-42aefad73a90","name":"RoutePolicyTests.RouteDefaultsCannotBypassTheHostSchema"}
+{"count":1,"id":"c6c1c35a-e72b-3d57-ca73-58ab19489de4","name":"RoutePolicyTests.RouteSelectionDoesNotAuthorizeOrProbeThePeer(strict: False)"}
+{"count":1,"id":"00798a68-a934-1da4-1c9e-2b149a273afc","name":"RoutePolicyTests.RouteSelectionDoesNotAuthorizeOrProbeThePeer(strict: True)"}
+{"count":1,"id":"4ea5bbe0-9ecb-554a-1ef7-817bb9815783","name":"SessionTests.CorrelationIsSingleUseAndBoundedAcrossResetAndSurfaceReuse"}
+{"count":1,"id":"09f89a21-fbf2-4898-caf7-c7cec7f816a4","name":"SessionTests.PeerCancellationCodeIsAnErrorNotLocalCancellation"}
+{"count":1,"id":"2d9b0303-e619-5192-0393-e44a7b8162ad","name":"SessionTests.QueuedCompletionsRespectSurfaceAndSessionGenerations"}
+{"count":1,"id":"715240c3-b9c3-5a5a-b191-fb0bbebb0be0","name":"SessionTests.RejectedDispatcherDoesNotFallBackToWrongThreadOrRetry"}
+{"count":1,"id":"0cff8878-a46b-31d8-5097-0fdf29785a80","name":"SessionTests.StaticNestedAuthorizationPrecedesEveryArgumentAndHandler"}
+{"count":1,"id":"10d3325a-479b-ecd3-2f15-581e30abfa72","name":"SessionTests.SyncAndDisclosureAreAtomicAndFailClosed"}
+{"count":1,"id":"9450c6a5-f5dc-937b-df1e-f2b26047d3e7","name":"SessionTests.TimedOutHandlerKeepsCapacityUntilItActuallyStops"}
+{"count":1,"id":"d6e080d7-b734-395d-2d77-6cfdd9b0f65a","name":"SessionTests.TimeoutAndShutdownNeverReplayAnAcceptedRequest"}
+{"count":1,"id":"13f697a1-2e59-b0da-310a-f23be2b71bbf","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_deletion.yaml\", name: \"test_data_deletion_all_keys_empty_data_model\", json: \"{\\\"name\\\":\\\"test_data_deletion_all_keys_empty_data\"···)"}
+{"count":1,"id":"8fd13654-1343-436c-917c-462cb5c6b745","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_deletion.yaml\", name: \"test_data_deletion_array_index_preservation\", json: \"{\\\"name\\\":\\\"test_data_deletion_array_index_preserv\"···)"}
+{"count":1,"id":"4b3277a6-af6d-4500-5f7c-e8e0c7a5219d","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_deletion.yaml\", name: \"test_data_deletion_nested_pointer_sibling_preserva\"···, json: \"{\\\"name\\\":\\\"test_data_deletion_nested_pointer_sibl\"···)"}
+{"count":1,"id":"c6983fca-ecb6-f37c-87aa-20b4f7803690","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_deletion.yaml\", name: \"test_data_deletion_parent_object_recursive\", json: \"{\\\"name\\\":\\\"test_data_deletion_parent_object_recur\"···)"}
+{"count":1,"id":"01ad8d4d-c76e-f100-6d07-6e692403bde4","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_deletion.yaml\", name: \"test_data_deletion_root_replacement\", json: \"{\\\"name\\\":\\\"test_data_deletion_root_replacement\\\",\"···)"}
+{"count":1,"id":"de9e4d47-22d1-2ed4-f763-79a88a805d3f","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_deletion.yaml\", name: \"test_data_deletion_top_level_key\", json: \"{\\\"name\\\":\\\"test_data_deletion_top_level_key\\\",\\\"f\"···)"}
+{"count":1,"id":"602dda8a-5c68-5484-4810-eb2f77d8b0ef","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_deletion.yaml\", name: \"test_data_deletion_value_null\", json: \"{\\\"name\\\":\\\"test_data_deletion_value_null\\\",\\\"feat\"···)"}
+{"count":1,"id":"8a1ffdc7-6cd4-b0e8-f2be-982d253afe7d","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_model_pointers.yaml\", name: \"test_pointer_array_indexing\", json: \"{\\\"name\\\":\\\"test_pointer_array_indexing\\\",\\\"featur\"···)"}
+{"count":1,"id":"e05663bf-5b66-6591-0ce3-f4512d6d25ca","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_model_pointers.yaml\", name: \"test_pointer_auto_vivification\", json: \"{\\\"name\\\":\\\"test_pointer_auto_vivification\\\",\\\"fea\"···)"}
+{"count":1,"id":"3fefb42d-5bcd-0c70-c76d-4ef10fb564bb","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_model_pointers.yaml\", name: \"test_pointer_escape_characters\", json: \"{\\\"name\\\":\\\"test_pointer_escape_characters\\\",\\\"fea\"···)"}
+{"count":1,"id":"21125ed8-22f4-862e-e2fa-d6cd4c680a90","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_model_pointers.yaml\", name: \"test_pointer_extended_escape_sequences\", json: \"{\\\"name\\\":\\\"test_pointer_extended_escape_sequences\"···)"}
+{"count":1,"id":"66e6b1fd-803d-d258-6c78-a581bee8fc59","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_model_pointers.yaml\", name: \"test_pointer_reject_leading_zero_array_index\", json: \"{\\\"name\\\":\\\"test_pointer_reject_leading_zero_array\"···)"}
+{"count":1,"id":"92dfbdef-2f40-de0c-15b6-261d6dd94660","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_model_pointers.yaml\", name: \"test_pointer_reject_non_numeric_array_segment\", json: \"{\\\"name\\\":\\\"test_pointer_reject_non_numeric_array_\"···)"}
+{"count":1,"id":"f72114d0-eace-af23-f1ab-af9bbacc4f38","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_model_pointers.yaml\", name: \"test_pointer_reject_write_through_primitive\", json: \"{\\\"name\\\":\\\"test_pointer_reject_write_through_prim\"···)"}
+{"count":1,"id":"0555256b-0aa9-9866-952e-1b36494f9c3b","name":"SurfaceDataTests.ReplacementsNotifyOnlyChangedInstancesAndNeverRetainCallerObjects"}
+{"count":1,"id":"ce16fb4a-782b-80f2-2de7-e8b26127de97","name":"SurfaceDataTests.SharedBudgetIncludesDataOnlyAndReservedSurfaceIds"}
+{"count":1,"id":"40f4de66-cc0b-6b3f-ee9d-c818726ea4c4","name":"TypedCatalogTests.NestedItemsAndChildrenPreserveWireOrder"}
+{"count":1,"id":"036d995d-13bf-ad1e-0e4c-bbeba3891d46","name":"TypedCatalogTests.PointerSegmentsAreEncodedOnceAndDynamicFieldsKeepTheirRawName"}
+{"count":1,"id":"8d1e9518-c9cf-c603-4124-053668c8e5ba","name":"TypedCatalogTests.RendererOwnedWireNamesAreExplicitAndCaseSensitive"}
+{"count":1,"id":"5676b551-2edf-76d2-0ff0-843c55d6a4eb","name":"TypedCatalogTests.TypedCallAndComponentRoundTripThroughImportedSchema"}
+{"count":1,"id":"7d347fe8-2d9a-ea9e-5f62-8c868644200a","name":"VersionBoundaryTests.FlattenNeverDropsUnrepresentableMixinConstraints(mixin: \"{\\\"$ref\\\":\\\"#/$defs/Bounded\\\"}\")"}
+{"count":1,"id":"5beae489-5b40-7524-234c-8890b605b7b9","name":"VersionBoundaryTests.FlattenNeverDropsUnrepresentableMixinConstraints(mixin: \"{\\\"not\\\":{\\\"required\\\":[\\\"label\\\"]}}\")"}
+{"count":1,"id":"73e6b511-763b-330b-9a84-e617aae8c1a5","name":"VersionBoundaryTests.FlattenNeverDropsUnrepresentableMixinConstraints(mixin: \"{\\\"properties\\\":{\\\"@catalogId\\\":{\\\"const\\\":\\\"other\"···)"}
+{"count":1,"id":"91b31ea8-99b1-2536-f7f6-dbc977d47a9a","name":"VersionBoundaryTests.FlattenNeverDropsUnrepresentableMixinConstraints(mixin: \"{\\\"properties\\\":{\\\"component\\\":{\\\"const\\\":\\\"Other\\\"···)"}
+{"count":1,"id":"a7a08a0f-2f1b-5e53-0221-1560744af65a","name":"VersionBoundaryTests.FlattenNeverDropsUnrepresentableMixinConstraints(mixin: \"{\\\"properties\\\":{\\\"id\\\":{\\\"maxLength\\\":4}}}\")"}
+{"count":1,"id":"817666cf-8764-b5e6-15e8-11b71575774e","name":"VersionBoundaryTests.FlattenNeverDropsUnrepresentableMixinConstraints(mixin: \"{\\\"properties\\\":{\\\"label\\\":{\\\"maxLength\\\":4}}}\")"}
+{"count":1,"id":"80754e50-d912-1389-1d9e-09aed253e7bb","name":"VersionBoundaryTests.InvalidEnvelopeIsDroppedWithoutLosingNextLine(invalid: \"{\\\"createSurface\\\":{\\\"surfaceId\\\":\\\"a\\\"}}\")"}
+{"count":1,"id":"a64c1b60-c647-f977-ec9f-2d58128b288a","name":"VersionBoundaryTests.InvalidEnvelopeIsDroppedWithoutLosingNextLine(invalid: \"{\\\"deleteSurface\\\":{\\\"surfaceId\\\":\\\"a\\\",\\\"surfaceI\"···)"}
+{"count":1,"id":"9921b418-90e9-b260-dfc8-3dea10b53df6","name":"VersionBoundaryTests.InvalidEnvelopeIsDroppedWithoutLosingNextLine(invalid: \"{\\\"version\\\":1.0,\\\"deleteSurface\\\":{\\\"surfaceId\\\":\"···)"}
+{"count":1,"id":"b761ea5c-f3e5-f7a2-11f4-a25e92203f8f","name":"VersionBoundaryTests.InvalidEnvelopeIsDroppedWithoutLosingNextLine(invalid: \"{\\\"version\\\":\\\"1.0\\\",\\\"agentFunctionResponse\\\":{\\\"\"···)"}
+{"count":1,"id":"b9f4a30a-a7b2-8d17-071c-590309b9e3ed","name":"VersionBoundaryTests.InvalidEnvelopeIsDroppedWithoutLosingNextLine(invalid: \"{\\\"version\\\":\\\"1.0\\\",\\\"beginRendering\\\":{\\\"surface\"···)"}
+{"count":1,"id":"73d1c1e1-8e42-e668-ce65-49303946cad3","name":"VersionBoundaryTests.InvalidEnvelopeIsDroppedWithoutLosingNextLine(invalid: \"{\\\"version\\\":\\\"1.0\\\",\\\"deleteSurface\\\":{\\\"surfaceI\"···)"}
+{"count":1,"id":"33806acd-ed55-e095-269b-c58153235288","name":"VersionBoundaryTests.InvalidEnvelopeIsDroppedWithoutLosingNextLine(invalid: \"{\\\"version\\\":\\\"1.0\\\",\\\"updateDataModel\\\":{\\\"surfac\"···)"}
+{"count":1,"id":"c5fadcdc-f5ce-dcd0-8df7-597238e9b716","name":"VersionBoundaryTests.InvalidEnvelopeIsDroppedWithoutLosingNextLine(invalid: \"{\\\"version\\\":\\\"1.0\\\",\\\"version\\\":\\\"1.0\\\",\\\"deleteS\"···)"}
+{"count":1,"id":"64c3dfb1-616c-c167-57ea-1012447c4ced","name":"VersionBoundaryTests.InvalidEnvelopeIsDroppedWithoutLosingNextLine(invalid: \"{\\\"version\\\":null,\\\"deleteSurface\\\":{\\\"surfaceId\\\"\"···)"}
+{"count":1,"id":"c31e5187-45d9-b978-4d65-e7165ff23c18","name":"VersionBoundaryTests.PermissiveThemeRemovalIsConfinedToVersionOneCreation"}
+{"count":1,"id":"028c20af-7e50-c9fe-7350-20e07f504606","name":"VersionBoundaryTests.PinnedLegacyMapKeepsRelativePathAndNestedValues"}
+{"count":1,"id":"a944f7a7-188b-1820-726a-6a2b25ce8099","name":"VersionBoundaryTests.PinnedValidationNegativesAreRejectedAtWireBoundary(suite: \"core/message_processor_v0_8.yaml\", name: \"test_v08_multiple_conflicting_update_types_error\")"}
+{"count":1,"id":"6f6c9a5b-c3d8-06ef-05db-960c69288199","name":"VersionBoundaryTests.PinnedValidationNegativesAreRejectedAtWireBoundary(suite: \"core/message_processor_v1_0.yaml\", name: \"test_unsupported_protocol_version_error\")"}
+{"count":1,"id":"0c7b9316-cd1f-a60b-a771-54d508e1a10e","name":"VersionBoundaryTests.PinnedValidationNegativesAreRejectedAtWireBoundary(suite: \"core/validator_v1_0.yaml\", name: \"test_v10_invalid_json_pointer_path_error\")"}
+{"count":1,"id":"5d54e79f-33bd-1c7d-cfbd-960146d88403","name":"VersionBoundaryTests.PinnedValidationNegativesAreRejectedAtWireBoundary(suite: \"core/validator_v1_0.yaml\", name: \"test_v10_multiple_action_envelope_error\")"}
+{"count":1,"id":"504b8edf-30ba-8e1a-705b-de87f8ff3fd8","name":"VersionBoundaryTests.VersionedDeleteNeverBecomesLegacyDelete"}
+{"count":1,"id":"4bcb199a-91f4-c65b-323f-902c90fd5d8a","name":"andTests.AllTrueReturnsTrue"}
+{"count":1,"id":"a6dfe3bc-109d-a211-7179-4578d937f777","name":"andTests.BoundOperandsReevaluateOnModelWrite"}
+{"count":1,"id":"841da015-7bed-25fc-d01b-e48a31a244bf","name":"andTests.CaseInsensitiveTrueStringAndNonZeroNumberCoerceTrue"}
+{"count":1,"id":"c59a6b65-8c29-579c-f47a-bbc0d73a44fe","name":"andTests.CoercionIsCultureInvariantAndUnicodeSafe"}
+{"count":1,"id":"99a6f173-0eb4-1f99-b02d-4764a99955ef","name":"andTests.EmptyStringCoercesFalse"}
+{"count":1,"id":"db1a541d-70b4-0474-f385-adf70210a1d1","name":"andTests.FewerThanTwoValuesThrows"}
+{"count":1,"id":"a1f9a7ed-044d-18a6-20c2-0ac12dfea844","name":"andTests.LogicalCaseAndOperandIsFalse"}
+{"count":1,"id":"f98be75d-3429-f69a-7864-49f783a3aec5","name":"andTests.ManyOperandsConjoin"}
+{"count":1,"id":"4b54f05a-b73d-fa3b-95f8-307a0242e3a6","name":"andTests.MissingOrNonArrayValuesThrows"}
+{"count":1,"id":"d4cc231c-7b56-47cb-9a5e-1a080fe425af","name":"andTests.NestedValidationOperandsOnSurfaceUseValidityAndReevaluate"}
+{"count":1,"id":"9efdd471-112f-dc51-962f-c366cd570fa2","name":"andTests.NonBooleanValidMemberCoercesFalse"}
+{"count":1,"id":"ae0c5b01-fc8b-ad3f-bae6-b2000a7a085d","name":"andTests.NonTrueStringCoercesFalse"}
+{"count":1,"id":"0d2b4c53-596d-3240-6699-f601d3f4bc51","name":"andTests.OneFalseReturnsFalse"}
+{"count":1,"id":"66cada06-18e9-74e7-b012-190f540e2b0d","name":"andTests.ValidationCoercionInLogicalCheckFollowsEmailThenOverride"}
+{"count":1,"id":"4e05ce56-ea2a-b968-5028-7abdf10c90d3","name":"andTests.ValidationResultOperandsReadByValidity"}
+{"count":1,"id":"371974c8-ebc7-4c72-968c-e17241c29cb3","name":"emailTests.BoundAddressReevaluatesOnModelWrite"}
+{"count":20,"id":"e4700b23-f53b-aa9c-9be0-4860bb9531b0","name":"emailTests.FixtureBoundariesYieldTheTypedValidationResult(call: [···], expected: [···])"}
+{"count":1,"id":"97141539-fd9e-5f11-ac66-baf766337d85","name":"emailTests.InjectedEnvironmentReachesTheHandler"}
+{"count":1,"id":"833eb6ff-8e81-6ac7-e41b-e592237721cd","name":"emailTests.InputsBeyondTheSharedRuneCapAreInvalidWithoutError"}
+{"count":1,"id":"2de6d2f4-5aed-d9c8-aafa-a08e8a5ff4ef","name":"emailTests.MissingValueArgumentIsInvalidWithoutThrowing"}
+{"count":1,"id":"e66a2b2a-9c99-db41-7f08-8310ae0a4df6","name":"emailTests.NestedValidationObjectsReachTheHandlerUncocoerced"}
+{"count":1,"id":"0fbc227c-3686-30ed-d8c9-8374e429a0b4","name":"emailTests.PinnedMissingDomainIsInvalid"}
+{"count":1,"id":"a5df3074-a5bc-3d9f-9983-c2e0bb3a85ca","name":"emailTests.PinnedSingleCharacterTldIsInvalid"}
+{"count":1,"id":"bbb388d7-803f-e4eb-f54b-fba53c217031","name":"emailTests.PinnedStandardAddressIsValid"}
+{"count":1,"id":"80a95ce0-0a18-51c6-88bb-734ce40e81df","name":"emailTests.TypedFailureKeepsCodeAndMessageThroughTheCheckOwner"}
+{"count":1,"id":"3bbf16b1-a42d-5cb6-a143-fd91af7f0e2a","name":"formatCurrencyTests.BoundStringCoercion(bound: \" 42 \", expect: \"$42.00\")"}
+{"count":1,"id":"3aa076a1-b6f2-5121-026e-d31eff650c5e","name":"formatCurrencyTests.BoundStringCoercion(bound: \"\", expect: \"\")"}
+{"count":1,"id":"c5936fa5-ec96-01d4-8266-418038b767f7","name":"formatCurrencyTests.BoundStringCoercion(bound: \"-Infinity\", expect: \"\")"}
+{"count":1,"id":"014737da-d34d-28cd-58da-a3b7bf7412dc","name":"formatCurrencyTests.BoundStringCoercion(bound: \"1,234\", expect: \"\")"}
+{"count":1,"id":"80272488-71e8-7381-5d48-9ef4979297cb","name":"formatCurrencyTests.BoundStringCoercion(bound: \"1e3\", expect: \"$1,000.00\")"}
+{"count":1,"id":"94b8b79f-55e2-2f95-5a3c-ad1dbd6452dc","name":"formatCurrencyTests.BoundStringCoercion(bound: \"1e400\", expect: \"\")"}
+{"count":1,"id":"d2eaf88a-8bb8-9cf6-fdec-a0221d45dc9b","name":"formatCurrencyTests.BoundStringCoercion(bound: \"NaN\", expect: \"\")"}
+{"count":1,"id":"0346652b-e484-d1a6-9404-b78b5f6c0444","name":"formatCurrencyTests.BoundStringCoercion(bound: \"abc\", expect: \"\")"}
+{"count":1,"id":"37c51540-36ad-60d2-9e73-84ed34ad7df7","name":"formatCurrencyTests.BoundStringCoercion(bound: \"١٢٣٤\", expect: \"\")"}
+{"count":1,"id":"1b3714fd-fbd5-abc2-609a-d47170630da3","name":"formatCurrencyTests.BoundValueAndGroupingReEvaluateOnChange"}
+{"count":1,"id":"a83eece6-af15-751a-b117-e4991514489b","name":"formatCurrencyTests.CurrencyCodeIsCaseInsensitive"}
+{"count":1,"id":"d7da2531-fc2b-8cab-bafd-e2eda9decbb7","name":"formatCurrencyTests.DefaultDecimalsFollowZeroFractionLocales"}
+{"count":1,"id":"e7e7b7c9-c8c4-4c73-f522-bd3db58b2296","name":"formatCurrencyTests.ExplicitDecimalsOverrideTheLocaleDefault(decimals: 0, expect: \"$1,234\")"}
+{"count":1,"id":"05f5dfc0-8da6-cb58-db2f-20b401baf2d7","name":"formatCurrencyTests.ExplicitDecimalsOverrideTheLocaleDefault(decimals: 2, expect: \"$1,234.00\")"}
+{"count":1,"id":"42ed177e-8ee8-ff04-1f26-a3b2ffd45ddb","name":"formatCurrencyTests.ExplicitDecimalsOverrideTheLocaleDefault(decimals: 4, expect: \"$1,234.0000\")"}
+{"count":1,"id":"0d6271b8-f85f-29f4-93f1-01adea01648d","name":"formatCurrencyTests.ExplicitDecimalsOverrideTheLocaleDefault(decimals: 99, expect: null)"}
+{"count":1,"id":"2b7701f4-5adc-ef7c-8ca5-730a5e7d6093","name":"formatCurrencyTests.ExplicitDecimalsOverrideTheLocaleDefault(decimals: null, expect: \"$1,234.00\")"}
+{"count":1,"id":"993365fe-ef72-dadc-f228-8db5c81366e3","name":"formatCurrencyTests.GroupingCoercesDynamicBooleanStringsAndValidationObjects(bound: \"false\", expect: \"$1234.50\")"}
+{"count":1,"id":"ae8c35ae-6f12-649d-2396-ef5b0a84da03","name":"formatCurrencyTests.GroupingCoercesDynamicBooleanStringsAndValidationObjects(bound: \"true\", expect: \"$1,234.50\")"}
+{"count":1,"id":"5b01fe82-b967-157c-95f9-a5c17968b511","name":"formatCurrencyTests.GroupingCoercesDynamicBooleanStringsAndValidationObjects(bound: \"{\\\"valid\\\":\\\"true\\\",\\\"code\\\":\\\"KEEP\\\"}\", expect: \"$1234.50\")"}
+{"count":1,"id":"9b2b2aab-ed55-6ee4-128c-4d369b688acc","name":"formatCurrencyTests.GroupingCoercesDynamicBooleanStringsAndValidationObjects(bound: \"{\\\"valid\\\":false}\", expect: \"$1234.50\")"}
+{"count":1,"id":"a771037e-03f2-60c4-ddc4-2d3fe4235613","name":"formatCurrencyTests.GroupingCoercesDynamicBooleanStringsAndValidationObjects(bound: \"{\\\"valid\\\":true}\", expect: \"$1,234.50\")"}
+{"count":1,"id":"90d0ae46-8c7a-668e-567e-d497792ec411","name":"formatCurrencyTests.GroupingDefaultsToLocaleSeparators"}
+{"count":1,"id":"f9784b57-3925-b44c-8f5f-2e7e1939fa1c","name":"formatCurrencyTests.GroupingFalseReturnsRawDigits(grouping: False, expect: \"$1234.50\")"}
+{"count":1,"id":"955d605d-75d0-21db-4e8c-81210ba0e924","name":"formatCurrencyTests.GroupingFalseReturnsRawDigits(grouping: True, expect: \"$1,234.50\")"}
+{"count":1,"id":"4670cc30-6665-ff06-d2f2-39ac751758a0","name":"formatCurrencyTests.InvalidArgumentsFailClosed"}
+{"count":1,"id":"73415924-0ca8-13ea-3290-6383f7f5d26c","name":"formatCurrencyTests.LocaleDrivesSeparatorsAndSymbol"}
+{"count":1,"id":"2f720249-2ab4-5620-db58-7547fa657e2d","name":"formatCurrencyTests.PinnedBoundStringCases(name: \"test_evaluate_function_v10_format_currency_null_bi\"···)"}
+{"count":1,"id":"260e2f01-6fc8-8bdb-63de-24539bf360a0","name":"formatCurrencyTests.PinnedBoundStringCases(name: \"test_evaluate_function_v10_format_currency_string_\"···)"}
+{"count":1,"id":"42cfa7ff-1b79-7040-fb1a-8f394d258505","name":"formatCurrencyTests.PinnedBoundStringCases(name: \"test_evaluate_function_v10_format_currency_string_\"···)"}
+{"count":1,"id":"ade96e90-ebef-9a7a-13ba-17f034d0db04","name":"formatCurrencyTests.PinnedBoundStringCases(name: \"test_evaluate_function_v10_format_currency_string_\"···)"}
+{"count":1,"id":"e5fc5137-75ea-a4d6-103f-1e50091c7c44","name":"formatCurrencyTests.PinnedBoundStringCases(name: \"test_evaluate_function_v10_format_currency_string_\"···)"}
+{"count":1,"id":"58311273-ea2e-ae69-7f4e-e477fa9fb989","name":"formatCurrencyTests.PinnedDirectArguments(name: \"test_evaluate_function_format_currency_usd\")"}
+{"count":1,"id":"376c3cc3-cca0-8aad-ad6c-19c5299f8a0a","name":"formatCurrencyTests.PinnedDirectArguments(name: \"test_function_format_currency_locale_and_symbol\")"}
+{"count":1,"id":"b9b92cfa-faff-37ba-c884-733fea4e021e","name":"formatCurrencyTests.PinnedNestedCallInsideFormatString"}
+{"count":1,"id":"6ac30c05-d209-1a38-4461-5d9a6c4c719b","name":"formatCurrencyTests.ResultIsATypedJsonStringAndDefaultsToLocaleFractionDigits"}
+{"count":1,"id":"80a0cf92-c9d1-d4d5-2a2b-5208c251b66f","name":"formatCurrencyTests.SignZeroRoundingAndMagnitude(value: -1234.5, expect: \"($1,234.50)\")"}
+{"count":1,"id":"10873f24-ffe3-8c21-a78b-3fdde7f2e0db","name":"formatCurrencyTests.SignZeroRoundingAndMagnitude(value: 0, expect: \"$0.00\")"}
+{"count":1,"id":"c8848426-12ec-1c80-3da8-e6045db7cfc7","name":"formatCurrencyTests.SignZeroRoundingAndMagnitude(value: 1234.444, expect: \"$1,234.44\")"}
+{"count":1,"id":"787bb77c-47b0-3b28-d76f-a9f351f53528","name":"formatCurrencyTests.SignZeroRoundingAndMagnitude(value: 1234.567, expect: \"$1,234.57\")"}
+{"count":1,"id":"bd91eda0-cd10-b840-ee67-cfc0f1a53acd","name":"formatCurrencyTests.SignZeroRoundingAndMagnitude(value: 1234567890.1099999, expect: \"$1,234,567,890.11\")"}
+{"count":1,"id":"23466b0b-a007-1346-cd02-3e66cdc1f6e3","name":"formatDateTests.CalendarBoundaries(value: \"1900-02-29\", expected: \"\")"}
+{"count":1,"id":"a0ee38cd-26da-9072-9fc0-298c5bda5f19","name":"formatDateTests.CalendarBoundaries(value: \"2000-02-29\", expected: \"2000-02-29\")"}
+{"count":1,"id":"ae9682ce-11db-b928-3e75-a872787c5c7d","name":"formatDateTests.CalendarBoundaries(value: \"2024-02-29\", expected: \"2024-02-29\")"}
+{"count":1,"id":"190bcea8-fcd5-58bd-d6ee-ceb3dbf1ba4d","name":"formatDateTests.CalendarBoundaries(value: \"2026-02-28\", expected: \"2026-02-28\")"}
+{"count":1,"id":"77fdb081-1328-18f0-e7bf-09c4b3f198d6","name":"formatDateTests.CalendarBoundaries(value: \"2026-12-31\", expected: \"2026-12-31\")"}
+{"count":1,"id":"c77f0fd1-84d5-0cb8-716c-8e540134dfac","name":"formatDateTests.CatalogIdOverrideRoutesToNamedCatalog"}
+{"count":1,"id":"452a0094-0679-6898-febf-3a8bb5a6111f","name":"formatDateTests.EpochMillisecondsRenderAsUtc(number: \"-1e20\", format: \"yyyy-MM-dd\", expected: \"\")"}
+{"count":1,"id":"58f5ea79-3c63-113d-0d70-cf2aa8caa167","name":"formatDateTests.EpochMillisecondsRenderAsUtc(number: \"-86400000\", format: \"yyyy-MM-dd\", expected: \"1969-12-31\")"}
+{"count":1,"id":"4dcf6667-47d1-63a1-9b2b-d8ffdd997303","name":"formatDateTests.EpochMillisecondsRenderAsUtc(number: \"0\", format: \"yyyy-MM-dd\", expected: \"1970-01-01\")"}
+{"count":1,"id":"45645bc4-9529-2e2c-c5f3-22794dc269ec","name":"formatDateTests.EpochMillisecondsRenderAsUtc(number: \"1.9\", format: \"ISO\", expected: \"1970-01-01T00:00:00.001Z\")"}
+{"count":1,"id":"acb9e857-fd1e-befe-0724-bf0b0c60ef32","name":"formatDateTests.EpochMillisecondsRenderAsUtc(number: \"1e20\", format: \"yyyy-MM-dd\", expected: \"\")"}
+{"count":1,"id":"524482b0-5c1c-1af6-3d70-6360f9d890cc","name":"formatDateTests.EpochMillisecondsRenderAsUtc(number: \"253402300799999\", format: \"ISO\", expected: \"9999-12-31T23:59:59.999Z\")"}
+{"count":1,"id":"48ab790d-fed7-6f10-ce45-4a651c8c26ff","name":"formatDateTests.EpochMillisecondsRenderAsUtc(number: \"3600000\", format: \"HH:mm\", expected: \"01:00\")"}
+{"count":1,"id":"f6900a03-303f-5cd0-33f0-9adf0d5994fb","name":"formatDateTests.EpochMillisecondsRenderAsUtc(number: \"86399999\", format: \"HH:mm\", expected: \"23:59\")"}
+{"count":1,"id":"9a52d1ea-19d2-3cb3-1778-64e1a78afec4","name":"formatDateTests.InjectedZoneNeverRewritesWrittenFields(zoneId: \"Eastern Standard Time\")"}
+{"count":1,"id":"dcae865d-3be8-85c4-55d9-864c098083c9","name":"formatDateTests.InjectedZoneNeverRewritesWrittenFields(zoneId: \"Tokyo Standard Time\")"}
+{"count":1,"id":"02cd6a59-ef7f-545b-a792-7324b24e2fdc","name":"formatDateTests.InvalidTimestampsYieldEmptyString(value: \"\")"}
+{"count":1,"id":"5f4b8322-4ea6-228a-b49f-90aceaa5cc4a","name":"formatDateTests.InvalidTimestampsYieldEmptyString(value: \"0000-01-01\")"}
+{"count":1,"id":"aea241a9-dfc2-a148-297b-454ceb09b28b","name":"formatDateTests.InvalidTimestampsYieldEmptyString(value: \"0001-01-01T00:00:00+14:00\")"}
+{"count":1,"id":"85908943-6e8d-7dc5-d6dc-127cf1edf485","name":"formatDateTests.InvalidTimestampsYieldEmptyString(value: \"2026-00-10\")"}
+{"count":1,"id":"9762472b-bcc7-f379-cf0a-f803f12c9abe","name":"formatDateTests.InvalidTimestampsYieldEmptyString(value: \"2026-02-29\")"}
+{"count":1,"id":"29d07adf-856d-3ad3-31f5-de40031712a0","name":"formatDateTests.InvalidTimestampsYieldEmptyString(value: \"2026-04-31\")"}
+{"count":1,"id":"e6797fb4-af7a-e0a6-dc87-fbf2f07ae78e","name":"formatDateTests.InvalidTimestampsYieldEmptyString(value: \"2026-09-04T12:00:00+15:00\")"}
+{"count":1,"id":"5114e7b2-bed3-a1bf-9642-07e912f9793f","name":"formatDateTests.InvalidTimestampsYieldEmptyString(value: \"2026-09-04T12:00:60Z\")"}
+{"count":1,"id":"644aae4f-b44d-d3fa-5877-5e7c103c8d5e","name":"formatDateTests.InvalidTimestampsYieldEmptyString(value: \"2026-09-04T12:60:00Z\")"}
+{"count":1,"id":"d0dab892-8556-0999-3f7a-f4ad323f825d","name":"formatDateTests.InvalidTimestampsYieldEmptyString(value: \"2026-09-04T25:00:00Z\")"}
+{"count":1,"id":"f4007a89-4d69-92c4-dbde-8cbb139a9c85","name":"formatDateTests.InvalidTimestampsYieldEmptyString(value: \"2026-9-4\")"}
+{"count":1,"id":"d04783a4-da26-26af-bba6-a7a0f4f0405a","name":"formatDateTests.InvalidTimestampsYieldEmptyString(value: \"9999-12-31T23:59:59-03:00\")"}
+{"count":1,"id":"cfdb3d85-9a0e-b30d-bdcf-c08593872149","name":"formatDateTests.InvalidTimestampsYieldEmptyString(value: \"not-a-date\")"}
+{"count":1,"id":"51754481-0a46-3341-2d7a-62b806fb248c","name":"formatDateTests.IsoSentinelNormalizesToUtc(value: \"2026-02-30\", expected: \"\")"}
+{"count":1,"id":"25a00478-0bdb-d815-6f96-617d06f9f4ac","name":"formatDateTests.IsoSentinelNormalizesToUtc(value: \"2026-08-26T12:00:00.000Z\", expected: \"2026-08-26T12:00:00.000Z\")"}
+{"count":1,"id":"5a26b32c-7d7a-84e3-48f5-27e3a7194ff5","name":"formatDateTests.IsoSentinelNormalizesToUtc(value: \"2026-09-04\", expected: \"2026-09-04T00:00:00.000Z\")"}
+{"count":1,"id":"ea3a3b02-e526-c006-333e-9f00bd5ea53c","name":"formatDateTests.IsoSentinelNormalizesToUtc(value: \"2026-09-04T04:30:00+05:00\", expected: \"2026-09-03T23:30:00.000Z\")"}
+{"count":1,"id":"cd3d5b61-f25b-d9a4-8fc8-ada1b5beb536","name":"formatDateTests.IsoSentinelNormalizesToUtc(value: \"2026-09-04T12:00:00.5Z\", expected: \"2026-09-04T12:00:00.500Z\")"}
+{"count":1,"id":"8e9aa089-316d-9f8f-993c-e6c03fb9d50a","name":"formatDateTests.IsoSentinelNormalizesToUtc(value: \"2026-09-04T23:30:00-05:00\", expected: \"2026-09-05T04:30:00.000Z\")"}
+{"count":1,"id":"cbe698ac-15d7-243c-7a8e-f0ec62babbd9","name":"formatDateTests.LocaleSelectsMonthWeekdayAndPeriodNames(culture: \"de-DE\", format: \"EEEE d MMMM yyyy\", expected: \"Freitag 16 Januar 2026\")"}
+{"count":1,"id":"3306b9a2-f773-7503-7081-4f0e1a1e8d60","name":"formatDateTests.LocaleSelectsMonthWeekdayAndPeriodNames(culture: \"fr-FR\", format: \"EEEE d MMMM yyyy\", expected: \"vendredi 16 janvier 2026\")"}
+{"count":1,"id":"a7b85a28-5e51-dda9-4cf7-a958e8ae9985","name":"formatDateTests.MissingOrNonStringFormatFails"}
+{"count":1,"id":"8f05c9a0-490a-806b-afd4-68426249ae7e","name":"formatDateTests.MissingValueYieldsEmptyString"}
+{"count":1,"id":"61556ab7-5d8c-2bfe-8b16-0cc4650f2423","name":"formatDateTests.NestedCallsResolveThroughEvaluation"}
+{"count":1,"id":"7248dd7a-34e5-4898-e647-514132d5865b","name":"formatDateTests.NonDateValuesYieldEmptyString"}
+{"count":1,"id":"589f32c6-2fc2-bc6c-8f83-b58d4ab4538b","name":"formatDateTests.OffsetAndDateOnlyForms(value: \"2026-09-04\", expected: \"00:00\")"}
+{"count":1,"id":"d3d91c09-054f-3117-0543-deabec7a51e8","name":"formatDateTests.OffsetAndDateOnlyForms(value: \"2026-09-04T12:00+05:00\", expected: \"12:00\")"}
+{"count":1,"id":"7fbabfab-7e3b-dc91-dfb8-fdadac7dc4d8","name":"formatDateTests.OffsetAndDateOnlyForms(value: \"2026-09-04T12:00:00+0530\", expected: \"12:00\")"}
+{"count":1,"id":"eac3d098-f247-fa60-78e0-3dc27a826c81","name":"formatDateTests.OffsetAndDateOnlyForms(value: \"2026-09-04T12:00:00+14:00\", expected: \"12:00\")"}
+{"count":1,"id":"6c243f8d-8bcb-79bc-082f-8166743d4e4c","name":"formatDateTests.OffsetAndDateOnlyForms(value: \"2026-09-04T12:00:00-05:00\", expected: \"12:00\")"}
+{"count":1,"id":"af065601-8143-999e-57a0-70423a7daa71","name":"formatDateTests.PinnedCase(row: \"{\\\"case\\\":\\\"test_evaluate_function_format_date_cus\"···)"}
+{"count":1,"id":"5b1e19db-4c4e-bb0c-f70d-a9d7844603e2","name":"formatDateTests.PinnedCase(row: \"{\\\"case\\\":\\\"test_evaluate_function_format_date_imp\"···)"}
+{"count":1,"id":"d18edf74-3fb3-38e6-3bfc-852046407e63","name":"formatDateTests.PinnedCase(row: \"{\\\"case\\\":\\\"test_evaluate_function_format_date_imp\"···)"}
+{"count":1,"id":"83de39cd-340b-45bb-6f1b-1f1920e035e7","name":"formatDateTests.PinnedCase(row: \"{\\\"case\\\":\\\"test_evaluate_function_format_date_iso\"···)"}
+{"count":1,"id":"4b7f338e-40e5-7d27-a34d-25c753112a38","name":"formatDateTests.PinnedCase(row: \"{\\\"case\\\":\\\"test_evaluate_function_format_date_kee\"···)"}
+{"count":1,"id":"26dfff48-0335-e051-b8ff-15c0f4d4eeea","name":"formatDateTests.PinnedCase(row: \"{\\\"case\\\":\\\"test_evaluate_function_format_date_utc\"···)"}
+{"count":1,"id":"2084911b-af5c-38c2-39b7-9cf8ef3b8b10","name":"formatDateTests.PinnedCase(row: \"{\\\"case\\\":\\\"test_evaluate_function_format_date_wit\"···)"}
+{"count":1,"id":"0b92ab2f-c889-795c-78d2-eb02ada556fd","name":"formatDateTests.PinnedCase(row: \"{\\\"case\\\":\\\"test_function_format_date_tr35_tokens\\\"···)"}
+{"count":1,"id":"d502ab10-c646-e8c2-5464-ca0a7d8c4dbc","name":"formatDateTests.ReactiveReevaluationFollowsWatchedPaths"}
+{"count":1,"id":"c983f3a5-04cc-70e2-e5db-12ce380557fd","name":"formatDateTests.ResultDoesNotDependOnTheInjectedClock"}
+{"count":1,"id":"61ed2756-65a8-d184-c493-2ad2f3eb3398","name":"formatDateTests.Tr35TokensExpandPerCatalogReference(value: \"2026-01-16T00:00:00Z\", format: \"h:mm a\", expected: \"12:00 AM\")"}
+{"count":1,"id":"280a58f7-21bd-0a25-21c3-be9df53196ae","name":"formatDateTests.Tr35TokensExpandPerCatalogReference(value: \"2026-01-16T09:05:03Z\", format: \"yy/M/d HH:mm:ss\", expected: \"26/1/16 09:05:03\")"}
+{"count":1,"id":"1aad6575-de3f-bccd-418a-f21921edc1e9","name":"formatDateTests.Tr35TokensExpandPerCatalogReference(value: \"2026-01-16T12:00:00Z\", format: \"h a\", expected: \"12 PM\")"}
+{"count":1,"id":"a7baf04c-c8fe-45bb-84f8-ed8421966701","name":"formatDateTests.Tr35TokensExpandPerCatalogReference(value: \"2026-01-16T14:30:05Z\", format: \"EEEE\", expected: \"Friday\")"}
+{"count":1,"id":"517eae99-e59e-82f8-8291-a7d588c4fa98","name":"formatDateTests.Tr35TokensExpandPerCatalogReference(value: \"2026-01-16T14:30:05Z\", format: \"EEEE, d MMMM\", expected: \"Friday, 16 January\")"}
+{"count":1,"id":"b518f8f3-c113-8828-31d1-9c0913003e82","name":"formatDateTests.Tr35TokensExpandPerCatalogReference(value: \"2026-01-16T14:30:05Z\", format: \"HH:mm\", expected: \"14:30\")"}
+{"count":1,"id":"d9760e4d-43e7-7d07-51b9-1712e5b65ac4","name":"formatDateTests.Tr35TokensExpandPerCatalogReference(value: \"2026-01-16T14:30:05Z\", format: \"M/d/yy\", expected: \"1/16/26\")"}
+{"count":1,"id":"cb8f2d9c-61e7-129a-f1c3-f05e09a67488","name":"formatDateTests.Tr35TokensExpandPerCatalogReference(value: \"2026-01-16T14:30:05Z\", format: \"MMM dd, yyyy\", expected: \"Jan 16, 2026\")"}
+{"count":1,"id":"7cae9b1a-fde1-8ca2-3b8c-1f460353d41d","name":"formatDateTests.Tr35TokensExpandPerCatalogReference(value: \"2026-01-16T14:30:05Z\", format: \"h:mm a\", expected: \"2:30 PM\")"}
+{"count":1,"id":"967b14ee-8a39-4262-cf62-d49ac9d8275b","name":"formatDateTests.Tr35TokensExpandPerCatalogReference(value: \"2026-01-16T14:30:05Z\", format: \"ss E\", expected: \"05 Fri\")"}
+{"count":1,"id":"f7ac7589-0f53-568e-8adc-9ad9ff0e0f94","name":"formatDateTests.Tr35TokensExpandPerCatalogReference(value: \"2026-01-16T14:30:05Z\", format: \"yyyy-MM-ddTHH:mm:ss\", expected: \"2026-01-16T14:30:05\")"}
+{"count":1,"id":"191c9ab3-8983-8c1a-4ad1-7674652f32ab","name":"formatNumberTests.BooleanValuesCoerceLikeTheReferenceEngine(value: \"false\", expect: \"0.00\")"}
+{"count":1,"id":"78dcd197-0b5c-803b-0b04-1adc5f088f47","name":"formatNumberTests.BooleanValuesCoerceLikeTheReferenceEngine(value: \"true\", expect: \"1.00\")"}
+{"count":1,"id":"7a7ff3bb-25ab-5855-3044-584aeb5b8a01","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \" 1234.5 \", expect: \"1,234.50\")"}
+{"count":1,"id":"3ee6c044-e242-8793-e402-d16cf81e19f8","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"\", expect: \"\")"}
+{"count":1,"id":"aa01f438-4d5c-82cc-53bc-543c42870015","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"+7\", expect: \"7.00\")"}
+{"count":1,"id":"a9360db3-2aae-d9a7-fc30-b324f31c83db","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"-Infinity\", expect: \"\")"}
+{"count":1,"id":"f7beb493-5c79-2a56-2de1-0947f6deaf5e","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \".5\", expect: \"0.50\")"}
+{"count":1,"id":"0d58d16a-21c7-5536-57d1-24d6cfc627da","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"0x10\", expect: \"\")"}
+{"count":1,"id":"61c97ff7-38b3-71b7-fadd-8093bb7e9247","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"1,000\", expect: \"\")"}
+{"count":1,"id":"e68969d4-b7e0-8d81-d89a-cbe84ddac76a","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"1234.5\", expect: \"1,234.50\")"}
+{"count":1,"id":"d7b48161-23cd-c485-9d7a-1609dde1c1c1","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"1_000\", expect: \"\")"}
+{"count":1,"id":"9c078629-fe15-f6b3-03d9-cc8494bc70d4","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"1e3\", expect: \"1,000.00\")"}
+{"count":1,"id":"9d765e49-aac2-efb7-1432-f57c0996dec6","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"1e400\", expect: \"\")"}
+{"count":1,"id":"f1d50825-ad48-15a7-f324-02a99a1c9781","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"5.\", expect: \"5.00\")"}
+{"count":1,"id":"2ff7475f-fd72-0c4e-726b-0bfa3256351f","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"Infinity\", expect: \"\")"}
+{"count":1,"id":"2ca37a0e-feb6-c46d-4aca-829cf8a2b2de","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"NaN\", expect: \"\")"}
+{"count":1,"id":"efaacff8-7219-8af1-50ae-494f687f3c50","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"abc\", expect: \"\")"}
+{"count":1,"id":"725876d5-f78f-2582-0e58-09a263d6ca00","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"١٢٣\", expect: \"\")"}
+{"count":1,"id":"563e124f-1c04-1f0f-1fa0-9679a02017c3","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"１２３\", expect: \"\")"}
+{"count":1,"id":"69a32701-0db3-b83b-cb78-444d22ec8ca0","name":"formatNumberTests.BoundValueReformatsOnModelChange"}
+{"count":1,"id":"45a8f401-1b51-6e2f-fe6a-9e7411c931c2","name":"formatNumberTests.FractionCountsUpToOneHundredAreAccepted"}
+{"count":1,"id":"4529f9db-4930-4dd2-8814-cec355780a8f","name":"formatNumberTests.FractionsRoundHalfAwayFromZero(value: \"-2.5\", decimals: 0, expect: \"-3\")"}
+{"count":1,"id":"34ac93ff-645f-1d07-9240-5f8b5b54cf02","name":"formatNumberTests.FractionsRoundHalfAwayFromZero(value: \"0.125\", decimals: 2, expect: \"0.13\")"}
+{"count":1,"id":"2d3462b0-8af2-e626-524e-7a03fbea2fb4","name":"formatNumberTests.FractionsRoundHalfAwayFromZero(value: \"0.75\", decimals: 1, expect: \"0.8\")"}
+{"count":1,"id":"cbd7ad26-69cd-4e54-38fa-871b1417675a","name":"formatNumberTests.FractionsRoundHalfAwayFromZero(value: \"1234.567\", decimals: 0, expect: \"1,235\")"}
+{"count":1,"id":"ab6c40f8-f6a4-ec07-bae5-db0d7e26495e","name":"formatNumberTests.FractionsRoundHalfAwayFromZero(value: \"1234.567\", decimals: 2, expect: \"1,234.57\")"}
+{"count":1,"id":"24cc223b-0723-9b3b-0c2b-265bd433e76c","name":"formatNumberTests.FractionsRoundHalfAwayFromZero(value: \"2.5\", decimals: 0, expect: \"3\")"}
+{"count":1,"id":"11346cc7-42b5-3b46-b4f8-504a9dbb8520","name":"formatNumberTests.InvalidDecimalCountsFailClosed(decimals: \"-1\")"}
+{"count":1,"id":"6943e006-49ea-3939-fb25-36ea038f1253","name":"formatNumberTests.InvalidDecimalCountsFailClosed(decimals: \"1.5\")"}
+{"count":1,"id":"535c75d5-78ae-68cd-51aa-e4c420b5a2e5","name":"formatNumberTests.InvalidDecimalCountsFailClosed(decimals: \"101\")"}
+{"count":1,"id":"f6ff4b68-ca02-4fea-98c0-6256dd46c9c3","name":"formatNumberTests.InvalidDecimalCountsFailClosed(decimals: \"\\\"2\\\"\")"}
+{"count":1,"id":"97e6424c-09d1-f7a7-28f5-68a99cc18664","name":"formatNumberTests.InvalidDecimalCountsFailClosed(decimals: \"null\")"}
+{"count":1,"id":"ce532a3b-de7e-8257-18ba-e96f064e6cc8","name":"formatNumberTests.InvalidDecimalCountsFailClosed(decimals: \"true\")"}
+{"count":1,"id":"1b46f2f2-ee32-cb2a-a768-8972ee3a80af","name":"formatNumberTests.MissingValueArgumentFailsClosed"}
+{"count":1,"id":"81aad01c-30a8-bcf0-3247-acc9c88b71de","name":"formatNumberTests.NestedCallsInsideTemplatesInheritTheResolvedCatalog"}
+{"count":1,"id":"a4270528-f274-e7fb-9fb1-96e531534f17","name":"formatNumberTests.PinnedCases(locale: \"en-US\", id: \"test_evaluate_function_format_number_decimals\", row: \"{\\n      \\\"id\\\": \\\"test_evaluate_function_format_n\"···)"}
+{"count":1,"id":"c2786128-b63f-0f5b-2ea8-f0e03c7976d6","name":"formatNumberTests.PinnedCases(locale: \"en-US\", id: \"test_evaluate_function_format_number_zero_decimals\", row: \"{\\n      \\\"id\\\": \\\"test_evaluate_function_format_n\"···)"}
+{"count":1,"id":"8cef3513-3dd5-0587-c3cf-a83880bc9953","name":"formatNumberTests.PinnedCases(locale: \"en-US\", id: \"test_evaluate_function_v10_format_number_null_bind\"···, row: \"{\\n      \\\"id\\\": \\\"test_evaluate_function_v10_form\"···)"}
+{"count":1,"id":"a5169f06-acf2-5d78-2f98-e79b529a0b28","name":"formatNumberTests.PinnedCases(locale: \"en-US\", id: \"test_evaluate_function_v10_format_number_rejects_s\"···, row: \"{\\n      \\\"id\\\": \\\"test_evaluate_function_v10_form\"···)"}
+{"count":1,"id":"3ea2b5f3-a2c3-85e3-de04-4225eaa0f19b","name":"formatNumberTests.PinnedCases(locale: \"en-US\", id: \"test_evaluate_function_v10_format_number_string_bi\"···, row: \"{\\n      \\\"id\\\": \\\"test_evaluate_function_v10_form\"···)"}
+{"count":1,"id":"5ca476ad-eb78-0a69-b25d-1aa67df2fe8f","name":"formatNumberTests.PinnedCases(locale: \"en-US\", id: \"test_evaluate_function_v10_format_number_string_bi\"···, row: \"{\\n      \\\"id\\\": \\\"test_evaluate_function_v10_form\"···)"}
+{"count":1,"id":"8142bab0-a18e-79ae-a8f1-77bb3b72d48f","name":"formatNumberTests.PinnedCases(locale: \"en-US\", id: \"test_evaluate_function_v10_format_number_string_bi\"···, row: \"{\\n      \\\"id\\\": \\\"test_evaluate_function_v10_form\"···)"}
+{"count":1,"id":"b028c02d-85ff-0529-4761-386e51d698e4","name":"formatNumberTests.PinnedCases(locale: \"en-US\", id: \"test_evaluate_function_v10_format_number_string_bi\"···, row: \"{\\n      \\\"id\\\": \\\"test_evaluate_function_v10_form\"···)"}
+{"count":1,"id":"ee689d7c-518d-e18f-2a1b-db2d09dd5c72","name":"formatNumberTests.PinnedCases(locale: \"en-US\", id: \"test_evaluate_function_v10_format_number_string_bi\"···, row: \"{\\n      \\\"id\\\": \\\"test_evaluate_function_v10_form\"···)"}
+{"count":1,"id":"fae1937b-0757-639b-b72e-52f5c4832899","name":"formatNumberTests.PinnedCases(locale: \"en-US\", id: \"test_evaluate_function_v10_format_number_string_bi\"···, row: \"{\\n      \\\"id\\\": \\\"test_evaluate_function_v10_form\"···)"}
+{"count":1,"id":"83903c36-1019-6225-d32c-18f67f28111f","name":"formatNumberTests.PinnedCases(locale: \"en-US\", id: \"test_evaluate_function_v10_format_number_unset_bin\"···, row: \"{\\n      \\\"id\\\": \\\"test_evaluate_function_v10_form\"···)"}
+{"count":1,"id":"ef14f9c5-87a8-7ea2-6106-f0a9b972d523","name":"formatNumberTests.SeparatorsAndGroupSizesFollowTheInjectedLocale"}
+{"count":1,"id":"6f14ce5b-8b84-3b24-1399-2ffaa0f9e4ba","name":"formatNumberTests.ValidationResultsCoerceIntoTheGroupingArgument"}
+{"count":1,"id":"aacb4f9c-291a-0aa6-0e30-0d3b3745df94","name":"lengthTests.BoundArrayReevaluatesAsElementsChange"}
+{"count":1,"id":"ad142b05-816d-feac-3ec9-213799a01e75","name":"lengthTests.BoundStringReevaluatesOnEveryWrite"}
+{"count":1,"id":"289d4be0-d5be-1bd6-397e-52106f79e0d2","name":"lengthTests.BoundValidationObjectIsNotCoercedAndLeavesTheModelUnchanged"}
+{"count":1,"id":"14d44905-07d2-6205-7d1c-7523a620b8f0","name":"lengthTests.LengthIsLocaleIndependent"}
+{"count":1,"id":"94b1674a-8342-c507-50f3-a8983e5cfcfc","name":"lengthTests.MalformedBoundsFailClosedWithAFixedMessage(argsJson: \"{\\\"value\\\":\\\"ab\\\",\\\"max\\\":1.5}\")"}
+{"count":1,"id":"4d11592e-bd89-87ec-7936-61eb5a38a18b","name":"lengthTests.MalformedBoundsFailClosedWithAFixedMessage(argsJson: \"{\\\"value\\\":\\\"ab\\\",\\\"max\\\":\\\"10\\\"}\")"}
+{"count":1,"id":"a867c56a-1f73-ce0b-d967-0d4422e2cf56","name":"lengthTests.MalformedBoundsFailClosedWithAFixedMessage(argsJson: \"{\\\"value\\\":\\\"ab\\\",\\\"min\\\":-1}\")"}
+{"count":1,"id":"bec29a96-aa1f-c554-237e-ecdb84321596","name":"lengthTests.MalformedBoundsFailClosedWithAFixedMessage(argsJson: \"{\\\"value\\\":\\\"ab\\\",\\\"min\\\":\\\"3\\\"}\")"}
+{"count":1,"id":"93ec2208-12e6-0290-f721-b24af72ef5f8","name":"lengthTests.MalformedBoundsFailClosedWithAFixedMessage(argsJson: \"{\\\"value\\\":\\\"ab\\\",\\\"min\\\":true}\")"}
+{"count":1,"id":"df849cd4-8f3f-8dba-67e7-e5be790329e1","name":"lengthTests.MissingOrUnmeasurableValuesAreInvalid(argsJson: \"{\\\"value\\\":42,\\\"min\\\":0,\\\"max\\\":100}\")"}
+{"count":1,"id":"110ef85c-890f-7c30-a183-842115996f84","name":"lengthTests.MissingOrUnmeasurableValuesAreInvalid(argsJson: \"{\\\"value\\\":null,\\\"max\\\":10}\")"}
+{"count":1,"id":"c316df97-b050-a039-ece9-0fc9a6e26495","name":"lengthTests.MissingOrUnmeasurableValuesAreInvalid(argsJson: \"{\\\"value\\\":true,\\\"min\\\":0}\")"}
+{"count":1,"id":"4503d6da-70a5-9bc4-8242-0e15baa9771e","name":"lengthTests.MissingOrUnmeasurableValuesAreInvalid(argsJson: \"{}\")"}
+{"count":1,"id":"7634813e-e197-d570-c3cd-3cc00fc91a84","name":"lengthTests.NestedFunctionCallResultFeedsLength"}
+{"count":1,"id":"0e67111a-e5ce-64be-9e60-01be690d8573","name":"lengthTests.OrderedRuleCaseLengthConditionIsInvalidWithFallbackMessage"}
+{"count":1,"id":"a34ec5b5-2616-fd68-9566-e0599c1dcf10","name":"lengthTests.PinnedCases(caseId: \"test_evaluate_function_length_array_count_too_shor\"···, seed: \"\", args: \"{\\\"value\\\":[\\\"a\\\"],\\\"min\\\":2}\", valid: False)"}
+{"count":1,"id":"fa55df50-f3f7-da94-27aa-6a868317f96e","name":"lengthTests.PinnedCases(caseId: \"test_evaluate_function_length_array_count_valid\", seed: \"\", args: \"{\\\"value\\\":[\\\"a\\\",\\\"b\\\",\\\"c\\\"],\\\"min\\\":2,\\\"max\\\":4\"···, valid: True)"}
+{"count":1,"id":"bb228223-f585-ab8d-a3b6-97458aff84a4","name":"lengthTests.PinnedCases(caseId: \"test_evaluate_function_length_string_too_long\", seed: \"\", args: \"{\\\"value\\\":\\\"hello world\\\",\\\"max\\\":5}\", valid: False)"}
+{"count":1,"id":"dce7c97b-c336-7fca-91e6-24e2418d123e","name":"lengthTests.PinnedCases(caseId: \"test_evaluate_function_length_string_too_short\", seed: \"\", args: \"{\\\"value\\\":\\\"hi\\\",\\\"min\\\":3}\", valid: False)"}
+{"count":1,"id":"aab9197c-f5a2-2426-c2dc-f83da0b8cfea","name":"lengthTests.PinnedCases(caseId: \"test_evaluate_function_length_string_valid\", seed: \"\", args: \"{\\\"value\\\":\\\"hello\\\",\\\"min\\\":3,\\\"max\\\":10}\", valid: True)"}
+{"count":1,"id":"5ef56da7-6b50-05ec-0bb6-bcab7ed4d01e","name":"lengthTests.PinnedCases(caseId: \"test_evaluate_function_v10_length_array_binding_em\"···, seed: \"{\\\"form\\\":{\\\"choices\\\":[]}}\", args: \"{\\\"value\\\":{\\\"@path\\\":\\\"/form/choices\\\"},\\\"min\\\":2\"···, valid: False)"}
+{"count":1,"id":"e417e4a0-43c7-3ca8-9e55-ba1c8e6c1afc","name":"lengthTests.PinnedCases(caseId: \"test_evaluate_function_v10_length_array_binding_to\"···, seed: \"{\\\"form\\\":{\\\"choices\\\":[\\\"A\\\",\\\"B\\\",\\\"C\\\",\\\"D\\\"]}}\", args: \"{\\\"value\\\":{\\\"@path\\\":\\\"/form/choices\\\"},\\\"min\\\":2\"···, valid: False)"}
+{"count":1,"id":"c3822ffa-ebe5-7f1e-b42f-ea2c25d1697b","name":"lengthTests.PinnedCases(caseId: \"test_evaluate_function_v10_length_array_binding_to\"···, seed: \"{\\\"form\\\":{\\\"choices\\\":[\\\"A\\\"]}}\", args: \"{\\\"value\\\":{\\\"@path\\\":\\\"/form/choices\\\"},\\\"min\\\":2\"···, valid: False)"}
+{"count":1,"id":"71c34a5d-b958-94ba-3b53-b1ea6d89682a","name":"lengthTests.PinnedCases(caseId: \"test_evaluate_function_v10_length_array_binding_va\"···, seed: \"{\\\"form\\\":{\\\"choices\\\":[\\\"A\\\",\\\"B\\\"]}}\", args: \"{\\\"value\\\":{\\\"@path\\\":\\\"/form/choices\\\"},\\\"min\\\":2\"···, valid: True)"}
+{"count":1,"id":"edb30766-adb0-f6fa-2c48-08a287175470","name":"lengthTests.PinnedCases(caseId: \"test_evaluate_function_v10_length_literal_array_va\"···, seed: \"\", args: \"{\\\"value\\\":[\\\"A\\\",\\\"B\\\"],\\\"min\\\":2,\\\"max\\\":3}\", valid: True)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"above_max_string_is_invalid\", args: [···], expect: False)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"array_element_types_are_irrelevant\", args: [···], expect: True)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"astral_emoji_counts_one_code_point_each\", args: [···], expect: True)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"astral_emoji_pair_below_min_is_invalid\", args: [···], expect: False)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"below_min_string_is_invalid\", args: [···], expect: False)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"boolean_value_has_no_length\", args: [···], expect: False)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"cjk_extension_b_char_counts_one_code_point\", args: [···], expect: True)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"combining_acute_above_max_one_is_invalid\", args: [···], expect: False)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"combining_acute_is_two_code_points\", args: [···], expect: True)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"empty_array_below_min_one_is_invalid\", args: [···], expect: False)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"empty_array_with_max_zero_is_valid\", args: [···], expect: True)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"empty_string_below_min_one_is_invalid\", args: [···], expect: False)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"empty_string_with_max_zero_is_valid\", args: [···], expect: True)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"exact_max_string_is_valid\", args: [···], expect: True)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"exact_min_string_is_valid\", args: [···], expect: True)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"min_equals_max_hit_is_valid\", args: [···], expect: True)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"min_equals_max_miss_is_invalid\", args: [···], expect: False)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"mixed_script_counts_code_points\", args: [···], expect: True)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"null_value_has_no_length\", args: [···], expect: False)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"number_value_has_no_length\", args: [···], expect: False)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"unicode_array_below_min_is_invalid\", args: [···], expect: False)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"unicode_array_counts_elements_not_code_units\", args: [···], expect: True)"}
+{"count":1,"id":"7386cd2a-60f5-a792-b882-b62403b043f3","name":"lengthTests.PrivateFixtureBoundaryAndUnicodeCases(name: \"validation_object_is_not_coerced_to_boolean\", args: [···], expect: False)"}
+{"count":1,"id":"0aeec413-2a7b-09c0-64be-899c0b7fa1d0","name":"notTests.MissingValueIsRejected(json: \"{\\\"@call\\\":\\\"not\\\",\\\"args\\\":{}}\")"}
+{"count":1,"id":"f5f2d8ef-0033-07b1-a696-9a8bece28f55","name":"notTests.MissingValueIsRejected(json: \"{\\\"@call\\\":\\\"not\\\"}\")"}
+{"count":1,"id":"0ade42c8-d0f0-4226-4927-ca1202153918","name":"notTests.NestedNotCallsInheritTheTemplateCatalogOnDefaultlessSurfaces"}
+{"count":1,"id":"0783ccdb-433f-44be-c055-76bc05d8d606","name":"notTests.NumericAndNullOperandsCoerceByFrozenBooleanRules(value: -3, expected: False)"}
+{"count":1,"id":"42e3bcb1-16a9-550b-0a0c-261f3a68d95a","name":"notTests.NumericAndNullOperandsCoerceByFrozenBooleanRules(value: 0, expected: True)"}
+{"count":1,"id":"e9ba1210-a3c0-1ada-5dd2-4ec7858629cd","name":"notTests.NumericAndNullOperandsCoerceByFrozenBooleanRules(value: 2, expected: False)"}
+{"count":1,"id":"5419aafc-af6a-9f97-f10a-15377edb4bf4","name":"notTests.NumericAndNullOperandsCoerceByFrozenBooleanRules(value: null, expected: True)"}
+{"count":1,"id":"79a5f3da-b894-6f83-1983-baaff113120c","name":"notTests.PinnedEvaluateCases(caseId: \"test_evaluate_function_not_false\", call: \"{\\\"@call\\\":\\\"not\\\",\\\"args\\\":{\\\"value\\\":false}}\", expected: True)"}
+{"count":1,"id":"5ced77e0-04d9-0468-04a9-7479027ecfb6","name":"notTests.PinnedEvaluateCases(caseId: \"test_evaluate_function_not_non_boolean_valid_opera\"···, call: \"{\\\"@call\\\":\\\"not\\\",\\\"args\\\":{\\\"value\\\":{\\\"valid\\\":\"···, expected: True)"}
+{"count":1,"id":"3c039a37-f98e-eb96-da06-ed24a5b6cbe5","name":"notTests.PinnedEvaluateCases(caseId: \"test_evaluate_function_not_true\", call: \"{\\\"@call\\\":\\\"not\\\",\\\"args\\\":{\\\"value\\\":true}}\", expected: False)"}
+{"count":1,"id":"413e9c01-f415-ec17-b743-0776c0b0a5b9","name":"notTests.PinnedEvaluateCases(caseId: \"test_evaluate_function_not_truthiness_falsy\", call: \"{\\\"@call\\\":\\\"not\\\",\\\"args\\\":{\\\"value\\\":\\\"\\\"}}\", expected: True)"}
+{"count":1,"id":"dc44bb6d-d35f-fd38-e7a8-f026278bce6e","name":"notTests.PinnedEvaluateCases(caseId: \"test_evaluate_function_not_truthiness_truthy\", call: \"{\\\"@call\\\":\\\"not\\\",\\\"args\\\":{\\\"value\\\":\\\"hello\\\"}}\", expected: True)"}
+{"count":1,"id":"f0219b8e-1c45-9003-d096-686d2e4da20f","name":"notTests.PinnedEvaluateCases(caseId: \"test_evaluate_function_not_validation_result_opera\"···, call: \"{\\\"@call\\\":\\\"not\\\",\\\"args\\\":{\\\"value\\\":{\\\"valid\\\":\"···, expected: True)"}
+{"count":1,"id":"287da2d0-90f0-a09f-110d-db223cc2ab09","name":"notTests.PinnedEvaluateCases(caseId: \"test_function_logical_and_or_not\", call: \"{\\\"@call\\\":\\\"not\\\",\\\"args\\\":{\\\"value\\\":false}}\", expected: True)"}
+{"count":1,"id":"d3bd3f03-5b15-9db3-ac8b-2970599af56f","name":"notTests.ReactiveReevaluationFollowsModelWrites"}
+{"count":1,"id":"31cb830f-eba0-5204-ae32-9b57a9a56e16","name":"notTests.RegistrationStaysInItsIsolatedCatalogAndDeniesAgentCalls"}
+{"count":1,"id":"736bd3dd-e785-7f79-3f36-7609278add91","name":"notTests.StringOperandsCoerceByFrozenBooleanRulesUnderAnyCulture(value: \"\", expected: True)"}
+{"count":1,"id":"8b333080-1b9d-3a97-f7be-76710e076ef9","name":"notTests.StringOperandsCoerceByFrozenBooleanRulesUnderAnyCulture(value: \"0\", expected: True)"}
+{"count":1,"id":"045a6d50-8203-d310-9df7-b8d0aec33abb","name":"notTests.StringOperandsCoerceByFrozenBooleanRulesUnderAnyCulture(value: \"TRUE\", expected: False)"}
+{"count":1,"id":"b40b4fb8-86fb-423d-c18b-cf99b3acb73c","name":"notTests.StringOperandsCoerceByFrozenBooleanRulesUnderAnyCulture(value: \"hello\", expected: True)"}
+{"count":1,"id":"115e6237-7aab-f6d2-bd22-61a172c7faf8","name":"notTests.StringOperandsCoerceByFrozenBooleanRulesUnderAnyCulture(value: \"true\", expected: False)"}
+{"count":1,"id":"1f7fbe32-f184-bd64-3dff-35ec0e73dab5","name":"notTests.StringOperandsCoerceByFrozenBooleanRulesUnderAnyCulture(value: \"truе\", expected: True)"}
+{"count":1,"id":"51c93bfb-71cb-0b92-5ae1-b1adacbd1b38","name":"notTests.ValidationResultFromANestedCallIsCoercedInNotOperand"}
+{"count":1,"id":"cffca745-7410-6366-b7be-58ddc7e4b533","name":"numericTests.AMissingValueFailsClosed"}
+{"count":1,"id":"f79745df-f0cd-36c3-1e1a-2d6cc84bacfd","name":"numericTests.BoundsAreInclusiveAndFailClosedJustOutside(json: \"{\\\"value\\\":-0.0001,\\\"min\\\":0}\", valid: False)"}
+{"count":1,"id":"1f6ef6a1-a6d3-27d5-b669-990aef752e4a","name":"numericTests.BoundsAreInclusiveAndFailClosedJustOutside(json: \"{\\\"value\\\":-0.5,\\\"max\\\":-1}\", valid: False)"}
+{"count":1,"id":"5102ddc2-0496-341c-e8dc-692c3e1f413d","name":"numericTests.BoundsAreInclusiveAndFailClosedJustOutside(json: \"{\\\"value\\\":-5,\\\"min\\\":-10,\\\"max\\\":-1}\", valid: True)"}
+{"count":1,"id":"05795e7d-96ad-fcac-2edd-f7979141ebfe","name":"numericTests.BoundsAreInclusiveAndFailClosedJustOutside(json: \"{\\\"value\\\":0,\\\"min\\\":0,\\\"max\\\":100}\", valid: True)"}
+{"count":1,"id":"63c94530-d5ee-4677-1d82-4c5d1de4af90","name":"numericTests.BoundsAreInclusiveAndFailClosedJustOutside(json: \"{\\\"value\\\":1,\\\"min\\\":0,\\\"max\\\":1e9}\", valid: True)"}
+{"count":1,"id":"d4d091b0-c3df-29ee-e75d-619fa0427b20","name":"numericTests.BoundsAreInclusiveAndFailClosedJustOutside(json: \"{\\\"value\\\":100,\\\"min\\\":0,\\\"max\\\":100}\", valid: True)"}
+{"count":1,"id":"e9838547-a33c-460d-b4ed-fde208cf5670","name":"numericTests.BoundsAreInclusiveAndFailClosedJustOutside(json: \"{\\\"value\\\":100.0001,\\\"max\\\":100}\", valid: False)"}
+{"count":1,"id":"4a3739c8-7f92-08a9-d209-06ecd13118e4","name":"numericTests.BoundsAreInclusiveAndFailClosedJustOutside(json: \"{\\\"value\\\":42.5,\\\"min\\\":0,\\\"max\\\":100}\", valid: True)"}
+{"count":1,"id":"9a09f85e-6982-ace2-dfe3-99c94f9ccbce","name":"numericTests.BoundsAreInclusiveAndFailClosedJustOutside(json: \"{\\\"value\\\":5,\\\"min\\\":10,\\\"max\\\":0}\", valid: False)"}
+{"count":1,"id":"4e0732e6-1f0f-5e1b-e3d9-7e7803d3ecc1","name":"numericTests.CheckRuleFallsBackToItsMessageWhenTheRangeCheckFails"}
+{"count":1,"id":"eac61567-6238-c9eb-47d9-a1893234a64b","name":"numericTests.DynamicNumberAcceptsANestedCallResultAndRejectsNestedValidationObjects"}
+{"count":1,"id":"8ca2a090-858c-ddae-b558-5754316582ba","name":"numericTests.EveryEvaluationReturnsAFreshResultObject"}
+{"count":1,"id":"f190b93a-2e30-81b5-7217-eafbe852cb6b","name":"numericTests.ModelChangesReevaluateTheBoundValue"}
+{"count":1,"id":"99abd2f7-e8fa-8cac-eae7-5c165f0f0c86","name":"numericTests.NonFiniteNumbersFailClosed"}
+{"count":1,"id":"99403da3-b353-7c7f-fa33-68f4c1455c13","name":"numericTests.NumericStringsFollowTheInvariantDecimalGrammar(json: \"{\\\"value\\\":\\\" 42.5 \\\",\\\"min\\\":0,\\\"max\\\":100}\", valid: True)"}
+{"count":1,"id":"ee71bd9f-d60c-a3f6-2016-38fb5b08feac","name":"numericTests.NumericStringsFollowTheInvariantDecimalGrammar(json: \"{\\\"value\\\":\\\"+5\\\",\\\"min\\\":0,\\\"max\\\":10}\", valid: True)"}
+{"count":1,"id":"69809f78-3d93-6725-e02b-3fd12cee6a30","name":"numericTests.NumericStringsFollowTheInvariantDecimalGrammar(json: \"{\\\"value\\\":\\\"-5\\\",\\\"min\\\":-10,\\\"max\\\":0}\", valid: True)"}
+{"count":1,"id":"bb78e58e-40e4-a10d-569e-8a2680e578f3","name":"numericTests.NumericStringsFollowTheInvariantDecimalGrammar(json: \"{\\\"value\\\":\\\".5\\\",\\\"min\\\":0,\\\"max\\\":1}\", valid: True)"}
+{"count":1,"id":"4345b406-3436-8265-7ea9-624af158bdae","name":"numericTests.NumericStringsFollowTheInvariantDecimalGrammar(json: \"{\\\"value\\\":\\\"1E-2\\\",\\\"min\\\":0,\\\"max\\\":0.1}\", valid: True)"}
+{"count":1,"id":"3cc5af48-73e6-0c54-4a9b-fd6399663127","name":"numericTests.NumericStringsFollowTheInvariantDecimalGrammar(json: \"{\\\"value\\\":\\\"1e2\\\",\\\"min\\\":0,\\\"max\\\":200}\", valid: True)"}
+{"count":1,"id":"9ac03aa1-fd2e-2e1d-185e-b0cdfeabed06","name":"numericTests.NumericStringsFollowTheInvariantDecimalGrammar(json: \"{\\\"value\\\":\\\"42.5\\\",\\\"min\\\":0,\\\"max\\\":100}\", valid: True)"}
+{"count":1,"id":"da0fd606-e835-609a-8152-7c719ad92174","name":"numericTests.NumericStringsFollowTheInvariantDecimalGrammar(json: \"{\\\"value\\\":\\\"5.\\\",\\\"min\\\":0,\\\"max\\\":10}\", valid: True)"}
+{"count":1,"id":"a47bce6f-7312-cc53-529e-e73ed239176b","name":"numericTests.PinnedCasesResolveToThePinnedVerdict(id: \"test_evaluate_function_numeric_too_large\", row: [···], expect: false)"}
+{"count":1,"id":"a47bce6f-7312-cc53-529e-e73ed239176b","name":"numericTests.PinnedCasesResolveToThePinnedVerdict(id: \"test_evaluate_function_numeric_too_small\", row: [···], expect: false)"}
+{"count":1,"id":"a47bce6f-7312-cc53-529e-e73ed239176b","name":"numericTests.PinnedCasesResolveToThePinnedVerdict(id: \"test_evaluate_function_numeric_unparseable_string\", row: [···], expect: false)"}
+{"count":1,"id":"a47bce6f-7312-cc53-529e-e73ed239176b","name":"numericTests.PinnedCasesResolveToThePinnedVerdict(id: \"test_evaluate_function_numeric_valid_float\", row: [···], expect: true)"}
+{"count":1,"id":"a47bce6f-7312-cc53-529e-e73ed239176b","name":"numericTests.PinnedCasesResolveToThePinnedVerdict(id: \"test_evaluate_function_numeric_valid_string\", row: [···], expect: true)"}
+{"count":1,"id":"a47bce6f-7312-cc53-529e-e73ed239176b","name":"numericTests.PinnedCasesResolveToThePinnedVerdict(id: \"test_evaluate_function_v10_numeric_null_binding\", row: [···], expect: [···])"}
+{"count":10,"id":"a47bce6f-7312-cc53-529e-e73ed239176b","name":"numericTests.PinnedCasesResolveToThePinnedVerdict(id: \"test_evaluate_function_v10_numeric_string_binding_\"···, row: [···], expect: [···])"}
+{"count":1,"id":"a47bce6f-7312-cc53-529e-e73ed239176b","name":"numericTests.PinnedCasesResolveToThePinnedVerdict(id: \"test_evaluate_function_v10_numeric_unset_binding\", row: [···], expect: [···])"}
+{"count":1,"id":"1c5a0ffa-c2b0-20a9-da7c-e32c097a3873","name":"numericTests.TheVerdictNeverDependsOnTheInjectedLocale(name: \"ar-SA\")"}
+{"count":1,"id":"2ac0fd9a-35ef-827c-8ad6-175febaa8cb1","name":"numericTests.TheVerdictNeverDependsOnTheInjectedLocale(name: \"de-DE\")"}
+{"count":1,"id":"3c5078a8-b345-d376-53c2-aee2d5cfaa9d","name":"numericTests.TheVerdictNeverDependsOnTheInjectedLocale(name: \"en-US\")"}
+{"count":1,"id":"27eedffe-a9a8-73d5-afdb-d76c5d7cec18","name":"numericTests.TheVerdictNeverDependsOnTheInjectedLocale(name: \"fr-FR\")"}
+{"count":1,"id":"e7975a27-fd2d-9861-68ae-99f77a0a1a67","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"   \\\",\\\"min\\\":0,\\\"max\\\":10}\")"}
+{"count":1,"id":"7d4cf7e8-c7ce-3b71-8417-ad246bbf0389","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"--5\\\",\\\"min\\\":0}\")"}
+{"count":1,"id":"aef9ef2d-904c-58ee-ed01-f2516b2e525f","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"-Infinity\\\",\\\"max\\\":0}\")"}
+{"count":1,"id":"817a2e9e-bf83-edf8-c285-9d1e43835d4d","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"0x10\\\",\\\"min\\\":0,\\\"max\\\":100}\")"}
+{"count":1,"id":"5e6e72c9-3401-94c7-3905-ea791d2bc8e5","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"1,000\\\",\\\"min\\\":0,\\\"max\\\":2000}\")"}
+{"count":1,"id":"98701e31-a7c6-7805-b038-622c661a9e7b","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"1_000\\\",\\\"min\\\":0,\\\"max\\\":2000}\")"}
+{"count":1,"id":"65ec9104-f5ee-f65f-b0f8-8eda3512e571","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"42.5.5\\\",\\\"min\\\":0}\")"}
+{"count":1,"id":"9033b08f-3662-b3c9-d552-adbbb8fbd578","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"4\\\\u0662\\\",\\\"min\\\":0}\")"}
+{"count":1,"id":"6deaa71b-3062-ac13-c8bc-6d4959be75dd","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"Infinity\\\",\\\"min\\\":0}\")"}
+{"count":1,"id":"7c9aab76-fed8-1f5c-1d71-46a90890b9e9","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"NaN\\\",\\\"min\\\":0}\")"}
+{"count":1,"id":"a53889c0-e12e-4ea3-c561-209c4349feb4","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"\\\",\\\"min\\\":0,\\\"max\\\":10}\")"}
+{"count":1,"id":"83f9a83e-ef14-7408-5dfc-6b4072b14783","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"\\\\u0661\\\\u0662\\\\u0663\\\",\\\"min\\\":0}\")"}
+{"count":1,"id":"394039ce-7a07-f003-13c8-e635d94a71eb","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"\\\\uFF14\\\\uFF12\\\",\\\"min\\\":0}\")"}
+{"count":1,"id":"fa115ab2-d4ea-5088-353a-73fd844a1ee1","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"abc\\\",\\\"min\\\":1,\\\"max\\\":10}\")"}
+{"count":1,"id":"a8e8b7c6-9d16-6982-3c6f-64fd83d4190d","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"not_a_number\\\"}\")"}
+{"count":1,"id":"e885be48-60ee-14b2-b474-6bc25393ffb8","name":"numericTests.WrongTypedBoundsFailClosed(json: \"{\\\"value\\\":5,\\\"min\\\":0,\\\"max\\\":{\\\"valid\\\":true}}\")"}
+{"count":1,"id":"e1ebcee0-6d43-0da3-55c5-2e2fcf7113e0","name":"numericTests.WrongTypedBoundsFailClosed(json: \"{\\\"value\\\":5,\\\"min\\\":10,\\\"max\\\":[]}\")"}
+{"count":1,"id":"7d67d2f1-7428-22c7-ecc4-a72c1218ba94","name":"numericTests.WrongTypedBoundsFailClosed(json: \"{\\\"value\\\":5,\\\"min\\\":\\\"0\\\",\\\"max\\\":10}\")"}
+{"count":1,"id":"9b6047a3-0461-63ec-e0d0-aefd5f5f67c7","name":"numericTests.WrongTypedBoundsFailClosed(json: \"{\\\"value\\\":5,\\\"min\\\":true}\")"}
+{"count":1,"id":"dbe401e7-c508-1394-f265-0b03290c536d","name":"numericTests.WrongTypedValuesFailClosed(kind: Array)"}
+{"count":1,"id":"5a7b5b82-c99f-7992-1e41-70cd0d170fb2","name":"numericTests.WrongTypedValuesFailClosed(kind: False)"}
+{"count":1,"id":"f6b4a79e-522f-c62f-b659-3512384506cb","name":"numericTests.WrongTypedValuesFailClosed(kind: Null)"}
+{"count":1,"id":"d85761c3-d359-f21c-7b50-280141004f4a","name":"numericTests.WrongTypedValuesFailClosed(kind: Object)"}
+{"count":1,"id":"32dd3b0b-5fb2-ca07-5e89-324ca8d2d9f6","name":"numericTests.WrongTypedValuesFailClosed(kind: True)"}
+{"count":1,"id":"935246ed-1086-5bce-f912-db6ad12ff356","name":"orTests.AllFalseIsFalseAndOneTrueIsTrue"}
+{"count":1,"id":"a08f43be-cc41-0664-de1d-983ce0a4b597","name":"orTests.BoundariesTwoAndManyValues"}
+{"count":1,"id":"2b709893-e702-05fa-287c-abe58c7ff571","name":"orTests.CoercionIsCultureInvariant"}
+{"count":1,"id":"20a23650-e557-fe38-9245-645a705c6d89","name":"orTests.FewerThanTwoValuesIsAnExpressionError"}
+{"count":1,"id":"5c1a1fed-4001-046b-63fd-f6292a008b9c","name":"orTests.NestedCallsAndBindingsCoerceOperands"}
+{"count":1,"id":"ec2332aa-4790-dc77-e653-691250d193db","name":"orTests.NullAndObjectCoercionFollowsDynamicBooleanRules"}
+{"count":1,"id":"eaed6a5f-2c63-bf2e-2630-91dc40ad286b","name":"orTests.PinnedPureCases(name: \"test_evaluate_function_or_all_false\", args: \"{\\\"values\\\":[false,false]}\", expect: \"false\", error: null)"}
+{"count":1,"id":"85e769f6-836d-93e3-acb3-4216182d40ea","name":"orTests.PinnedPureCases(name: \"test_evaluate_function_or_coercion_null_and_object\", args: \"{\\\"values\\\":[null,{}]}\", expect: \"false\", error: null)"}
+{"count":1,"id":"3cf13b3a-66c0-d571-1b70-141a3827686f","name":"orTests.PinnedPureCases(name: \"test_evaluate_function_or_fewer_than_two_values_er\"···, args: \"{\\\"values\\\":[false]}\", expect: null, error: \"ExpressionError\")"}
+{"count":1,"id":"27926716-73de-69b4-8b0b-24779dff0b0c","name":"orTests.PinnedPureCases(name: \"test_evaluate_function_or_non_boolean_valid_operan\"···, args: \"{\\\"values\\\":[{\\\"valid\\\":\\\"yes\\\"},false]}\", expect: \"false\", error: null)"}
+{"count":1,"id":"833acbb6-15e9-b683-e44f-71afd4e23328","name":"orTests.PinnedPureCases(name: \"test_evaluate_function_or_one_true\", args: \"{\\\"values\\\":[false,true]}\", expect: \"true\", error: null)"}
+{"count":1,"id":"1d987c6c-65fa-1165-589c-0df482f3fd2c","name":"orTests.PinnedPureCases(name: \"test_evaluate_function_or_truthiness_coercion_true\", args: \"{\\\"values\\\":[0,\\\"yes\\\"]}\", expect: \"false\", error: null)"}
+{"count":1,"id":"725395fe-30f9-0959-4831-19b3374cbc06","name":"orTests.PinnedPureCases(name: \"test_evaluate_function_or_validation_result_operan\"···, args: \"{\\\"values\\\":[{\\\"valid\\\":false},{\\\"valid\\\":false}]}\", expect: \"false\", error: null)"}
+{"count":1,"id":"18594c8b-290a-a2e7-d1c7-6c84f6292c27","name":"orTests.PinnedPureCases(name: \"test_function_logical_and_or_not\", args: \"{\\\"values\\\":[true,false]}\", expect: \"true\", error: null)"}
+{"count":1,"id":"cf59e0c0-2e6c-f876-6e14-653ffc35f29a","name":"orTests.ReactiveReevaluationTracksOperandChanges"}
+{"count":1,"id":"24cf0492-a5c9-e8f7-d65b-8350bccc14c0","name":"orTests.TruthinessCoercionFollowsDynamicBooleanRules"}
+{"count":1,"id":"e922031c-0934-9221-3592-f31c16833d84","name":"pluralizeTests.CountsUseTheAbsoluteValueAndIgnoreInvisibleFractions(count: -1, culture: \"en-US\", expected: \"one\")"}
+{"count":1,"id":"d8d210d3-98e9-a267-385b-985e3f2de787","name":"pluralizeTests.CountsUseTheAbsoluteValueAndIgnoreInvisibleFractions(count: -11, culture: \"ru-RU\", expected: \"many\")"}
+{"count":1,"id":"7c7a7885-1c8b-abb5-f8a8-74b138ce9a35","name":"pluralizeTests.CountsUseTheAbsoluteValueAndIgnoreInvisibleFractions(count: -3, culture: \"ar\", expected: \"few\")"}
+{"count":1,"id":"462e688d-fedc-09d2-4098-d6ffb6855f22","name":"pluralizeTests.CountsUseTheAbsoluteValueAndIgnoreInvisibleFractions(count: -5, culture: \"en-US\", expected: \"other\")"}
+{"count":1,"id":"a40cc698-969e-64d7-be7d-3460d9a65ed4","name":"pluralizeTests.CountsUseTheAbsoluteValueAndIgnoreInvisibleFractions(count: 0.5, culture: \"en-US\", expected: \"other\")"}
+{"count":1,"id":"db78034f-9346-b466-2b36-67038089bddb","name":"pluralizeTests.CountsUseTheAbsoluteValueAndIgnoreInvisibleFractions(count: 1, culture: \"en-US\", expected: \"one\")"}
+{"count":1,"id":"da1bde27-cead-0813-fb6e-fb71d24375e3","name":"pluralizeTests.CountsUseTheAbsoluteValueAndIgnoreInvisibleFractions(count: 1000000, culture: \"en-US\", expected: \"other\")"}
+{"count":1,"id":"5e682a5e-7b0c-dcd7-7dfc-eaf9c78866e5","name":"pluralizeTests.ExactCountsHonorExplicitZeroAndTwoBranches(count: 0, branches: \"{\\\"one\\\":\\\"item\\\",\\\"other\\\":\\\"items\\\"}\", expected: \"items\")"}
+{"count":1,"id":"d78eb4de-f99b-fa64-60be-0ce6dd9d0333","name":"pluralizeTests.ExactCountsHonorExplicitZeroAndTwoBranches(count: 0, branches: \"{\\\"zero\\\":\\\"none\\\",\\\"one\\\":\\\"item\\\",\\\"other\\\":\\\"it\"···, expected: \"none\")"}
+{"count":1,"id":"9be8ca23-4723-c5fb-a25b-27ad532f44b0","name":"pluralizeTests.ExactCountsHonorExplicitZeroAndTwoBranches(count: 1, branches: \"{\\\"zero\\\":\\\"none\\\",\\\"two\\\":\\\"couple\\\",\\\"other\\\":\\\"\"···, expected: \"items\")"}
+{"count":1,"id":"9779e781-7201-61e0-56c9-e9462a893c54","name":"pluralizeTests.ExactCountsHonorExplicitZeroAndTwoBranches(count: 2, branches: \"{\\\"one\\\":\\\"item\\\",\\\"other\\\":\\\"items\\\"}\", expected: \"items\")"}
+{"count":1,"id":"e3da853c-9c5b-4680-a5a2-20450f7cc116","name":"pluralizeTests.ExactCountsHonorExplicitZeroAndTwoBranches(count: 2, branches: \"{\\\"one\\\":\\\"item\\\",\\\"two\\\":\\\"couple\\\",\\\"other\\\":\\\"i\"···, expected: \"couple\")"}
+{"count":1,"id":"e5123826-ae0c-a7cc-a822-a2ae9bef3063","name":"pluralizeTests.ExactCountsHonorExplicitZeroAndTwoBranches(count: 2, branches: \"{\\\"two\\\":\\\"\\\",\\\"one\\\":\\\"item\\\",\\\"other\\\":\\\"items\\\"\"···, expected: \"\")"}
+{"count":1,"id":"a3bf5ee5-aac6-951c-6ff0-6c961266061a","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ar\", count: 0, expected: \"zero\")"}
+{"count":1,"id":"e09006ea-775a-51a0-d442-a424e0aeeda0","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ar\", count: 1, expected: \"one\")"}
+{"count":1,"id":"915e91b5-126a-85c4-2926-0aa97affdd30","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ar\", count: 100, expected: \"other\")"}
+{"count":1,"id":"945fc149-1cde-542e-2de8-ace79dcd79be","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ar\", count: 11, expected: \"many\")"}
+{"count":1,"id":"4686d3fe-b305-6827-e659-a8dbdc882159","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ar\", count: 2, expected: \"two\")"}
+{"count":1,"id":"7c027901-7bda-ae4b-47b6-06e9a433ef78","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ar\", count: 3.5, expected: \"other\")"}
+{"count":1,"id":"d3c69579-3675-a8a9-3d40-3fde1ab6b022","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ar\", count: 5, expected: \"few\")"}
+{"count":1,"id":"f3bcb434-59f6-d284-235f-da5ca789bfb5","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"cs-CZ\", count: 1, expected: \"one\")"}
+{"count":1,"id":"064b387e-c129-4223-c877-817c642de109","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"cs-CZ\", count: 2.5, expected: \"many\")"}
+{"count":1,"id":"def0fe44-1f9d-4446-ed2b-cea1914db43b","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"cs-CZ\", count: 3, expected: \"few\")"}
+{"count":1,"id":"f170effa-3e50-3cad-12ab-ba307dad11f3","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"cy\", count: 0, expected: \"zero\")"}
+{"count":1,"id":"25f7eae8-aed0-8b5e-66be-b0d6da37af82","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"cy\", count: 1, expected: \"one\")"}
+{"count":1,"id":"4a5e32c5-231b-997a-7590-361123d71f64","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"cy\", count: 2, expected: \"two\")"}
+{"count":1,"id":"50a7676f-d41f-2f50-0e5d-19c612131600","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"cy\", count: 3, expected: \"few\")"}
+{"count":1,"id":"3a27795e-4292-dee8-1bfd-7128c73785b6","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"cy\", count: 6, expected: \"many\")"}
+{"count":1,"id":"12604830-8758-02ea-9083-41b17a0a1acb","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"cy\", count: 7, expected: \"other\")"}
+{"count":1,"id":"f471aaaa-187c-e261-412d-89c1fd80e022","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"de-DE\", count: 1, expected: \"one\")"}
+{"count":1,"id":"6c92e6f6-14c9-9ef8-d632-a620112d2f79","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"en-US\", count: 1, expected: \"one\")"}
+{"count":1,"id":"450df218-66e9-f631-3823-3b3a9fd4908f","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"en-US\", count: 1.5, expected: \"other\")"}
+{"count":1,"id":"218d0022-570b-dd0d-dda2-91b733afc5b0","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"en-US\", count: 5, expected: \"other\")"}
+{"count":1,"id":"5ae7b400-f42b-d172-b76a-660bd8a57940","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"fr-FR\", count: 1.5, expected: \"one\")"}
+{"count":1,"id":"a1f05166-a3c8-ebdb-aeca-d941aa3a6dcd","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ja-JP\", count: 1, expected: \"other\")"}
+{"count":1,"id":"3914b299-05c0-9dbe-162d-3fd9bcd846a7","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"pl-PL\", count: 0, expected: \"many\")"}
+{"count":1,"id":"77a5fe22-5236-703e-89bc-b24d2936b5a1","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"pl-PL\", count: 1, expected: \"one\")"}
+{"count":1,"id":"b9e46331-26d7-c5cd-bffb-46ab6e42db84","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"pl-PL\", count: 12, expected: \"many\")"}
+{"count":1,"id":"cd437d2d-b2e1-c003-3cc3-dfa9b65947ca","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"pl-PL\", count: 21, expected: \"many\")"}
+{"count":1,"id":"c38d73a7-e8b7-8881-cbb2-9760f3a4366c","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"pl-PL\", count: 22, expected: \"few\")"}
+{"count":1,"id":"4979da8e-d2cf-49e2-a7f6-4d99086c4793","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"pl-PL\", count: 25, expected: \"many\")"}
+{"count":1,"id":"04e38fd7-dd8d-2d51-2a01-7c056061cd93","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"pl-PL\", count: 3, expected: \"few\")"}
+{"count":1,"id":"17645ae3-209c-c2cb-b389-29b0f3aa743f","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ru-RU\", count: 0, expected: \"many\")"}
+{"count":1,"id":"dcdd65b3-b979-b9c3-eafa-06b1c7e93736","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ru-RU\", count: 1, expected: \"one\")"}
+{"count":1,"id":"b6681ce0-2669-6a12-82d5-35ce4a6b20e4","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ru-RU\", count: 1.5, expected: \"other\")"}
+{"count":1,"id":"747fec87-2507-4154-4ede-add00705b911","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ru-RU\", count: 11, expected: \"many\")"}
+{"count":1,"id":"0c9c1041-5b7a-6bc7-5240-81a99b8980f7","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ru-RU\", count: 2, expected: \"few\")"}
+{"count":1,"id":"a9a71789-489c-5f1b-77ab-99f7a6922118","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ru-RU\", count: 21, expected: \"one\")"}
+{"count":1,"id":"00e8b1bf-1444-3bfb-8e57-7ce3d8a0a561","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ru-RU\", count: 4, expected: \"few\")"}
+{"count":1,"id":"1690413b-af2f-0060-9764-cdbe1b9df495","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ru-RU\", count: 5, expected: \"many\")"}
+{"count":1,"id":"27be20ec-a214-2162-5c27-e8e153a7dcec","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"sk-SK\", count: 1, expected: \"one\")"}
+{"count":1,"id":"b382b7d2-6c5d-803a-f0fb-eb9542dd485c","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"sk-SK\", count: 10.25, expected: \"many\")"}
+{"count":1,"id":"a4cbf3b3-ee9a-896e-7878-547dad0b53b5","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"sv-SE\", count: 1, expected: \"one\")"}
+{"count":1,"id":"319e3604-a0cf-97b8-819f-4b94e6789722","name":"pluralizeTests.MissingCategoryBranchFallsBackToOther(culture: \"ar\", count: 0, branches: \"{\\\"one\\\":\\\"one\\\",\\\"other\\\":\\\"other\\\"}\")"}
+{"count":1,"id":"94c7c9b4-47b2-4296-26bc-12a2b6d64dca","name":"pluralizeTests.MissingCategoryBranchFallsBackToOther(culture: \"en-US\", count: 1, branches: \"{\\\"zero\\\":\\\"zero\\\",\\\"two\\\":\\\"two\\\",\\\"other\\\":\\\"oth\"···)"}
+{"count":1,"id":"57fe9435-cf76-a2bc-ebec-bc0e122eb9f9","name":"pluralizeTests.MissingCategoryBranchFallsBackToOther(culture: \"ru-RU\", count: 5, branches: \"{\\\"one\\\":\\\"one\\\",\\\"other\\\":\\\"other\\\"}\")"}
+{"count":1,"id":"b7b66f82-6aac-6946-34dd-efbe2b3b3697","name":"pluralizeTests.MissingCountArgumentIsRejected"}
+{"count":1,"id":"5a98cc1d-0d69-78d4-589e-7a0ed5e919fa","name":"pluralizeTests.MissingOrNonStringFallbackIsRejected"}
+{"count":1,"id":"f7233b69-2f51-6d3c-388a-d1477fe1b96e","name":"pluralizeTests.ModelChangesReevaluateTheSelectedBranch"}
+{"count":1,"id":"8173af62-a9d5-eee7-c09c-a38adb061a90","name":"pluralizeTests.NoBooleanCoercionIsDeclaredForStringBranches"}
+{"count":1,"id":"0f86f131-3bd6-9ea7-bad6-6edf08ba93a8","name":"pluralizeTests.OnlyTheRegisteredCatalogMayCallPluralize"}
+{"count":1,"id":"09631581-f260-25e6-66ab-dfc95cc4eb97","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_evaluate_function_pluralize_cldr_\"···)"}
+{"count":1,"id":"6822c4a9-0574-b433-0e68-6cbd218313b9","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_evaluate_function_pluralize_expli\"···)"}
+{"count":1,"id":"6a2b6083-3f1f-237f-44f2-69de917859ea","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_evaluate_function_pluralize_expli\"···)"}
+{"count":1,"id":"e7d86285-e15e-84cb-5f84-106d56d3de2c","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_evaluate_function_pluralize_expli\"···)"}
+{"count":1,"id":"ee776afa-5227-2d55-a450-4785f755df5b","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_evaluate_function_pluralize_expli\"···)"}
+{"count":1,"id":"48471ad6-8272-04f2-8d05-6f91cc5f5d01","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_evaluate_function_v10_format_stri\"···)"}
+{"count":1,"id":"b69258a8-ca07-fcee-8be2-a9d7aa9b5266","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_evaluate_function_v10_format_stri\"···)"}
+{"count":1,"id":"6cc7e4d9-4640-6dbf-9426-ae34c54be487","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_evaluate_function_v10_pluralize_n\"···)"}
+{"count":1,"id":"9de0b064-54e5-157e-a64d-61975037701a","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_evaluate_function_v10_pluralize_s\"···)"}
+{"count":1,"id":"a7c4bb31-2c41-652c-e71d-f9c6758e26de","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_evaluate_function_v10_pluralize_s\"···)"}
+{"count":1,"id":"af8eda02-854b-7e2b-923c-183d8c7571ef","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_evaluate_function_v10_pluralize_s\"···)"}
+{"count":1,"id":"e929ddc4-5cf5-7a49-451c-a6e6383e346f","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_evaluate_function_v10_pluralize_s\"···)"}
+{"count":1,"id":"9f16aff1-ab5b-b2c6-0466-2801598d22ab","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_evaluate_function_v10_pluralize_u\"···)"}
+{"count":1,"id":"6b036828-4976-148e-f42c-23dffb60db64","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_function_pluralize_categories\\\",\\\"···)"}
+{"count":1,"id":"8686db6e-1c84-2b3f-b899-f6179e9d714e","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_multi_catalog_format_string_index\"···)"}
+{"count":1,"id":"e7ed71ea-d86e-fd31-3a97-6dcae2682bb8","name":"pluralizeTests.UnknownArgumentIsRejected"}
+{"count":1,"id":"3081e215-a1d6-e124-a780-c6ae544dafad","name":"pluralizeTests.UnusableCountFallsBackToOther(value: \"[]\")"}
+{"count":1,"id":"4cc2b945-7c12-5807-eb9a-fccafb2ab5a1","name":"pluralizeTests.UnusableCountFallsBackToOther(value: \"\\\"  \\\"\")"}
+{"count":1,"id":"ca1acf80-e604-291e-82f2-c395c6ba6d30","name":"pluralizeTests.UnusableCountFallsBackToOther(value: \"\\\"1,5\\\"\")"}
+{"count":1,"id":"088dcd68-a9ea-fb50-57da-9a2d065965bb","name":"pluralizeTests.UnusableCountFallsBackToOther(value: \"\\\"NaN\\\"\")"}
+{"count":1,"id":"90ed91d0-512b-49bc-37b6-9d0dd6de2c14","name":"pluralizeTests.UnusableCountFallsBackToOther(value: \"\\\"\\\"\")"}
+{"count":1,"id":"ad4b671f-9b50-2509-a147-47346e7331b1","name":"pluralizeTests.UnusableCountFallsBackToOther(value: \"\\\"abc\\\"\")"}
+{"count":1,"id":"9f252a6e-86e1-4b39-acbd-43beaab30e95","name":"pluralizeTests.UnusableCountFallsBackToOther(value: \"null\")"}
+{"count":1,"id":"79e9a7b8-014c-5bbc-572b-7f7b6b696141","name":"pluralizeTests.UnusableCountFallsBackToOther(value: \"true\")"}
+{"count":1,"id":"1db19710-9aa9-b61b-6f80-22d09db2c29f","name":"pluralizeTests.UnusableCountFallsBackToOther(value: \"{}\")"}
+{"count":1,"id":"aab7cb7c-7c6a-006d-1d16-19c8c4656708","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"-1.5\", expect: True)"}
+{"count":1,"id":"396f5c1e-4709-6a84-6917-824a4c675c71","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"0\", expect: True)"}
+{"count":1,"id":"50ae5f78-4bb6-c9b8-6f52-4a0d89eaa61e","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"[0]\", expect: True)"}
+{"count":1,"id":"dc139220-930c-752a-6e10-69784f5ac879","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"[[]]\", expect: True)"}
+{"count":1,"id":"191bd2be-fd09-af5d-09a6-f36be10e2ed3","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"[\\\"\\\"]\", expect: True)"}
+{"count":1,"id":"54b6b4e2-d9c4-330f-b5d6-e6d33b087807","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"[]\", expect: False)"}
+{"count":1,"id":"af2c6bd5-96c9-c722-6c0e-f852492b1820","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"[null]\", expect: True)"}
+{"count":1,"id":"ca6d9f91-9071-1d7c-bf13-a63befd08040","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"\\\" \\\"\", expect: True)"}
+{"count":1,"id":"5af733d4-b685-0f0e-8a51-e1d11da605bf","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"\\\"0\\\"\", expect: True)"}
+{"count":1,"id":"e3f7d7cd-2c0d-19b8-f9f8-76bc2a5f1562","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"\\\"\\\"\", expect: False)"}
+{"count":1,"id":"246f8cea-fd8e-42c8-c96e-ce370bd2dc99","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"\\\"false\\\"\", expect: True)"}
+{"count":1,"id":"16f117c6-450d-b037-bc84-1d3c943e84b5","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"false\", expect: True)"}
+{"count":1,"id":"faf53c4c-89c6-47a5-d703-2f60272036bb","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"null\", expect: False)"}
+{"count":1,"id":"86609899-fb6e-8405-8f0a-865edbb92279","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"true\", expect: True)"}
+{"count":1,"id":"c9ad564c-4c5c-44aa-05fe-9f9b92f981cd","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"{\\\"a\\\":[]}\", expect: True)"}
+{"count":1,"id":"d4d32617-49e4-4d99-0234-8c55c76377ec","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"{}\", expect: True)"}
+{"count":1,"id":"8e20ce4f-a428-2f18-6c47-26d026d20ccf","name":"requiredTests.MissingValueArgumentFailsClosed"}
+{"count":1,"id":"9f6c2352-3626-8a2e-cc92-98c83f9fb764","name":"requiredTests.PinnedDirectCaseReturnsMatchingValidationResult(caseId: \"test_evaluate_function_required_array_empty\", value: [···], expect: False)"}
+{"count":1,"id":"9f6c2352-3626-8a2e-cc92-98c83f9fb764","name":"requiredTests.PinnedDirectCaseReturnsMatchingValidationResult(caseId: \"test_evaluate_function_required_array_valid\", value: [···], expect: True)"}
+{"count":1,"id":"9f6c2352-3626-8a2e-cc92-98c83f9fb764","name":"requiredTests.PinnedDirectCaseReturnsMatchingValidationResult(caseId: \"test_evaluate_function_required_null\", value: null, expect: False)"}
+{"count":1,"id":"9f6c2352-3626-8a2e-cc92-98c83f9fb764","name":"requiredTests.PinnedDirectCaseReturnsMatchingValidationResult(caseId: \"test_evaluate_function_required_object_empty\", value: [···], expect: True)"}
+{"count":1,"id":"9f6c2352-3626-8a2e-cc92-98c83f9fb764","name":"requiredTests.PinnedDirectCaseReturnsMatchingValidationResult(caseId: \"test_evaluate_function_required_string_empty\", value: , expect: False)"}
+{"count":1,"id":"9f6c2352-3626-8a2e-cc92-98c83f9fb764","name":"requiredTests.PinnedDirectCaseReturnsMatchingValidationResult(caseId: \"test_evaluate_function_required_string_valid\", value: hello, expect: True)"}
+{"count":1,"id":"66db7976-1e3f-5839-e0c5-3a43acebc201","name":"requiredTests.PinnedSurfaceCasesCoerceValidationResultsAtDynamicBooleanBoundaries"}
+{"count":1,"id":"a67e7280-27fb-9e7a-a5c4-9a3b231373d9","name":"requiredTests.ResultDoesNotDependOnInjectedEnvironment"}
+{"count":1,"id":"84c11640-fb13-e318-8230-f15b1c622006","name":"requiredTests.UnicodeStringsArePresentStrings"}
+{"count":1,"id":"b213a2d4-aea2-249f-1f9d-581440705fb0","name":"requiredTests.WatchedPathReEvaluatesWithEachChange"}

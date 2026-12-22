@@ -15,8 +15,8 @@ import tarfile
 
 import yaml
 
-REVISION = '02da109ace10e40f8914c24580cc5dfa54a631f1'
 HERE = Path(__file__).resolve().parent
+REVISION = json.loads((HERE / 'upstream.lock.json').read_bytes())['revision']
 ROOTS = ['LICENSE', 'conformance/core', 'conformance/adapter', 'conformance/e2e',
          'conformance/test_data', 'conformance/allowed_skips.yaml',
          'conformance/manifest_corpora.json', 'conformance/executed_case_manifest.schema.json',
@@ -72,15 +72,15 @@ def encode(value):
     return json.dumps(value, ensure_ascii=False, allow_nan=False, indent=2) + '\n'
 
 
-def read_blobs(repo):
+def read_blobs(repo, revision=REVISION):
     # Read the committed bytes, not CRLF-converted or locally edited files.
     archive = subprocess.check_output(['git', '-C', repo, '-c', 'core.autocrlf=false',
-                                       'archive', '--format=tar', REVISION, *ROOTS])
+                                       'archive', '--format=tar', revision, *ROOTS])
     with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
         return {entry.name: tar.extractfile(entry).read() for entry in tar if entry.isfile()}
 
 
-def discover(files):
+def discover(files, *, issues=None):
     manifest = json.loads(files['conformance/manifest_corpora.json'])
     patterns = [pattern for policy in ('core', 'adapter', 'e2e') for pattern in manifest[policy]['include']]
     suites = {}
@@ -90,7 +90,9 @@ def discover(files):
             continue
         suite = path.removeprefix('conformance/')
         if not any(Path(suite).match(pattern) for pattern in patterns):
-            raise ValueError(f'Unmapped suite: {suite}')
+            if issues is None:
+                raise ValueError(f'Unmapped suite: {suite}')
+            issues.append(f'Unmapped suite: {suite}')
         cases = yaml.safe_load(data)
         if not isinstance(cases, list) or not cases:
             raise ValueError(f'Empty or unrecognized suite: {suite}')
@@ -118,10 +120,14 @@ def discover(files):
                 raise ValueError(f'Empty or duplicate case: {key}')
             seen.add(key)
             if case['action'] not in ACTIONS:
-                raise ValueError(f'Unknown action in {key}: {case["action"]}')
+                if issues is None:
+                    raise ValueError(f'Unknown action in {key}: {case["action"]}')
+                issues.append(f'Unknown action: {case["action"]} in {key}')
             for step in case.get('steps', []):
                 if 'op' in step and step['op'] not in OPERATIONS:
-                    raise ValueError(f'Unknown operation in {key}: {step["op"]}')
+                    if issues is None:
+                        raise ValueError(f'Unknown operation in {key}: {step["op"]}')
+                    issues.append(f'Unknown operation: {step["op"]} in {key}')
         suites[suite] = cases
     if not suites:
         raise ValueError('No cases discovered')
@@ -274,6 +280,29 @@ def topology_cases(suites):
     return result
 
 
+def integrated_cases(suites):
+    """Whole scenarios only. Never reuse a shared probe as the complete oracle."""
+    from coverage_plan import classify
+    return [dict(suite=path, case=case, runner=entry['runner'])
+            for path, cases in suites.items() for case in cases
+            if (entry := classify(path, case))['fullPhase'] == '3']
+
+
+def projections(suites):
+    """All derived corpus bytes are checked before compiling an expanded runner."""
+    functions = suites['core/functions.yaml']
+    return {
+        **foundation(suites), 'topology': topology_cases(suites),
+        'accessibility': suites['core/accessibility.yaml'], 'boundaries': boundary_cases(suites),
+        'shared_views': shared_views(suites), 'shared_calls': shared_calls(suites),
+        'bindings': binding_cases(suites), 'format': format_cases(suites),
+        'regex': [c for c in functions if c.get('function') == 'regex' and c.get('protocolVersion') == '1.0'],
+        'expressions': [c for c in suites['core/expressions.yaml'] if c['action'] == 'parse_expression_template'],
+        'integrated': integrated_cases(suites),
+        'case-index': {suite: [case['name'] for case in cases] for suite, cases in suites.items()},
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('repo', type=Path)
@@ -288,8 +317,6 @@ def main():
     suites = discover(files)
     examples = [path for path in files if path.startswith('catalogs/basic/v1/examples/') and path.endswith('.json')]
     counts = {suite: len(cases) for suite, cases in suites.items()}
-    if len(examples) != 43 or counts['core/validator_v1_0.yaml'] != 50 or counts['core/message_processor_v1_0.yaml'] != 84:
-        raise ValueError('Upstream inventory changed')
     lock = {'source': 'https://github.com/a2ui-project/a2ui', 'revision': REVISION,
             'examples': len(examples), 'suites': counts,
             'sha256': {path: hashlib.sha256(data).hexdigest() for path, data in sorted(files.items())}}
@@ -326,27 +353,13 @@ def main():
         elif path.read_text(encoding='utf-8') != content:
             raise ValueError(f'{name} differs from the pinned source')
     # Keep case bodies in YAML: agent_function_routing uses real .nan and .inf negatives.
-    index = {suite: [case['name'] for case in cases] for suite, cases in suites.items()}
     args.output.mkdir(parents=True, exist_ok=False)
     for name, data in files.items():
         target = args.output / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-    expressions = [case for case in suites['core/expressions.yaml'] if case['action'] == 'parse_expression_template']
-    regex = [case for case in suites['core/functions.yaml']
-             if case.get('function') == 'regex' and case.get('protocolVersion') == '1.0']
-    (args.output / 'topology.json').write_text(encode(topology_cases(suites)), encoding='utf-8', newline='\n')
-    for lane, rows in foundation(suites).items():
-        (args.output / (lane + '.json')).write_text(encode(rows), encoding='utf-8', newline='\n')
-    (args.output / 'accessibility.json').write_text(encode(suites['core/accessibility.yaml']), encoding='utf-8', newline='\n')
-    (args.output / 'boundaries.json').write_text(encode(boundary_cases(suites)), encoding='utf-8', newline='\n')
-    (args.output / 'shared_views.json').write_text(encode(shared_views(suites)), encoding='utf-8', newline='\n')
-    (args.output / 'shared_calls.json').write_text(encode(shared_calls(suites)), encoding='utf-8', newline='\n')
-    (args.output / 'bindings.json').write_text(encode(binding_cases(suites)), encoding='utf-8', newline='\n')
-    (args.output / 'format.json').write_text(encode(format_cases(suites)), encoding='utf-8', newline='\n')
-    (args.output / 'regex.json').write_text(encode(regex), encoding='utf-8', newline='\n')
-    (args.output / 'expressions.json').write_text(encode(expressions), encoding='utf-8', newline='\n')
-    (args.output / 'case-index.json').write_text(encode(index), encoding='utf-8', newline='\n')
+    for name, value in projections(suites).items():
+        (args.output / (name + '.json')).write_bytes(encode(value).encode())
     print(f'Imported {len(files)} files, {len(examples)} Basic examples, {sum(counts.values())} cases in {len(suites)} suites. No cases executed.')
 
 
