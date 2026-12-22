@@ -1,0 +1,113 @@
+name: Standalone A2UI
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - '.github/workflows/a2ui-standalone.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: a2ui-project/a2ui
+          ref: 02da109ace10e40f8914c24580cc5dfa54a631f1
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: corepack enable && yarn install --immutable
+      - run: python3 -X utf8 specification/v1_0/test/run_tests.py
+
+  package:
+    runs-on: windows-2025
+    env:
+      JsonEverythingRoot: ${{ github.workspace }}\json-everything
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: src
+      - uses: actions/checkout@v7
+        with:
+          repository: json-everything/json-everything
+          ref: 13fe1f8f63cfc878650efa0c6951c5b74b438d93
+          path: json-everything
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.405'
+      - name: Build, test, pack and consume outside the checkout
+        shell: pwsh
+        run: |
+          Copy-Item src "$env:RUNNER_TEMP/renderer" -Recurse
+          Set-Location "$env:RUNNER_TEMP/renderer"
+          ./Rehearse.ps1 -Revision $env:GITHUB_SHA -Destination "$env:RUNNER_TEMP/proof"
+      - name: Build and consume without external test fixtures
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = 'src'
+          $clean = "$env:RUNNER_TEMP/distribution"
+          $proof = "$env:RUNNER_TEMP/distribution-proof"
+          Copy-Item $source $clean -Recurse
+          Remove-Item "$clean/Tests/Interoperability/CopilotKit" -Recurse -Force
+          & "$clean/Rehearse.ps1" -Revision $env:GITHUB_SHA -Destination $proof -DistributionOnly
+          foreach ($file in 'assembly.txt', 'nupkg.txt', 'snupkg.txt', 'lookup.txt') {
+            if (Compare-Object (Get-Content "$env:RUNNER_TEMP/proof/$file") (Get-Content "$proof/$file")) {
+              throw "Unexpected distribution differences in $file"
+            }
+          }
+      - uses: actions/checkout@v7
+        with:
+          repository: a2ui-project/a2ui
+          ref: 02da109ace10e40f8914c24580cc5dfa54a631f1
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify pinned corpus and replay Basic envelopes
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m pip install --only-binary=:all: PyYAML==6.0.3
+          $upstream = (Resolve-Path upstream).Path
+          Set-Location "$env:RUNNER_TEMP/renderer"
+          python Tests/Conformance/import_fixtures.py $upstream "$env:RUNNER_TEMP/corpus"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B Tests/Conformance/generate_basic.py --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item Tests/Conformance/upstream.lock.json "$env:RUNNER_TEMP/proof/"
+          try {
+            dotnet test Tests/Contract.Tests -c Release "-p:A2UICorpus=$env:RUNNER_TEMP/corpus" --results-directory "$env:RUNNER_TEMP/proof" --logger 'trx;LogFileName=corpus.trx'
+            python -B Tests/Conformance/test_report.py "$env:RUNNER_TEMP/corpus" "$env:RUNNER_TEMP/proof/corpus.trx"
+          } finally {
+            # Hosted runners have no authorized interactive desktop. Keep native
+            # rows unsupported until the separate mounted run against this DLL.
+            python -B Tests/Conformance/report.py "$env:RUNNER_TEMP/corpus" "$env:RUNNER_TEMP/proof/corpus.trx" "$env:RUNNER_TEMP/proof/winui.jsonl"
+          }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: a2ui-local-rehearsal
+          path: |
+            ${{ runner.temp }}/distribution-proof/*.txt
+            ${{ runner.temp }}/distribution-proof/*.csv
+            ${{ runner.temp }}/proof/feed/*
+            ${{ runner.temp }}/proof/*.trx
+            ${{ runner.temp }}/corpus/**
+            ${{ runner.temp }}/proof/upstream.lock.json
+            ${{ runner.temp }}/proof/winui.coverage.json
+            ${{ runner.temp }}/proof/winui.jsonl
+            ${{ runner.temp }}/proof/*.txt
+            ${{ runner.temp }}/proof/*.csv
+            ${{ runner.temp }}/proof/*.nuspec
+          if-no-files-found: error
