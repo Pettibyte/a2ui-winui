@@ -373,10 +373,14 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
         }
     }
 
+    private SurfaceActions? Actions => !_disposed && _active && Checks.IsValid && session != null
+        ? new SurfaceActions(id, surface, scope, catalog, session) : null;
+
+    internal bool TryDispatchEvent(string name, JsonObject? context) =>
+        Actions?.TryDispatchEvent(name, context, Lifetime) == true;
+
     internal Task<bool> InvokeAsync(JsonObject action, JsonObject? metadata = null, Action<JsonNode?>? completed = null) =>
-        !_disposed && _active && Checks.IsValid && session != null
-            ? new SurfaceActions(id, surface, scope, catalog, session).InvokeAsync(action, View, _detached.Token, metadata, completed)
-            : Task.FromResult(false);
+        Actions?.InvokeAsync(action, View, Lifetime, metadata, completed) ?? Task.FromResult(false);
 
     internal Task WhenSettledAsync() => Task.WhenAll(_bindings.Select(binding => binding.Completion));
 

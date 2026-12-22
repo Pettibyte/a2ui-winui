@@ -42,6 +42,7 @@ internal interface IComponentContext
     /// <summary>Resolves the authored event or function action at interaction time through the session.
     /// False means rejected, failed or cancelled.</summary>
     Task<bool> InvokeAsync(JsonObject action, JsonObject? metadata = null);
+    bool TryDispatchEvent(string name, JsonObject? context);
     /// <summary>Registers native event removal or other cleanup with the occurrence. Cleanup runs once on the UI thread.</summary>
     void OnDispose(Action cleanup);
 }

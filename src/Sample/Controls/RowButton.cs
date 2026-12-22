@@ -25,6 +25,10 @@ public sealed class RowButton : Button
     public bool Rename(string name) => _node.Props.TryWrite("value", name);
     public Task<bool> ConfirmAsync() => _node.InvokeAsync("action");
 
+    /// <summary>Send the selected command with a stable row ID, or no fields for a dismissal.</summary>
+    public bool TrySendCommand(string name, string? rowId = null) =>
+        _node.TryDispatchEvent(name, rowId == null ? null : new JsonObject { ["row_id"] = rowId });
+
     /// <summary>Bind a portable document. Row values arrive as resolved function arguments.</summary>
     public static Catalog CreateCatalog(Action<RowButton>? mounted = null)
     {

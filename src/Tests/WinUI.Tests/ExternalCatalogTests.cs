@@ -1,10 +1,60 @@
 // Public-only sample library. The same catalog must respect each router's activation policy.
+using System.Text.Json.Nodes;
 using A2UI.WinUI.Hosting;
 using Microsoft.UI.Xaml.Controls;
 using RendererSample.Controls;
 
 internal static class ExternalCatalogTests
 {
+    private sealed class RecordingPeer : IVersionOnePeer
+    {
+        internal List<JsonObject> Messages { get; } = [];
+
+        public bool TrySend(JsonObject envelope, JsonObject? metadata)
+        {
+            Messages.Add(envelope);
+            return true;
+        }
+    }
+
+    private static void CheckEvents(StackPanel panel, string create)
+    {
+        var peer = new RecordingPeer();
+        var rows = new List<RowButton>();
+        using var router = A2UIRouter.Create(panel.DispatcherQueue);
+        router.EnableVersionOne(new()
+        {
+            Catalogs = [RowButton.CreateCatalog(rows.Add)], Peer = peer,
+            AllowDisclosure = (message, _) => (string?)message["action"]?["context"]?["row_id"] != "private"
+        });
+        router.VersionOneCreated += surface => panel.Children.Add(surface.Root);
+        router.Push(JsonNode.Parse(create)!.ToJsonString());
+        if (!rows[0].TrySendCommand("view", "location-123") ||
+            !rows[1].TrySendCommand("edit", "location-456") ||
+            !rows[1].TrySendCommand("dismiss") || peer.Messages.Count != 3)
+            throw new InvalidOperationException("External command enqueue");
+        CheckEvent(0, "view", """{"row_id":"location-123"}""");
+        CheckEvent(1, "edit", """{"row_id":"location-456"}""");
+        CheckEvent(2, "dismiss", "{}");
+        if (rows[0].TrySendCommand("view", "private") || rows[0].TrySendCommand(" ") || peer.Messages.Count != 3)
+            throw new InvalidOperationException("Denied command reached peer");
+        panel.Children.Clear();
+        router.Dispose();
+        if (!rows[1].Retired || rows[1].TrySendCommand("edit", "location-456") || peer.Messages.Count != 3)
+            throw new InvalidOperationException("Disposed command source retained authority");
+        Console.WriteLine("External events: row IDs, dismissal, denial and disposal passed");
+
+        void CheckEvent(int index, string name, string context)
+        {
+            var message = peer.Messages[index];
+            if ((string?)message["version"] != "1.0" || message["action"] is not JsonObject action ||
+                (string?)action["surfaceId"] != "demo" || (string?)action["sourceComponentId"] != "row" ||
+                (string?)action["name"] != name || !DateTimeOffset.TryParse((string?)action["timestamp"], out _) ||
+                action.ContainsKey("metadata") || !JsonNode.DeepEquals(action["context"], JsonNode.Parse(context)))
+                throw new InvalidOperationException($"Unexpected external event {index}");
+        }
+    }
+
     private static void CheckFallbacks(StackPanel panel)
     {
         var document = BasicCatalog.V1.Derive("unbound", [Catalog.Keep("Text")], []).ToJson();
@@ -47,6 +97,7 @@ internal static class ExternalCatalogTests
                "label":{"@call":"rowLabel","args":{"name":{"@path":"name"},"index":{"@call":"@index"}}},
                "action":{"functionCall":{"@call":"confirm"}}}]}}
             """;
+        CheckEvents(panel, create);
         var mounted = new List<RowButton>();
         var catalog = RowButton.CreateCatalog(mounted.Add);
         using var denied = Create(false);

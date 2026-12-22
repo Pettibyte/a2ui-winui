@@ -1,7 +1,14 @@
-# Native A2UI v0.8 and 1.0 Text preview
+# Native A2UI v0.8 and 1.0 Basic catalog preview
 
-Version 0.8 remains the default. The opt-in 1.0 preview renders Text, not the
-entire Basic catalog. Schema support does not mean that a control is available.
+Version 0.8 remains the default. The opt-in 1.0 preview registers 18 Basic
+controls and 14 functions. The runtime provides `@index` separately. Registration
+does not authorize a function call, remote media or model disclosure.
+
+By default the router rejects an invalid component tree. A local host can set
+`VersionOneHost.ShowInitialFallbacks` to show an inert layout for an unknown
+Basic type or cycle during non-strict initial creation. Only static containers
+render. No rejected definitions become live. Send a complete valid replacement
+to recover. A bad update never replaces a live tree.
 
 ### Build from source
 
@@ -103,6 +110,110 @@ Version 1.0 uses the exact string `"1.0"`. Each message contains one operation.
 Both versions share the 64-surface limit. Delete a surface before reusing its ID.
 A 1.0 surface allows 2,000 definitions and 2,000 mounted occurrences. The native
 tree depth limit is 64. Missing children can arrive in a later message.
+
+## Register host catalogs
+
+Use `A2UI.WinUI.Hosting` to define a component once and reuse it across catalogs.
+A builder runs on the UI thread. Return a fresh, unparented element for each occurrence.
+
+```csharp
+var caption = new ComponentImplementation("Caption",
+    ComponentSchema.Object(required: [Property.DynamicString("text")]), node =>
+    {
+        var label = new TextBlock();
+        node.Props.Observe("text", value => label.Text = value?.ToString() ?? "");
+        return label;
+    });
+var example = new Catalog("example", [caption]);
+renderer.EnableVersionOne(new VersionOneHost { Catalogs = [BasicCatalog.V1, example] });
+```
+
+Omit `Catalogs` for Basic alone. An explicit list replaces that default.
+Select the surface default with `catalogId` and override it on a component
+with `@catalogId`. Registration order never selects the default.
+The standalone sample imports Caption from a separate library. Its Host catalog
+command combines a Basic Text heading and a row template inside Frame.
+
+For an existing local document, use `Catalog.FromJson(document).WithComponent("Caption", builder)`.
+WinUI supports a subset of JSON Schema 2020-12. An unsupported assertion
+such as `minLength` or `prefixItems` rejects the whole catalog at import.
+The error identifies the field. Partial rendering does not bypass this check.
+
+The host decides whether to render a partial catalog. The catalog document
+cannot opt in. By default, registration requires a builder for every component.
+To inspect a catalog before all builders are ready, configure the host:
+
+```csharp
+var preview = Catalog.FromJson(document);
+renderer.EnableVersionOne(new VersionOneHost
+{
+    Catalogs = [preview],
+    PartialCatalogIds = [preview.Id]
+});
+```
+
+List the catalog in `Catalogs` or register it with `AddCatalog`. Its ID alone
+does not register it. WinUI still validates declared components without
+builders, even in strict mode. It does not advertise incomplete catalogs.
+
+For undeclared types, the host must separately set `AllowUnknownComponents`
+to `true` and use relaxed validation. Strict validation rejects them.
+`Fallbacks.Error` handles missing builders and permitted unknown types.
+`Fallbacks.Pending` handles late definitions. Return a new native element
+each time or null for no view. See **Partial catalog** in the sample.
+
+`ToJson()` returns a detached
+document without executable code. If registration fails, correct the indicated
+entry and retry. No partial set becomes visible.
+
+```csharp
+var combined = BasicCatalog.V1.Derive("combined",
+    [Catalog.Keep("Text"), Catalog.Add(caption)], [Catalog.Keep("formatNumber")]);
+renderer.AddCatalog(combined);
+var capabilities = renderer.GetRendererCapabilities();
+```
+
+Use typed selections to combine libraries without registering the originals:
+
+```csharp
+var report = Catalog.Compose("report",
+    [BasicComponents.Text, BasicComponents.Column, example.Components["Caption"]],
+    [BasicFunctions.FormatNumber]);
+var compact = report.Select("compact", [ComponentSelection.Keep("Text")], []);
+```
+
+For `Select` and `Derive`, omitted lists retain all entries of that kind.
+Empty lists retain none. `renderer.Catalogs` returns a registration-order
+snapshot, including catalogs that the renderer cannot advertise.
+Additions affect future surfaces only. Reset removes surfaces but keeps catalogs.
+Query capabilities on the owning UI thread. Only request inline documents
+when the agent accepts them. The host decides whether to send the result.
+
+Use `FunctionImplementation` for a bounded pure local function or an explicit
+agent route. For an imported declaration, use `WithFunction`. The schema
+alone grants no execution rights. Incomplete catalogs are not advertised.
+
+Use `node.ObserveChildren` to arrange child views by property name. The
+renderer resolves child references and template rows. Use `node.Props.TryWrite`
+for direct bindings and `node.InvokeAsync` for an authored action property.
+Register native handler removal with `node.OnDispose`. Stop asynchronous work
+when `node.Lifetime` is canceled. Do not block or reenter the router in callbacks.
+
+For an event you construct during an interaction, call `TryDispatchEvent`
+on the UI thread. Pass the event name, not a property name:
+
+```csharp
+bool queued = node.TryDispatchEvent(commandName, new JsonObject { ["row_id"] = selectedRow.Id });
+bool dismissed = node.TryDispatchEvent(dismissalName); // context: {}
+```
+
+The renderer copies the JSON object into `action.context` as data. It does
+not evaluate paths or calls. The optional second argument to `InvokeAsync`
+is metadata, not context. Both paths use the mounted component and surface
+IDs, the host clock, validation checks and the session disclosure policy.
+A blank name, inactive or disposed node, blocking or pending check, missing
+peer, denied disclosure or rejected enqueue returns false. True means only
+that the peer queued the event. See `Sample/Controls/RowButton.cs`.
 
 ## Test a renderer extension
 
@@ -284,8 +395,16 @@ Without both, the router cannot send. To permit `sendDataModel`, also set
 of every opted-in surface in transport metadata. Refuse synchronization if
 any field is sensitive. Version 1.0 models do not appear in legacy snapshots.
 
-Before mounting a surface, call `DeclareAgentFunction` to allow a specific
-outbound function. Use `RegisterAgentCallable` only for operations that the
+**Migration for connected hosts:** `EnableVersionOne` now defaults to
+`AgentRoutingMode.ProtocolFallback`. With a peer and disclosure callback,
+a schema-only function or an undeclared name in a resolved catalog can
+produce a request. Strict validation still rejects undeclared names.
+Review disclosure approval for the full envelope and metadata. To keep an
+allowlist, set `AgentRouting = AgentRoutingMode.ExplicitOnly` and call
+`DeclareAgentFunction` before mounting. An explicit
+`ConfigureAgentRouting(id, declarations, allowUndeclared: false)` restricts
+that catalog even under the default. Local failure never triggers forwarding.
+ Use `RegisterAgentCallable` only for operations that the
 peer can invoke. Validate resolved arguments. Handlers must return promptly,
 honor cancellation and check authority at the point of any side effect.
 The host must verify a physical gesture before it permits `OpenUrl`.
@@ -301,24 +420,84 @@ The Companion adapter sends a tagged 0.8 action through `agent.request`.
 It does not establish a bidirectional 1.0 session. No installed Gateway
 capability or correlated reply route was verified. Do not use chat for RPC.
 
+## Author typed component properties and calls
+
+Use `BasicShapes` to build the JSON for a component or a function call.
+The compiler checks required members, scalar types and enum choices.
+For example, bind a number to the model and display the formatted result:
+
+```csharp
+var price = new BasicShapes.FormatNumberArgs
+{
+    Value = CatalogValue<double>.Path("/price"),
+    Grouping = true
+};
+var label = new BasicShapes.TextProps
+{
+    Text = CatalogValue<string>.Call(price.ToJson()),
+    Variant = BasicShapes.TextPropsVariantOption.Caption
+}.ToJson();
+label["id"] = "priceLabel";
+```
+
+`ToJson()` returns a fresh object. Use `BasicShapes.TextProps.Fields.Text.Name`
+for the wire name, or `.From(BasicComponents.Text.Schema)` to copy the property
+and its original constraints. Local references still need their catalog definitions.
+Use `CatalogChildren.Items("a", "b")` for a list or
+`CatalogChildren.Template("item", "/rows")` for a repeated child.
+
+For your own 1.0 catalog, run the generator from the renderer source directory.
+Compile its output in your application with a reference to A2UI.WinUI.
+
+```powershell
+python -B Tests/Conformance/generate_basic.py --catalog partner.json --name PartnerShapes --output PartnerShapes.g.cs
+```
+
+Use a separate output file per catalog. Add `--check` to detect stale output.
+The generator rejects ambiguous C# names. Open unions and untyped values
+remain JSON nodes. The generator does not install builders, grant permissions
+or replace validation. Import the original document with `Catalog.FromJson`.
+The host still checks constraints, function arguments and catalog references.
+
+## Refresh Basic definitions
+
+After verifying the pinned documents with `import_fixtures.py`, run
+`python -B Tests/Conformance/generate_basic.py` from this directory. Review
+the generated C# alongside the independent inventory in
+`Tests/Conformance/catalog.json`. Use `--check` to detect drift without editing
+the checkout. Builds use the checked-in definitions and do not run Python.
+
 ## Reproduce pinned checks
 
 The build and offline tests need no checkout of the upstream repository.
+Both modes check the production catalog, factories, legacy registry and source
+identity. Only the expanded run compares them with imported files. See
+[Acceptance and pin review](Tests/Conformance/acceptance.md) for offline TRX
+verification, mode switching and candidate comparison.
 For the expanded checks, use Python 3.10 or later with PyYAML 6.0.3.
+The transcript step requires a trusted upstream checkout and Python 3.12+
+with pytest and the pinned Python agent and core dependencies. Set
+`$agentPython` to that interpreter. It runs the parser in a temporary archive.
 Set `$upstream` to a read-only Git checkout containing the revision in
 `Tests/Conformance/upstream.lock.json`. Use a fresh directory outside it.
 
 ```powershell
 $results = Join-Path $env:TEMP ([guid]::NewGuid())
 $corpus = Join-Path $results corpus
-python Tests/Conformance/import_fixtures.py $upstream $corpus
+python -B -X utf8 Tests/Conformance/import_fixtures.py $upstream $corpus
+& $agentPython -B -X utf8 Tests/Conformance/agent_wire.py $upstream $corpus
 dotnet test Tests/Contract.Tests -c Release "-p:A2UICorpus=$corpus" --results-directory $results --logger 'trx;LogFileName=corpus.trx'
+python -B Tests/Conformance/test_baseline.py $corpus
 python -B Tests/Conformance/test_report.py $corpus "$results/corpus.trx"
 $env:A2UI_CORPUS = $corpus
-dotnet run --project Tests/WinUI.Tests -c Release | Tee-Object "$results/native.log"
-python -B Tests/Conformance/report.py $corpus "$results/corpus.trx" "$results/winui.jsonl" --native "$results/native.log"
+$env:A2UI_RECEIPTS = Join-Path $results native.jsonl
+try { dotnet run --project Tests/WinUI.Tests -c Release | Tee-Object "$results/native.log" }
+finally { Remove-Item Env:A2UI_RECEIPTS }
+python -B Tests/Conformance/report.py $corpus "$results/corpus.trx" "$results/winui.jsonl" --native "$results/native.jsonl"
 ```
 
+Run `--require-integrated` on the same inputs to check every supported case,
+production registrations, mounted examples and the build-time source identities.
 Check each exit code. Use `--require-phase-1b` to fail on missing foundation
 results. Inspect `winui.foundation.json` for whole cases due now, individual
 shared assertions, safety checks and gallery stages. A missing test stays
@@ -329,10 +508,14 @@ differences. A shared pass does not change `winui.jsonl`. The strict
 four intentional differences. It is not a Windows acceptance gate. The manifest distinguishes unsupported cases from out-of-scope
 versions in the skip reason. This is not an upstream harness registration.
 
+See [receipt protocol v1](Tests/Conformance/receipts.md) for the two transports,
+the schema, test identity rules and examples. Always use fresh output paths.
+Do not pass diagnostic stdout or historical RC4 logs to the current reader.
+
 The contract suite checks parsing and component shape for 43 Basic examples.
-The native log records surface creation, component errors and actual mounting
+The native receipt file records surface creation, component errors and actual mounting
 separately. A created surface can still have no mounted child. Use a fresh
-log from the same renderer binary. Without desktop permission, omit the
+receipt file from the same renderer binary. Without desktop permission, omit the
 native command and `--native`. The upstream schema runner is a separate CI job.
 
 ## Rehearse packages

@@ -12,6 +12,21 @@ namespace A2UI.WinUI.Actions;
 /// <summary>Resolve arguments at invocation, not mount. Never infer activation from a protocol message.</summary>
 internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingScope scope, NativeCatalog catalog, VersionOneSession session)
 {
+    private JsonObject EventBody(string name, JsonObject context) => new()
+    {
+        ["surfaceId"] = surface.Id, ["sourceComponentId"] = id, ["name"] = name,
+        ["timestamp"] = session.Host.Clock.GetUtcNow().ToString("O"),
+        ["context"] = context,
+    };
+
+    internal bool TryDispatchEvent(string name, JsonObject? context, CancellationToken cancellation)
+    {
+        if (cancellation.IsCancellationRequested || string.IsNullOrWhiteSpace(name)) return false;
+        // Interaction data is already resolved. Never evaluate @path or @call in a payload.
+        var body = EventBody(name, context?.DeepClone().AsObject() ?? new JsonObject());
+        return session.Send("action", body, surface, cancellation);
+    }
+
     internal async Task<bool> InvokeAsync(JsonObject action, FrameworkElement source, CancellationToken cancellation, JsonObject? metadata = null, Action<JsonNode?>? completed = null)
     {
         if (cancellation.IsCancellationRequested) return false;
@@ -65,12 +80,7 @@ internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingS
                             return false;
                         }
                     }
-                var body = new JsonObject
-                {
-                    ["surfaceId"] = surface.Id, ["sourceComponentId"] = id, ["name"] = eventName,
-                    ["timestamp"] = session.Host.Clock.GetUtcNow().ToString("O"),
-                    ["context"] = context,
-                };
+                var body = EventBody(eventName, context);
                 if (metadata != null) body["metadata"] = metadata.DeepClone();
                 if (evt.ContainsKey("userMessage"))
                 {

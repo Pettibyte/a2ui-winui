@@ -123,7 +123,10 @@ A builder receives a `ComponentNode` for one mounted occurrence: `Props`
 reads and writes the resolved definition (`Observe`, `TryGetValue`,
 `TryWrite`), `ObserveChildren` supplies an ordered snapshot of child views,
 `ObserveChecks` reports pending and valid state, `InvokeAsync` dispatches an
-authored action, and `OnDispose` registers cleanup. Values are detached;
+authored action, `TryDispatchEvent` queues a named event whose context is
+literal JSON copied into `action.context` — no path or call is evaluated —
+and `OnDispose` registers cleanup. A `true` return means only that the peer
+queued the event, not that it was delivered. Values are detached;
 writing one cannot mutate the catalog, another occurrence or the model.
 
 ### Derive and compose

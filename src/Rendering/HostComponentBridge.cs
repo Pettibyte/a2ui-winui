@@ -197,6 +197,8 @@ internal sealed class HostComponentContext(MountedComponent mount, IReadOnlyList
 
     public Task<bool> InvokeAsync(JsonObject action, JsonObject? metadata = null) => mount.InvokeAsync(action.DeepClone().AsObject(), metadata?.DeepClone().AsObject());
 
+    public bool TryDispatchEvent(string name, JsonObject? context) => mount.TryDispatchEvent(name, context);
+
     public void OnDispose(Action cleanup) => mount.Own(new Renderers.RendererCleanup(() =>
     {
         try { cleanup(); }

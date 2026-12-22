@@ -70,6 +70,12 @@ public sealed class ComponentNode
     public void ObserveChecks(Action<bool, bool> apply) => _context.ObserveChecks(apply);
     public void OnDispose(Action cleanup) => _context.OnDispose(cleanup);
 
+    /// <summary>Queue a named event from this occurrence on the UI thread. Context is literal JSON,
+    /// not expressions or metadata. Omitted context sends {}. True means the peer accepted the event,
+    /// not that it was delivered. Inactive occurrences, failed checks and denied disclosure return false.</summary>
+    public bool TryDispatchEvent(string name, JsonObject? context = null) =>
+        _context.TryDispatchEvent(name, context);
+
     /// <summary>Invoke an authored action property in this occurrence's current scope.</summary>
     public Task<bool> InvokeAsync(string name, JsonObject? metadata = null) =>
         _definition[name] is JsonObject action ? _context.InvokeAsync(action, metadata) : Task.FromResult(false);
