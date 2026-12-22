@@ -75,12 +75,6 @@ internal static class ChoicePickerAdapter
             mount.WriteProperty("value", array);
         }
 
-        IReadOnlyList<string> Ordered(IEnumerable<string> values)
-        {
-            var chosen = new HashSet<string>(values, StringComparer.Ordinal);
-            return states.Select(state => state.Value).Where(chosen.Contains).ToList();
-        }
-
         void Toggle(string value)
         {
             if (guard.Applying) return;
@@ -92,7 +86,7 @@ internal static class ChoicePickerAdapter
                 if (!next.Contains(value)) { next.Clear(); next.Add(value); }
             }
             else if (!next.Remove(value)) next.Add(value);
-            Commit(Ordered(next));
+            Commit(next);
         }
 
         void OnChipClicked(object sender, RoutedEventArgs _) => Toggle((string)((FrameworkElement)sender).Tag!);
@@ -104,11 +98,13 @@ internal static class ChoicePickerAdapter
             Commit(tag == null ? [] : [tag]);
         }
 
-        void OnListSelection(object? sender, SelectionChangedEventArgs _)
+        void OnListSelection(object? sender, SelectionChangedEventArgs change)
         {
             if (guard.Applying || list == null) return;
-            var chosen = list.SelectedItems.OfType<ListViewItem>().Select(item => item.Tag).OfType<string>();
-            Commit(Ordered(chosen));
+            // ListView can enumerate in visual order after a model refresh.
+            var removed = change.RemovedItems.OfType<ListViewItem>().Select(item => item.Tag).OfType<string>();
+            var added = change.AddedItems.OfType<ListViewItem>().Select(item => item.Tag).OfType<string>();
+            Commit(selected.Except(removed).Union(added).ToList());
         }
 
         // TextChanging is delivered synchronously with the new text already in sender.Text;

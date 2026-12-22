@@ -53,8 +53,8 @@
       "nativeType": "Microsoft.UI.Xaml.Controls.ListView",
       "initialTags": ["r", "b"],
       "initialSummary": "[\"r\",\"b\"]",
-      "afterAdd": ["r", "g", "b"],
-      "afterRemove": ["g", "b"],
+      "afterAdd": ["r", "b", "g"],
+      "afterRemove": ["b", "g"],
       "afterModel": ["b"]
     },
     "update": { "path": "/sel", "value": ["b"] }

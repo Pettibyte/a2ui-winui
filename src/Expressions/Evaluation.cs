@@ -120,14 +120,21 @@ internal sealed class Evaluation(SurfaceData data, BindingScope scope, string? d
     internal IReadOnlySet<string>? AvailableCatalogs { get; init; }
     internal Func<bool>? ActionActivation { get; init; }
     internal bool SequentialArguments { get; init; }
+    internal Action? OnMissing { get; init; }
     internal Action<string>? OnRead { get; init; }
     internal Action<string>? TemplateFailure { get; init; }
     private int _remaining = MaxOperations;
     private int _characters = DataModelStore.MaxStringValueLength;
     internal HashSet<string> Dependencies { get; } = new(StringComparer.Ordinal);
 
+    // Only for native display. Wire payloads and size accounting use the default JSON encoder.
+    private static readonly JsonSerializerOptions DisplayJson = new()
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
     internal static string Display(JsonNode? value) => value is null ? string.Empty :
-        value.GetValueKind() == JsonValueKind.String ? value.GetValue<string>() : value.ToJsonString();
+        value.GetValueKind() == JsonValueKind.String ? value.GetValue<string>() : value.ToJsonString(DisplayJson);
 
     private void Charge(int depth)
     {
@@ -140,7 +147,9 @@ internal sealed class Evaluation(SurfaceData data, BindingScope scope, string? d
         Dependencies.Add(key);
         if (Dependencies.Count > MaxDependencies) throw new FormatException("Too many bindings.");
         OnRead?.Invoke(key);
-        return data.Read(key);
+        var value = data.Read(key, out bool found);
+        if (!found) OnMissing?.Invoke();
+        return value;
     }
 
     // Preflight the entire static tree before any sibling can run. Template calls

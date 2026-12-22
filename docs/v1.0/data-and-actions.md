@@ -40,6 +40,20 @@ that change back to a native control must not generate another edit.
 Replacing the array must release obsolete subscriptions and rebind reused
 rows. A callback from an old row must not edit its replacement.
 
+For a multiple-selection ChoicePicker, both chips and lists append a new
+selection to the existing array. Removing and selecting an item again moves
+it to the end. Filtering does not reorder the array. An event context bound
+to that array receives the same order.
+
+Slider `steps` counts divisions. Use a positive integer no larger than
+2,147,483,647. The spellings `4`, `4.0` and `4e0` all mean four divisions.
+A fractional count or a value outside the native range rejects the definition.
+
+A native component can [read and observe a row](../../src/README.md#read-and-observe-an-occurrence)
+without adding an expression. Only give trusted components access. They can
+read other rows through absolute paths. Replacing a row with an explicit
+null field notifies observers even if that field was previously absent.
+
 ## Expressions
 
 Use `{"@call":"formatString","args":{"value":"Hello ${/name}"}}` to
@@ -88,6 +102,29 @@ verify current activation of the originating control and approve the URL.
 Focus, a remote call and a nested expression are not physical gestures.
 Do not replay an action when a check or permission changes.
 
+Before forwarding an agent function call, WinUI validates the resolved
+arguments and fills absent optional fields with declared defaults. This
+includes objects in arrays and properties reached through local references
+and successful branches. An explicit null is not an absent field. Supply
+required arguments yourself. Defaults cannot make a failed branch eligible.
+The completed arguments must still satisfy the host and route contracts.
+
+For a native component, [invoke the authored action](../../src/README.md#handle-actions)
+to obtain the detached answer or a local failure. Use `TryDispatchEvent`
+for a constructed event instead. Its context and user message are literal.
+Action metadata is explicit and separate from surface and transport metadata.
+
+For a search built from input, call `node.CallAgentAsync("search", args, token)`.
+The arguments are literal JSON. Select `AgentRoutingMode.ExplicitOnly` for
+an allowlist. Local calls never fall through to the peer. Cancel obsolete
+searches and check the token and occurrence lifetime before using the answer.
+Cancellation after enqueue cannot undo remote work.
+
+[Component lookup and local metadata](../../src/README.md#read-and-observe-an-occurrence)
+do not provide another way to mount controls or send data. Repeated rows
+share definition metadata. Store per-row values in the model instead if
+they should participate in model binding and authorized synchronization.
+
 ## Delivery and disclosure
 
 `VersionOneHost` without a peer is local only. To send, supply both
@@ -106,3 +143,9 @@ A true return means accepted by the local queue, not delivered, executed
 or acknowledged. Correlate replies by call ID within the same session.
 On expiry, deletion or disconnect, discard obsolete results rather than
 replaying side effects. See [session ownership](architecture.md).
+
+Set `VersionOneHost.Diagnostic` to distinguish disclosure denial, a rejected
+enqueue and a message that exceeds the combined 1,048,576-character limit.
+If the synchronized models leave too little room, reduce or remove a model.
+Read `router.Capacity` before either ID history reaches zero. Resetting the
+surfaces does not free IDs. See [connection monitoring and recovery](../../src/README.md#monitor-a-version-10-connection).

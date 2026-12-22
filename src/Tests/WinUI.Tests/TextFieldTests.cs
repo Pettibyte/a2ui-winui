@@ -28,6 +28,7 @@ internal static class TextFieldTests
         Variants(panel, fixture);
         await SnapshotsAsync(panel, fixture);
         await BindingAsync(panel, fixture);
+        await NumberAsync(panel, fixture);
         await ChecksAsync(panel);
         await PendingRecoveryAsync(panel);
         await ObscuredAsync(panel);
@@ -109,6 +110,43 @@ internal static class TextFieldTests
             Check(panel.Children.Count == 0, name + ": teardown");
         }
         router.ResetAll();
+    }
+
+    private static async Task NumberAsync(StackPanel panel, JsonNode fixture)
+    {
+        using var router = CardHarness.Create(panel, "TextField", A2UI.WinUI.Rendering.Renderers.TextField.Factory, Siblings());
+        VersionedSurface? surface = null;
+        router.VersionedCreated += s => { surface = s; panel.Children.Add(s.Root); };
+        router.SurfaceDeleted += (_, _) => panel.Children.Clear();
+        var definition = JsonNode.Parse("""
+            {"id":"root","component":"TextField","label":"Amount","variant":"number","value":{"@path":"/amount"},
+             "@checks":[{"condition":{"@call":"numeric","args":{"value":{"@path":"/amount"},"min":-10}},"message":"Enter a number."}]}
+            """)!.AsObject();
+        // Use the complete Basic catalog here: the isolated card catalog omits numeric.
+        var errors = new List<string>();
+        router.Rejected += fault => errors.Add(fault.Message);
+        router.Push(CreateMessage("number", new JsonObject { ["amount"] = "" }, definition, (string)fixture["catalogId"]!));
+        if (surface == null) throw new InvalidOperationException("Number rejected: " + string.Join(", ", errors));
+        var field = (TextBox)surface.Tree!.View;
+        panel.UpdateLayout();
+        foreach (var edit in new[] { "-", "-1.", "-1.25", "abc" })
+        {
+            CardKeyboard.ReplaceText(field, edit);
+            Check(await EventuallyAsync(() => (string?)surface.Data.Read("/amount") == edit), "typed string " + edit);
+            if (edit is "-1.25" or "abc")
+                Check(surface.Tree.Checks.IsValid == (edit == "-1.25"), "numeric validation independent of writing");
+        }
+        // Exercise a single replacement without taking ownership of the user's clipboard.
+        field.SelectAll();
+        field.SelectedText = "12x";
+        Check(await EventuallyAsync(() => (string?)surface.Data.Read("/amount") == "12x"), "unfiltered replacement");
+        await CardKeyboard.PressAsync(field, Windows.System.VirtualKey.Enter);
+        Check((string?)surface.Data.Read("/amount") == "12x" && !surface.Tree.Checks.IsValid, "invalid commit preserves the string");
+        field.SelectAll();
+        await CardKeyboard.PressAsync(field, Windows.System.VirtualKey.Back);
+        Check(await EventuallyAsync(() => (string?)surface.Data.Read("/amount") == ""), "clear writes empty string");
+        router.PushFixture(Delete("number"));
+        Console.WriteLine("PASS: numeric input preserves prefixes, invalid replacements, commit and clear");
     }
 
     private static async Task BindingAsync(StackPanel panel, JsonNode fixture)

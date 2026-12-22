@@ -170,7 +170,7 @@ internal sealed class BasicSchema(string? surfaceCatalog, Func<string, string, b
             case "integer": case "number":
                 if (value?.GetValueKind() != JsonValueKind.Number) return false;
                 var n = value.Deserialize<double>();
-                return double.IsFinite(n) && (schema["type"]!.GetValue<string>() != "integer" || n == Math.Truncate(n))
+                return double.IsFinite(n) && (schema["type"]!.GetValue<string>() != "integer" || CatalogSchema.IsInteger(value))
                     && (schema["minimum"] == null || n >= schema["minimum"]!.GetValue<double>());
             case "array": return value is JsonArray array && array.Count >= (schema["minItems"]?.GetValue<int>() ?? 0) &&
                 (schema["items"] is not { } items || array.All(item => Matches(items, item)));

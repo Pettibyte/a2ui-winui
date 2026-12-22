@@ -13,9 +13,30 @@ public interface IVersionOnePeer
     bool TrySend(JsonObject envelope, JsonObject? metadata);
 }
 
+/// <summary>Local outcomes only. No peer text, payload, identifier or model path is included.</summary>
+public enum DiagnosticReason
+{
+    MissingData, Pending, EvaluationFailed, DisclosureDenied, MessageTooLarge, PeerUnavailable,
+    PeerRejected, Cancelled, HostFailure, DuplicateId, InvalidId, HistoryFull, CallLimit, Timeout, DispatchFailed
+}
+
+/// <summary>Operation is a renderer-defined name, never application data.</summary>
+public readonly record struct RendererDiagnostic(string Operation, DiagnosticReason Reason);
+
+/// <summary>Snapshot of session replay protection. Generated outbound IDs use neither history.</summary>
+public readonly record struct SessionCapacity(int IncomingRemaining, int AssignedRemaining, int DroppedReplies)
+{
+    public const int HistoryLimit = 16384;
+    public const int MaxIdLength = 256;
+    public const int MaxOutboundCharacters = Protocol.A2UIMessageParser.MaxLineLength;
+}
+
 /// <summary>Host authority for a single session. No data leaves the renderer by default.</summary>
 public sealed class VersionOneHost
 {
+    /// <summary>Optional local observer. Must be nonblocking, thread-safe and non-reentrant.</summary>
+    public Action<RendererDiagnostic>? Diagnostic { get; init; }
+
     /// <summary>Complete 1.0 catalog set. Omit for Basic only. Include BasicCatalog.V1 explicitly in a mixed set.</summary>
     public IReadOnlyList<Catalog> Catalogs
     {

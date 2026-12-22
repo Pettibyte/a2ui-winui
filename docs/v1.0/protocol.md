@@ -31,9 +31,15 @@ session, not to a particular protocol. Delete it before reusing it.
 | `updateDataModel` | Required `value`, optional string `path` | Replace a [model location](data-and-actions.md#paths-and-replacement). An omitted path targets the root. |
 | `deleteSurface` | None | Detach the view, cancel work and release the ID. Repeating deletion of an absent ID is harmless. |
 
-For Basic, send the full catalog ID as shown. Use `@catalogId` on a
-definition to select a specific available catalog. An unresolvable name is
-not permission to fetch code or substitute the v0.8 registry. Metadata uses
+For Basic, send the full catalog ID as shown. In a mixed tree, resolve each
+component by `@catalogId` and each ordinary call by `catalogId`, then use
+the surface default only when the selector is absent. With no default,
+supply explicit selectors. Never inherit the parent catalog, search the
+advertised list or substitute Basic. All selected catalogs must use 1.0.
+See [function exceptions](functions.md) and the [proposed host registration
+contract](host-catalogs.md). Catalog IDs do not authorize downloads.
+
+Metadata uses
 an `extensions` object keyed by extension identifier. Metadata is not a
 component property bag.
 

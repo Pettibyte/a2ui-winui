@@ -18,8 +18,8 @@ It names a contract, not a resource to fetch when a message arrives.
 The target includes 18 native components, 14 Basic functions and the runtime
 expression `@index`. Treat host permissions, supported upstream cases and
 catalog registration as separate decisions. This is not a claim of complete
-upstream parity, a v0.9 translator, a public plug-in API or a new Gateway
-transport. No producer can install code by naming a catalog.
+upstream parity, a v0.9 translator or a new Gateway transport. The host
+registers local catalogs. No producer can install code by naming a catalog.
 
 ## Read by task
 
@@ -30,10 +30,51 @@ transport. No producer can install code by naming a catalog.
 | Choose controls and their properties | [Basic components](components.md) |
 | Bind a repeated field or handle a click | [Data and actions](data-and-actions.md) |
 | Validate, format or combine values | [Basic functions](functions.md) |
+| Register a catalog from a separate WinUI assembly | [Register host catalogs](../../src/README.md#register-host-catalogs) |
 | Author or port a catalog | [Host catalogs](host-catalogs.md) |
+| Diagnose an unsupported schema keyword | [JSON Schema compatibility](#json-schema-compatibility) |
 | Change the native library or host boundary | [Architecture](architecture.md) |
 | Review coverage or adopt another upstream commit | [Conformance](conformance.md) |
+| Review compatibility with reference renderers | [Host catalogs](host-catalogs.md#compatibility-with-reference-renderers) |
 | Plan delivery and decide when to integrate | [Implementation](implementation.md) |
+
+## JSON Schema compatibility
+
+WinUI supports a subset of JSON Schema 2020-12. A valid third-party catalog
+can fail to import. If `Catalog.FromJson` finds an unsupported keyword, it
+rejects the entire catalog and reports the schema path and keyword. Neither
+partial rendering nor generated C# types bypass this limit.
+
+JsonSchema.Net 9.7.3 enforces local catalog assertions, including `minimum`,
+`maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`, `minLength`,
+`maxLength`, `minProperties` and `maxProperties`. WinUI still resolves references,
+tracks successful branches and applies the catalog's regex and format policies.
+It accepts `if` paired with `then`, but not `else`. See
+[HostCatalogDocument.cs](../../src/Protocol/HostCatalogDocument.cs)
+for the rules at each schema location. Do not drop a constraint just to make
+an import succeed.
+
+### When to expand support
+
+Keep the current subset until a real catalog needs another keyword. These
+tiers distinguish current support from possible extensions.
+
+| Tier | Examples | Recommendation |
+| --- | --- | --- |
+| A. Local constraints | `minLength`, `maxLength`, `exclusiveMinimum`, `minProperties` | Supported. Keep boundary tests, including Unicode characters for string lengths. |
+| B. Branches and collections | `not`, `else`, `prefixItems`, `contains`, `uniqueItems` | Use the [migration gates](host-catalogs.md#migration-gates) before extending the profile. Test which branches contribute children and bindings. |
+| C. Broad 2020-12 support | Dynamic references, recursive schemas, tracking evaluated fields across branches | Avoid building a general-purpose validator in WinUI. Assess a maintained library and the cost of integrating it with the renderer. |
+
+Start with a minimal catalog that reproduces the rejection. Pin the relevant
+[JSON Schema Test Suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite)
+cases and test both valid and invalid values through imported and code-authored
+catalogs. Update import checks and runtime enforcement together.
+
+[CatalogSchema.cs](../../src/Protocol/CatalogSchema.cs)
+also identifies child slots and dynamic properties. A rejected branch must
+not add children or bindings. Verify child order and function defaults, keep
+reference resolution local, and preserve evaluation limits. Run standalone
+A2UI conformance before documenting the new keyword as supported.
 
 ## Moving a form from v0.8
 

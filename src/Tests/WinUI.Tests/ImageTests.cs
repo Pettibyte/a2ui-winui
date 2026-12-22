@@ -46,6 +46,8 @@ internal static class ImageTests
                 ["https://example.com/slow.png"] = green,
                 ["https://example.com/slow2.png"] = green,
                 ["https://example.com/fast.png"] = teal,
+                ["https://example.com/map.png"] = await PngAsync(40, 80, 200, 64, 16),
+                ["https://example.com/tiny.png"] = await PngAsync(40, 80, 200, 8, 8),
             },
             Fallback = await PngAsync(120, 60, 160),
         };
@@ -102,7 +104,7 @@ internal static class ImageTests
             router.PushFixture(Redefine(url, variant, fit));
             Check(errors.Count == 0, "redefinition accepted");
             var mount = current!.Tree!.Children[0];
-            Check(mount.View is XamlImage or Border, "image or wrapped image");
+            Check(mount.View is XamlImage or Border or Viewbox, "image or wrapped image");
             return mount;
         }
         static XamlImage Inner(MountedComponent mount) => mount.View as XamlImage
@@ -209,12 +211,17 @@ internal static class ImageTests
         var contain = Inner(await RedefineAsync("https://example.com/fast.png", "largeFeature", "contain"));
         Check(contain.Height == 240 && contain.Stretch == Stretch.Uniform, "largeFeature with contain");
         var header = Inner(await RedefineAsync("https://example.com/fast.png", "header", "fill"));
-        Check(header.Stretch == Stretch.UniformToFill && header.HorizontalAlignment == HorizontalAlignment.Stretch, "header crops as a banner");
+        Check(header.Stretch == Stretch.Fill && header.HorizontalAlignment == HorizontalAlignment.Stretch, "explicit header fill");
+        var headerContain = Inner(await RedefineAsync("https://example.com/map.png", "header", "contain"));
+        headerContain.Width = headerContain.Height = 48;
+        await CheckBoundsAsync(headerContain, 48, 12);
         var none = Inner(await RedefineAsync("https://example.com/fast.png", null, "none"));
         Check(none.Height == 160 && none.Stretch == Stretch.None, "missing variant defaults to mediumFeature; fit none");
-        var scaleDown = Inner(await RedefineAsync("https://example.com/fast.png", null, "scaleDown"));
-        Check(scaleDown.Stretch == Stretch.Uniform, "scaleDown maps to uniform");
-        Console.WriteLine("VARIANTS: icon 24x24, avatar rounded 40, header crops, fit contain/cover/none/scaleDown mapped");
+        var small = await RedefineAsync("https://example.com/tiny.png", "icon", "scaleDown");
+        await CheckBoundsAsync(small.View, 8, 8);
+        var large = await RedefineAsync("https://example.com/map.png", "icon", "scaleDown");
+        await CheckBoundsAsync(large.View, 24, 6);
+        Console.WriteLine("VARIANTS: icon 24x24, avatar rounded 40, explicit header fit and scaleDown bounds passed");
 
         // Phase 7: teardown. A pending load is cancelled on delete, subscriptions end
         // and a late model write or late response cannot touch the detached view.
@@ -251,10 +258,26 @@ internal static class ImageTests
     private static ComponentFactory LeafSubstitute(string name) => new(_ => true, _ => [],
         (_, _) => new Border { Child = new TextBlock { Text = name } });
 
-    internal static async Task<byte[]> PngAsync(byte r, byte g, byte b)
+    private static async Task CheckBoundsAsync(FrameworkElement frame, int width, int height)
     {
-        const int width = 64;
-        const int height = 48;
+        var image = frame is Viewbox box ? (XamlImage)box.Child : (XamlImage)frame;
+        await WaitUntilAsync(() => image.Source is BitmapImage { PixelWidth: > 0 }, "decoded image");
+        frame.UpdateLayout();
+        var bitmap = new RenderTargetBitmap();
+        await bitmap.RenderAsync(frame);
+        var pixels = (await bitmap.GetPixelsAsync()).ToArray();
+        var opaque = Enumerable.Range(0, pixels.Length / 4).Where(i => pixels[4 * i + 3] >= 128).ToArray();
+        Check(opaque.Length > 0, "image has visible pixels");
+        var columns = opaque.Select(i => i % bitmap.PixelWidth);
+        var rows = opaque.Select(i => i / bitmap.PixelWidth);
+        double scale = frame.XamlRoot.RasterizationScale;
+        int w = columns.Max() - columns.Min() + 1, h = rows.Max() - rows.Min() + 1;
+        Check(Math.Abs(w - width * scale) <= 1 && Math.Abs(h - height * scale) <= 1,
+            $"image bounds {w}x{h} pixels, expected {width}x{height} at {scale}");
+    }
+
+    internal static async Task<byte[]> PngAsync(byte r, byte g, byte b, uint width = 64, uint height = 48)
+    {
         var pixels = new byte[width * height * 4];
         for (int i = 0; i < pixels.Length; i += 4)
         {

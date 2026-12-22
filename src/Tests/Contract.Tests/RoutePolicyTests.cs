@@ -9,6 +9,36 @@ public sealed class RoutePolicyTests : IVersionOnePeer
     private readonly List<JsonObject> _sent = [];
     public bool TrySend(JsonObject envelope, JsonObject? metadata) { _sent.Add(envelope); return true; }
 
+    [Fact]
+    public async Task ForwardOnlyApplicableItemDefaultsAndPreserveNull()
+    {
+        var declaration = JsonNode.Parse("""
+            {"returnType":"string","properties":{"args":{"type":"object","required":["rows"],
+              "properties":{"options":{"default":{},"properties":{"tax":{"default":true}}},
+                "rows":{"type":"array","items":{"oneOf":[
+                {"required":["other"],"properties":{"phantom":{"default":true}}},
+                {"properties":{"quantity":{"type":["integer","null"],"default":1}}}
+              ]}}}}}}
+            """)!.AsObject();
+        var host = new VersionOneHost { Peer = this, AllowDisclosure = (_, _) => true };
+        var doc = new Catalog("custom", functions: [new("lookup", declaration)]).ToJson();
+        var rows = doc["functions"]!["lookup"]!["properties"]!["args"]!["properties"]!["rows"]!;
+        doc["$defs"]!["Row"] = rows["items"]!.DeepClone();
+        rows["items"] = new JsonObject { ["$ref"] = "#/$defs/Row" };
+        var registry = NativeCatalog.Create(host, [Catalog.FromJson(doc)], null);
+        Assert.Throws<SurfaceFault>(() => registry.RemoteCall("custom", "lookup", new()));
+        using var surface = new SurfaceContext("s", "custom", new(new JsonObject()), false);
+        using var session = new VersionOneSession(host, _ => false, () => [surface]);
+        var request = registry.RemoteCall("custom", "lookup", JsonNode.Parse("""{"rows":[{},{"quantity":null}]}""")!.AsObject());
+        var pending = session.CallAgentAsync(surface, request, default, "order");
+        session.Accept(new() { ["functionCallId"] = "order", ["value"] = "done" });
+        Assert.Null((await pending).Error);
+        Assert.True(JsonNode.DeepEquals(Assert.Single(_sent), JsonNode.Parse("""
+            {"version":"1.0","callAgentFunction":{"surfaceId":"s","functionCallId":"order",
+              "callFunction":{"@call":"lookup","catalogId":"custom","args":{"options":{"tax":true},"rows":[{"quantity":1},{"quantity":null}]}}}}
+            """)));
+    }
+
     [Theory]
     [InlineData("reset")]
     [InlineData("delete")]

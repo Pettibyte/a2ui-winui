@@ -5,8 +5,8 @@
 //       dynamicBooleans: [("grouping", false)]);
 // The DynamicBoolean declaration is required: it coerces a resolved validation
 // object into the boolean this handler receives. Omitted optional arguments stay
-// absent, so grouping defaults to true and decimals falls back to the platform's
-// natural representation. A missing value argument throws; a resolved null or
+// absent, so grouping defaults to true and omitted decimals uses at most
+// three fractional digits. A missing value argument throws; a resolved null or
 // unparseable value returns an empty string.
 using System.Globalization;
 using System.Text.Json;
@@ -47,14 +47,23 @@ internal static class FormatNumber
                 throw new FormatException("formatNumber grouping must be a boolean.");
         }
         var culture = environment.Locale;
-        if (places is int digits)
-        {
-            if (digits <= RoundableFractionDigits)
-                number = Math.Round(number, digits, MidpointRounding.AwayFromZero);
-            return number.ToString((grouping ? "N" : "F") + digits.ToString(CultureInfo.InvariantCulture), culture);
-        }
-        var text = number.ToString(null, culture);
-        return grouping ? Group(text, culture) : text;
+        const int defaultPrecision = 3;
+        int digits = places ?? defaultPrecision;
+        if (digits <= RoundableFractionDigits)
+            number = Math.Round(number, digits, MidpointRounding.AwayFromZero);
+        var text = number.ToString((grouping ? "N" : "F") + digits.ToString(CultureInfo.InvariantCulture), culture);
+        if (places != null) return text;
+
+        // Trim only the fractional part, preserving locale-specific negative suffixes.
+        var separator = culture.NumberFormat.NumberDecimalSeparator;
+        int point = text.LastIndexOf(separator, StringComparison.Ordinal);
+        if (point < 0) return text;
+        int start = point + separator.Length;
+        int end = start + digits;
+        int keep = end;
+        while (keep > start && text[keep - 1] == '0') keep--;
+        if (keep == start) keep = point;
+        return text.Remove(keep, end - keep);
     }
 
     // Mirrors the reference engine: JSON numbers and plain decimal strings are
@@ -85,33 +94,4 @@ internal static class FormatNumber
         }
     }
 
-    // Inserts locale group separators into the already localized shortest
-    // representation. Group sizes apply from the right, repeating the last size.
-    private static string Group(string text, CultureInfo culture)
-    {
-        var format = culture.NumberFormat;
-        var sizes = format.NumberGroupSizes;
-        if (text.Contains('E') || sizes.Length == 0 || sizes[0] == 0 ||
-            string.IsNullOrEmpty(format.NumberGroupSeparator)) return text;
-        int split = text.IndexOf(format.NumberDecimalSeparator, StringComparison.Ordinal);
-        var digits = split < 0 ? text : text[..split];
-        var fraction = split < 0 ? string.Empty : text[split..];
-        var sign = digits.StartsWith(format.NegativeSign, StringComparison.Ordinal)
-            ? format.NegativeSign : string.Empty;
-        if (sign.Length > 0) digits = digits[sign.Length..];
-        if (digits.Length <= sizes[0]) return text;
-        var groups = new List<string>();
-        int end = digits.Length;
-        for (int i = 0; end > 0; i++)
-        {
-            // A final zero means the remaining leftmost digits form one group.
-            int size = sizes[Math.Min(i, sizes.Length - 1)];
-            if (size == 0) size = end;
-            int start = Math.Max(0, end - size);
-            groups.Add(digits[start..end]);
-            end = start;
-        }
-        groups.Reverse();
-        return sign + string.Join(format.NumberGroupSeparator, groups) + fraction;
-    }
 }

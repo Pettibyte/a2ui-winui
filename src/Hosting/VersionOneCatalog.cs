@@ -25,6 +25,17 @@ internal interface IComponentContext
     string SurfaceId { get; }
     /// <summary>The mounted occurrence's component definition ID.</summary>
     string ComponentId { get; }
+    int? Index { get; }
+    ComponentData Read(string path);
+    void ObserveData(string path, Action<ComponentData> apply);
+    void ObserveDiagnostics(Action<RendererDiagnostic> apply);
+    Task<ComponentActionResult> CallAgentAsync(string name, JsonObject arguments, CancellationToken cancellation, string? catalogId);
+    ComponentDefinition? FindComponent(string id);
+    JsonObject? Metadata(bool surface);
+    bool SetMetadata(JsonObject? metadata, bool surface);
+    bool EditExtension(string name, JsonNode? value, bool surface, bool remove);
+    void ObserveMetadata(Action<JsonObject?> apply, bool surface);
+    bool TryGetExtension(string name, bool surface, out JsonNode? value);
     /// <summary>Cancelled when this occurrence is invalidated, replaced or disposed. Use for asynchronous work.</summary>
     CancellationToken Lifetime { get; }
     /// <summary>Supplies an initial ordered snapshot and replacements on late fills, sizing changes or repeat updates.</summary>
@@ -42,7 +53,8 @@ internal interface IComponentContext
     /// <summary>Resolves the authored event or function action at interaction time through the session.
     /// False means rejected, failed or cancelled.</summary>
     Task<bool> InvokeAsync(JsonObject action, JsonObject? metadata = null);
-    bool TryDispatchEvent(string name, JsonObject? context);
+    Task<ComponentActionResult> InvokeWithResultAsync(JsonObject action, JsonObject? metadata);
+    bool TryDispatchEvent(string name, JsonObject? context, JsonObject? metadata = null, string? userMessage = null);
     /// <summary>Registers native event removal or other cleanup with the occurrence. Cleanup runs once on the UI thread.</summary>
     void OnDispose(Action cleanup);
 }

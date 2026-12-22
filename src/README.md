@@ -135,8 +135,11 @@ The standalone sample imports Caption from a separate library. Its Host catalog
 command combines a Basic Text heading and a row template inside Frame.
 
 For an existing local document, use `Catalog.FromJson(document).WithComponent("Caption", builder)`.
-WinUI supports a subset of JSON Schema 2020-12. An unsupported assertion
-such as `minLength` or `prefixItems` rejects the whole catalog at import.
+WinUI supports a subset of JSON Schema 2020-12. JsonSchema.Net 9.7.3 checks
+local constraints, including string length, property counts, exclusive bounds
+and `multipleOf`. WinUI resolves local and bundled references and determines
+which branches contribute children, bindings and defaults. An unsupported
+assertion such as `prefixItems` rejects the whole catalog at import.
 The error identifies the field. Partial rendering does not bypass this check.
 
 The host decides whether to render a partial catalog. The catalog document
@@ -199,16 +202,107 @@ for direct bindings and `node.InvokeAsync` for an authored action property.
 Register native handler removal with `node.OnDispose`. Stop asynchronous work
 when `node.Lifetime` is canceled. Do not block or reenter the router in callbacks.
 
+### Read and observe an occurrence
+
+A trusted component can read the entire surface model, not just its declared
+properties. Use `node.Read("id")` for a sibling, `node.Read(".")` for this
+row and `node.Read("/totals")` for an absolute path. Invalid JSON Pointer
+escapes throw `FormatException`. A snapshot has state `Missing`, `Null`,
+`Value` or `Retired`. Its JSON is detached. `node.Index` is the innermost
+zero-based template index, or null outside a template or after retirement.
+
+```csharp
+node.ObserveData("name", data =>
+{
+    label.Text = data.State == ComponentDataState.Value ? data.Value?.ToString() ?? "" : "";
+});
+```
+
+Observers get the initial snapshot and changed values until the occurrence
+retires. Use `node.Metadata` for component metadata and `node.SurfaceMetadata`
+for surface metadata. Both return detached copies. To read one extension,
+use `node.TryGetExtension("tag", out var value)`. Pass `surface: true` for a
+surface extension. True with a null value means the key is present.
+
+Use `node.FindComponent("chart")` or `node.FindComponent(node.ComponentId)`
+on the UI thread after commit. The result contains the resolved `CatalogId`
+and a detached normalized `Definition`. A builder can see only the previously
+committed graph, not the pending update. Missing IDs and retired callers
+return null. A repeated ID identifies one definition, not a row or control.
+Use `ObserveChildren` for placement, not lookup.
+
+```csharp
+node.ObserveMetadata(meta => ShowReview(meta?["extensions"]?["reviewed"]));
+bool changed = node.TrySetExtension("reviewed", true);
+```
+
+Register the observer during construction. Write only from an active
+interaction, not from an observer. Use `TryRemoveExtension("reviewed")`
+to remove the key or `TrySetMetadata(null)` to clear the envelope.
+Removing the last key clears the envelope. Pass `surface: true` to any
+of these APIs for surface state. Writes copy JSON, validate extension
+identifiers and accept only an optional `extensions` object. Invalid,
+unchanged and inactive writes return false without notification.
+
+Repeated rows share edits to their definition. A changed incoming host
+definition starts with its own metadata and retires the old view. An
+identical replay, a rejected update or a new occurrence of the same
+definition keeps the edits. Surface edits survive component replacement
+but not surface deletion. Observers receive detached initial and changed
+values until retirement. These edits never change the authored snapshot,
+catalog, model, action or transport metadata. Nothing persists or syncs.
+
+Subscribe to `node.ObserveDiagnostics` in the builder for this occurrence's
+binding and action outcomes. Initial binding diagnostics arrive on activation.
+The callback receives only the operation and reason, not a model path, payload
+or peer detail. It cannot suppress protocol errors. Keep it nonblocking and
+do not reenter the renderer. For connection-wide diagnostics, see
+[Monitor a version 1.0 connection](#monitor-a-version-10-connection).
+
+### Handle actions
+
+Use `await node.InvokeWithResultAsync("action")` when the authored function
+has a result. Inspect `Status` before reading `Value`: `Succeeded` can have
+a null answer. `Failed` can carry a local `Reason`, including `Timeout` or
+`DisclosureDenied`. A peer error is not a local cancellation. Retirement
+cancels pending work with `Cancelled`. Neither cancellation nor timeout
+undoes a request already sent. The Boolean and result APIs share the same
+checks, activation, function routing and disclosure policy.
+
+For an interactive search, pass resolved data rather than an expression:
+
+```csharp
+var result = await node.CallAgentAsync("search", new JsonObject { ["query"] = input }, token);
+if (!token.IsCancellationRequested && !node.Lifetime.IsCancellationRequested && result.Succeeded)
+    ShowMatches(result.Value);
+```
+
+Cancel the previous search token when input changes. Each call has a
+distinct ID. A late reply cannot complete another call. Cancellation does
+not retract an enqueued effect. Do not automatically retry. Use
+`catalogId:` to override the surface default. Local functions are never
+forwarded. Connected hosts allow protocol fallback by default. For an
+allowlist set `AgentRouting = AgentRoutingMode.ExplicitOnly` and use
+`DeclareAgentFunction` or `ConfigureAgentRouting` before mounting.
+Checks, caller restrictions, activation, argument defaults and validation,
+capacity and disclosure still apply. Strings and objects such as
+`{"@path":"/name"}` remain data.
+
 For an event you construct during an interaction, call `TryDispatchEvent`
 on the UI thread. Pass the event name, not a property name:
 
 ```csharp
 bool queued = node.TryDispatchEvent(commandName, new JsonObject { ["row_id"] = selectedRow.Id });
 bool dismissed = node.TryDispatchEvent(dismissalName); // context: {}
+bool selected = node.TryDispatchEvent("select", new() { ["id"] = selectedRow.Id },
+    metadata: new() { ["extensions"] = new JsonObject { ["origin"] = "row" } },
+    userMessage: "Selected a row");
 ```
 
 The renderer copies the JSON object into `action.context` as data. It does
-not evaluate paths or calls. The optional second argument to `InvokeAsync`
+not evaluate paths or calls. The four-argument overload also copies action
+metadata and a literal user message. Invalid metadata prevents enqueue. Pass
+null for either omitted object. The optional second argument to `InvokeAsync`
 is metadata, not context. Both paths use the mounted component and surface
 IDs, the host clock, validation checks and the session disclosure policy.
 A blank name, inactive or disposed node, blocking or pending check, missing
@@ -347,7 +441,7 @@ unfiltered harness for the legacy form and scoped Editor.
 | Card | 0.8 owner and reusable code | New or different in the adapter |
 | --- | --- | --- |
 | Icon | DisplayRenderers: `IconRenderer.CreateIcon` and `MapName`, including unknown glyph | Bind name and reactive accessibility. |
-| Image | `ImageRenderer.ApplyFit`, `ApplyUsageHint`, `WrapImage`, `BindSource` | Map variant and description. Pass `mount.LoadImageAsync` and own the returned cleanup. Never create a second resolver. |
+| Image | `ImageRenderer.ApplyFit`, `ApplyUsageHint`, `WrapImage`, `BindSource` | Apply fit after variant sizing. Keep `scaleDown` inside a down-only Viewbox. Pass `mount.LoadImageAsync` and own the returned cleanup. Never create a second resolver. |
 | Video | `VideoRenderer` now uses `NativePlayback.Create`, `SetSource`, `Release` | Pass `mount.ResolvePlayback`, own release and load poster through image policy. |
 | AudioPlayer | `AudioPlayerRenderer.StyleCaption` and the same `NativePlayback` helpers | Update caption presence even when initially empty. |
 | Row | ContainerRenderers: `RowRenderer` uses `ContainerHelpers.Stack`, `ApplyAlignment`, `ApplyDistribution` | Map justify and align. Stretch is not space distribution. Use Grid columns for weights. |
@@ -358,7 +452,7 @@ unfiltered harness for the legacy form and scoped Editor.
 | Modal | `ModalRenderer.CreateTrigger` and `CreateDialog` | Map trigger and content. Own open lifetime, deletion and focus return. |
 | Divider | `DividerRenderer.CreateLine` with axis and resource brush | Use native spacing. Prove both axes in high contrast. |
 | Button | InteractiveRenderers: `ButtonRenderer.CreateButton` with accent option | Map all variants. Use checks and mounted actions, not the 0.8 sink. |
-| TextField | `TextFieldRenderer.CreateField` and `InputGuard` | Bind value and placeholder. Masking does not authorize disclosure. |
+| TextField | `TextFieldRenderer.CreateField` and `InputGuard` | Bind value and placeholder. Number input still writes strings. Masking does not authorize disclosure. |
 | CheckBox | `CheckBoxRenderer` uses `InputGuard`. Construct a native CheckBox directly. | Bind label and boolean. Write once to the originating scope. |
 | ChoicePicker | `MultipleChoiceRenderer.CreateComboBox`, `CreateListView`, `SelectSingle`, `SelectMultiple` and `InputGuard` | Map variants, filtering and options. Handle empty selection explicitly. Write arrays, not the legacy single scalar. |
 | Slider | `SliderRenderer.CreateSlider` and `InputGuard` | Convert interval count to frequency. Four steps over 10 to 30 mean 5, not the legacy frequency 4. |
@@ -380,7 +474,7 @@ environment above. Keep new behavior in the named card only.
 | formatNumber | Locale and DynamicBoolean `grouping` | Precision, rounding and separators |
 | formatCurrency | Locale and DynamicBoolean `grouping` | Currency and fraction defaults |
 | formatDate | Locale, time zone and clock | Date input and requested pattern |
-| pluralize | Locale and resolved branches | Plural categories and fallback |
+| pluralize | Locale and resolved branches | Exact zero, one and two, then locale category and fallback |
 
 These checks do not prove any future control or function. Keep the complete
 upstream cases separate from the isolated tests.
@@ -415,6 +509,28 @@ is 64 concurrent calls. The default call timeout is 30 seconds. Timeout and
 disconnect do not prove that an effect stopped. The router does not retry.
 Dispose the old router before reconnecting. Never feed old messages to a new router.
 See `Tests/WinUI.Tests/SessionTests.cs` for the recording peer.
+
+### Monitor a version 1.0 connection
+
+Set `VersionOneHost.Diagnostic` to a nonblocking, thread-safe callback. Record
+the operation and `DiagnosticReason`, not the payload. Do not call back into
+the router. A binding can report `MissingData` (absent, not explicit null),
+`Pending` or `EvaluationFailed`. A send can report `DisclosureDenied`,
+`MessageTooLarge` or `PeerRejected`. No diagnostic sends another message.
+
+The serialized envelope plus metadata must fit in 1,048,576 UTF-16 code units,
+including escaping. A valid model update can leave too little space for even
+an unrelated action, error or reply. The renderer accepts the update and
+rejects the whole send before enqueue. Reduce or remove a synchronized model
+and leave space for the largest expected payload. No model is silently omitted.
+
+Read `router.Capacity` on the UI thread. Incoming requests and explicitly
+assigned outbound calls each have 16,384 single-use IDs of at most 256 UTF-16
+code units. Generated outbound IDs do not consume either history. Rejected
+attempts can reserve IDs. `ResetAll()` does not clear them. Check
+`IncomingRemaining`, `AssignedRemaining` and `DroppedReplies`. Before
+exhaustion, retire the router and authenticated connection together. Never
+replay an effect to recover a lost reply.
 
 The Companion adapter sends a tagged 0.8 action through `agent.request`.
 It does not establish a bidirectional 1.0 session. No installed Gateway
@@ -520,7 +636,10 @@ native command and `--native`. The upstream schema runner is a separate CI job.
 
 ## Rehearse packages
 
+Set `$env:JsonEverythingRoot` as described in [Build from source](#build-from-source).
 Run `./Rehearse.ps1 -Revision <source-revision>` in a clean export.
+The package includes the three source-built json-everything assemblies and their
+MIT license. The consumer does not need the source checkout.
 The script builds and tests the export, packs A2UI.WinUI and its symbols,
 then builds the sample against the local package in a fresh directory.
 It does not publish or launch an app. Use the printed paths to inspect

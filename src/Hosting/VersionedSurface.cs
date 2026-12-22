@@ -75,12 +75,17 @@ internal sealed class VersionedSurface : IDisposable
         _defaultCatalog = create["catalogId"]?.GetValue<string>();
         Id = create["surfaceId"]!.GetValue<string>();
         _catalogs = catalog.Capture(Id, _defaultCatalog);
-        Context = new(Id, _defaultCatalog, new SurfaceData(create["dataModel"] as JsonObject), create["sendDataModel"]?.GetValue<bool>() == true);
+        Context = new(Id, _defaultCatalog, new SurfaceData(create["dataModel"] as JsonObject), create["sendDataModel"]?.GetValue<bool>() == true)
+        {
+            FindComponent = id => !_disposed && _definitions.TryGetValue(id, out var definition)
+                ? new((string?)definition[EnvelopeKeys.CatalogId] ?? _defaultCatalog, definition.DeepClone().AsObject())
+                : null,
+            Metadata = create["metadata"]?.DeepClone().AsObject()
+        };
         Session = session;
-        Metadata = create["metadata"]?.DeepClone().AsObject();
     }
 
-    internal JsonObject? Metadata { get; private init; }
+    internal JsonObject? Metadata => Context.Metadata;
     internal string Id { get; }
     internal FrameworkElement Root => _root;
     internal SurfaceContext Context { get; }

@@ -1,4 +1,4 @@
-// Basic catalog pluralize: selects one localized branch by the CLDR cardinal category of a resolved count.
+// Basic catalog pluralize: prefer an exact form, then the locale category, then other.
 // Example: PluralizeFunction.Register(functions, PureFunctions.Basic); then Evaluation.Resolve(call).
 using System.Globalization;
 using System.Runtime.InteropServices;
@@ -10,9 +10,8 @@ namespace A2UI.WinUI.Expressions;
 /// <summary>
 /// Chooses among the zero, one, two, few, many and other branches for a numeric count and
 /// always falls back to the required other branch. The category comes from the injected locale,
-/// so a host controls it without the renderer reading thread or system culture. An exact count of
-/// 0 or 2 also honors an explicit zero or two branch when the locale defines no CLDR category
-/// for it, which lets authors offer those forms in a language that only distinguishes one and other.
+/// so a host controls it without the renderer reading thread or system culture. An explicit
+/// zero, one or two for the exact count takes precedence, even when the locale uses another category.
 /// Only string branches are used. A branch that resolved to any other JSON kind is treated as
 /// absent, because the catalog types every branch as DynamicString and no DynamicBoolean applies.
 /// </summary>
@@ -41,9 +40,14 @@ internal static class PluralizeFunction
             _ => double.NaN,
         };
         if (!double.IsFinite(number)) return other;
-        var category = Cardinal(environment.Locale, number);
-        if (category == Other && number is 0 or 2) category = number == 0 ? "zero" : "two";
-        return Branch(args, category) ?? other;
+        var exact = number switch
+        {
+            0 => Branch(args, "zero"),
+            1 => Branch(args, "one"),
+            2 => Branch(args, "two"),
+            _ => null,
+        };
+        return exact ?? Branch(args, Cardinal(environment.Locale, number)) ?? other;
     }
 
     private static string? Branch(JsonObject args, string category) =>

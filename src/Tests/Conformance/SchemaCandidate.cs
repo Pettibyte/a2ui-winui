@@ -1,4 +1,4 @@
-// Opt-in probes for the source-built validator. See docs/v1.0/jsonschema-net-bug-*.md for the recorded defects.
+// Opt-in migration probes. See docs/a2ui/v1.0/winui-api-gaps.md for the pinned suite and command.
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -97,6 +97,25 @@ public sealed class SchemaCandidate(ITestOutputHelper output)
         using var exponent = JsonDocument.Parse("50e-1");
         Assert.True(catalog.Matches(rule, JsonNode.Parse("50e-1"), new BasicSchema(null)));
         output.WriteLine($"50e-1 {keyword}: bare library {prepared.Evaluate(exponent.RootElement, Tree).IsValid}");
+    }
+
+    [Fact]
+    public void BranchingReferencesCannotPublishAPartialPlan()
+    {
+        // A small shared graph requires exponential work to collect all successful annotations.
+        var defs = new JsonObject { ["d0"] = new JsonObject { ["type"] = "object" } };
+        JsonObject Ref(int depth) => new() { ["$ref"] = $"#/$defs/d{depth}" };
+        for (int i = 1; i <= 12; i++)
+            defs[$"d{i}"] = new JsonObject { ["anyOf"] = new JsonArray(Ref(i - 1), Ref(i - 1)) };
+        var rule = new JsonObject { ["$defs"] = defs, ["allOf"] = new JsonArray(Ref(12)) };
+        var catalog = CatalogSchema.Read(rule, "test", hostOwned: true);
+        var input = new JsonObject();
+        var common = new BasicSchema(null);
+        var bare = Prepare(rule.ToJsonString()).Evaluate(JsonSerializer.SerializeToElement(input), Tree);
+        output.WriteLine($"Branching graph: bare library {bare.IsValid}");
+        Assert.Throws<FormatException>(() => catalog.MatchComponent(rule, input, common, input));
+        // Reuse the same normalized key: a partial plan would prevent registration.
+        Assert.True(catalog.MatchComponent(Ref(1), input, common, input));
     }
 
     [Fact]

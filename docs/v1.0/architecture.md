@@ -57,7 +57,15 @@ Do not translate a v1.0 message to v0.8 to reuse controls. Translation
 would lose call identity, scoped bindings and the distinction between a
 local action and an outbound event.
 
-## Extending Basic
+## Host catalogs and Basic maintenance
+
+The [host catalog proposal](host-catalogs.md) adds local registrations at
+`EnableVersionOne`. Host components use the same validation and mounting
+path as Basic through a public occurrence context. Keep the registry,
+mutable mounts and session internal. Do not add consumer adapters to the
+renderer or require consumers to fork Basic.
+
+### Maintaining Basic internally
 
 For a control, start with a real Text factory and a minimal parent. Supply
 a private definition and fixture. Bind through the mounted occurrence,
@@ -69,8 +77,7 @@ For a function, declare argument and result types and allowed callers.
 Use the shared evaluator for nested calls and dynamic Boolean conversion.
 Inject locale, time zone and clock instead of reading global state inside
 the handler. Test invalid arguments and reevaluation. Keep a private test
-catalog separate from production registration. These are internal extension
-points, not a promise that arbitrary third-party catalogs can load.
+catalog separate from production registration. These internal tests do not prove public registration.
 
 ## Session lifetime
 

@@ -2,6 +2,7 @@
 // and the per-occurrence InputGuard. The only behavioral difference is the range math:
 // 1.0 `steps` counts divisions, not frequency. Four steps over 10 to 30 are five positions
 // and StepFrequency 5. Legacy `step`/`stepSize` frequency semantics stay in SliderRenderer.
+using A2UI.WinUI.Protocol;
 using System.Text.Json.Nodes;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -29,7 +30,9 @@ internal static class SliderAdapter
         {
             if (!minNode.TryGetValue<double>(out min) || !double.IsFinite(min)) return false;
         }
-        return max > min;
+        return max > min && double.IsFinite(max - min) &&
+            (definition["steps"] is not { } steps || CatalogSchema.IsInteger(steps) &&
+                steps.GetValue<double>() is >= 1 and <= int.MaxValue);
     }
 
     private static FrameworkElement Create(JsonObject definition, MountedComponent mount)
@@ -37,15 +40,15 @@ internal static class SliderAdapter
         var min = definition["min"] is JsonValue minNode && minNode.TryGetValue<double>(out var parsedMin) ? parsedMin : 0;
         var max = definition["max"]!.AsValue().GetValue<double>();
         var slider = SliderRenderer.CreateSlider(min, max);
-        if (definition["steps"] is JsonValue stepsNode && stepsNode.TryGetValue<int>(out var steps) && steps >= 1)
-            slider.SmallChange = slider.StepFrequency = (max - min) / steps; // Divisions, not frequency: 4 steps over 10..30 are 5.
+        if (definition["steps"] is JsonValue stepsNode)
+            slider.SmallChange = slider.StepFrequency = (max - min) / stepsNode.GetValue<double>(); // Divisions, not frequency: 4 steps over 10..30 are 5.
 
         if (definition["label"] is { } label)
             mount.BindProperty("label", label, value =>
             {
                 var text = MountedComponent.Display(value);
                 slider.Header = text;
-                if (definition["@accessibility"]?["label"] is null)
+                if (definition[EnvelopeKeys.Accessibility]?["label"] is null)
                     Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(slider, text);
             });
 

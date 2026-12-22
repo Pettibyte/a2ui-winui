@@ -135,6 +135,9 @@ internal sealed class ProcessorTests : IVersionOnePeer
             double Time(int index)
             {
                 var fixture = new ProcessorTests();
+                // Collect the previous router's graph before each independent sample.
+                // Collections during registration and message processing still count.
+                GC.Collect();
                 var timing = Catalog.Compose(CardHarness.FixtureId, [BasicComponents.Text, BasicComponents.Column]);
                 timing.Factories["Text"] = fixture.Stub(null);
                 timing.Factories["Column"] = fixture.Stub(BasicSchema.Builtin["components"]!["Column"]);

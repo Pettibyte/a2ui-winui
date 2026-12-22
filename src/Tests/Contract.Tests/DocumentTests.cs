@@ -111,6 +111,21 @@ public sealed class DocumentTests
     }
 
     [Fact]
+    public void MinimumLengthIsNotSilentlyIgnored()
+    {
+        Enforced("""{"type":"string","minLength":2}""", "\"😀a\"", "\"😀\"");
+        Enforced("""{"maxLength":1}""", "\"😀\"", "\"😀a\"");
+        Enforced("""{"exclusiveMinimum":2}""", "2.01", "2");
+        Enforced("""{"exclusiveMaximum":2}""", "1.99", "2");
+        Enforced("""{"multipleOf":0.1}""", "0.3", "0.30000000000000000000000000000001");
+        Enforced("""{"minProperties":1}""", """{"a":null}""", "{}");
+        Enforced("""{"maxProperties":0}""", "{}", """{"a":1}""");
+        foreach (var invalid in new[] { """{"multipleOf":0}""", """{"maxLength":1.5}""",
+            """{"exclusiveMaximum":"2"}""", """{"minProperties":-1}""" })
+            Assert.Throws<ArgumentException>(() => Example(invalid));
+    }
+
+    [Fact]
     public void StandaloneIfDoesNotOverrideSiblingAssertions()
     {
         const string field = """{"if":{"type":"string"},"const":"allowed"}""";

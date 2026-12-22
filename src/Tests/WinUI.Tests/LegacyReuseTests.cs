@@ -57,11 +57,19 @@ internal static class LegacyReuseTests
         Check(avatar.CornerRadius.TopLeft == 20 && avatar.Child is Image { Width: 40, Stretch: Stretch.UniformToFill, Source: null }, "avatar");
         void VerifyRelease(MediaPlayerElement player)
         {
-            // An empty playlist exercises native source ownership without network or playback.
-            player.Source = new Windows.Media.Playback.MediaPlaybackList();
-            Check(player.Source != null, "attached player source");
-            router.ResetAll();
-            Check(player.Source == null, "released player source");
+            // Keep system media controls out of the empty-playlist test. Finalizing an
+            // implicit player during later XAML layout can reenter the dispatcher.
+            using var playback = new Windows.Media.Playback.MediaPlayer();
+            playback.CommandManager.IsEnabled = false;
+            player.SetMediaPlayer(playback);
+            try
+            {
+                player.Source = new Windows.Media.Playback.MediaPlaybackList();
+                Check(player.Source != null, "attached player source");
+                router.ResetAll();
+                Check(player.Source == null, "released player source");
+            }
+            finally { player.SetMediaPlayer(null); }
         }
         var video = Show<MediaPlayerElement>("""{"Video":{}}""");
         Check(video is { MinHeight: 180, AreTransportControlsEnabled: true, Source: null }, "video");

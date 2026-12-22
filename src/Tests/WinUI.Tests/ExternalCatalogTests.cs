@@ -21,10 +21,11 @@ internal static class ExternalCatalogTests
     {
         var peer = new RecordingPeer();
         var rows = new List<RowButton>();
+        var diagnostics = new List<RendererDiagnostic>();
         using var router = A2UIRouter.Create(panel.DispatcherQueue);
         router.EnableVersionOne(new()
         {
-            Catalogs = [RowButton.CreateCatalog(rows.Add)], Peer = peer,
+            Catalogs = [RowButton.CreateCatalog(rows.Add)], Peer = peer, Diagnostic = diagnostics.Add,
             AllowDisclosure = (message, _) => (string?)message["action"]?["context"]?["row_id"] != "private"
         });
         router.VersionOneCreated += surface => panel.Children.Add(surface.Root);
@@ -38,6 +39,9 @@ internal static class ExternalCatalogTests
         CheckEvent(2, "dismiss", "{}");
         if (rows[0].TrySendCommand("view", "private") || rows[0].TrySendCommand(" ") || peer.Messages.Count != 3)
             throw new InvalidOperationException("Denied command reached peer");
+        if (!diagnostics.Contains(new("action", DiagnosticReason.DisclosureDenied)) ||
+            router.Capacity != new SessionCapacity(16384, 16384, 0))
+            throw new InvalidOperationException("Local denial or capacity missing");
         panel.Children.Clear();
         router.Dispose();
         if (!rows[1].Retired || rows[1].TrySendCommand("edit", "location-456") || peer.Messages.Count != 3)
@@ -86,8 +90,47 @@ internal static class ExternalCatalogTests
         router.ResetAll();
     }
 
+    private static void CheckStringConstraint(StackPanel panel)
+    {
+        var catalog = Catalog.FromJson(JsonNode.Parse("""
+            {"catalogId":"names","protocolVersion":"1.0","components":{"Name":{"type":"object",
+              "properties":{"component":{"const":"Name"},"value":{"type":"string","minLength":2}},
+              "required":["component","value"]}}}
+            """)!.AsObject(), new Dictionary<string, Func<ComponentNode, Microsoft.UI.Xaml.FrameworkElement>>
+            {
+                ["Name"] = node =>
+                {
+                    var text = new TextBlock();
+                    node.Props.Observe("value", value => text.Text = (string?)value);
+                    return text;
+                }
+            });
+        using var router = A2UIRouter.Create(panel.DispatcherQueue);
+        router.EnableVersionOne(new() { Catalogs = [catalog] });
+        int created = 0;
+        router.VersionOneCreated += surface => { created++; panel.Children.Add(surface.Root); };
+        void Push(string value) => router.Push(new JsonObject
+        {
+            ["version"] = "1.0",
+            ["createSurface"] = new JsonObject
+            {
+                ["surfaceId"] = "n", ["catalogId"] = "names",
+                ["components"] = new JsonArray(new JsonObject { ["id"] = "root", ["component"] = "Name", ["value"] = value })
+            },
+        }.ToJsonString());
+        Push("😀");
+        if (created != 0) throw new InvalidOperationException("minLength accepted one scalar");
+        Push("😀a");
+        if (created != 1 || panel.Children.Last() is not Border { Child: TextBlock { Text: "😀a" } })
+            throw new InvalidOperationException("minLength recovery did not mount two scalars");
+        panel.Children.Clear();
+        Console.WriteLine("External catalog: minLength rejected one scalar and mounted two");
+    }
+
     internal static async Task RunAsync(StackPanel panel)
     {
+        await ComponentNodeTests.RunAsync(panel);
+        CheckStringConstraint(panel);
         CheckFallbacks(panel);
         const string create = """
             {"version":"1.0","createSurface":{"surfaceId":"demo","catalogId":"rows",
@@ -114,7 +157,9 @@ internal static class ExternalCatalogTests
         {
             if (mounted.Count != 4 || mounted[0].Content as string != "0: Ada" ||
                 mounted[1].Content as string != "1: Lin") throw new InvalidOperationException("External row labels");
-            if (await mounted[1].ConfirmAsync() || !await mounted[3].ConfirmAsync())
+            if (await mounted[1].ConfirmAsync() || !await mounted[3].ConfirmAsync() ||
+                (await mounted[1].SubmitAsync()).Succeeded ||
+                await mounted[3].SubmitAsync() is not { Succeeded: true, Value: JsonValue answer } || !(bool)answer)
                 throw new InvalidOperationException("Activation crossed routers");
             if (!mounted[1].Rename("Bea") || mounted[1].Content as string != "1: Bea" ||
                 mounted[0].Content as string != "0: Ada" || mounted[3].Content as string != "1: Lin")

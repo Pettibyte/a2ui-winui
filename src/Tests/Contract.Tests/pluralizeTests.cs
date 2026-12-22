@@ -112,7 +112,14 @@ public sealed class pluralizeTests
     {
         var args = Named();
         args["value"] = JsonValue.Create(count);
-        Assert.Equal(expected, Selected(Resolve(args, culture)));
+        // With all branches present, an exact form wins even over a different CLDR category.
+        var exact = count switch { 0 => "zero", 1 => "one", 2 => "two", _ => expected };
+        Assert.Equal(exact, Selected(Resolve(args, culture)));
+        if (exact != expected)
+        {
+            args.Remove(exact);
+            Assert.Equal(expected, Selected(Resolve(args, culture)));
+        }
     }
 
     [Theory]

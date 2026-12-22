@@ -186,6 +186,13 @@ public sealed class lengthTests
     {
         var args = JsonNode.Parse("""{"value":"stra\u00dfe","min":6,"max":6}""")!.AsObject();
         AssertResult(ResolveLength(args, culture: CultureInfo.InvariantCulture), true);
-        AssertResult(ResolveLength(args, culture: CultureInfo.GetCultureInfo("tr-TR")), true);
+        var turkish = CultureInfo.GetCultureInfo("tr-TR");
+        AssertResult(ResolveLength(args, culture: turkish), true);
+        foreach (var (text, scalars) in new[] { ("😀", 1), ("e\u0301", 2), ("👩‍💻", 3) })
+        {
+            var bounds = new JsonObject { ["value"] = text, ["min"] = scalars, ["max"] = scalars };
+            AssertResult(ResolveLength(bounds, culture: turkish), true);
+            AssertResult(ResolveLength(new() { ["value"] = text, ["max"] = 1 }), scalars == 1);
+        }
     }
 }

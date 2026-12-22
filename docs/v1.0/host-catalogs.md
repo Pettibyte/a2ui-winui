@@ -275,3 +275,94 @@ Keep branch selection, evaluated fields and condition probes in
 `CatalogSchema`. Revisit this decision when a candidate preserves integer
 acceptance, bounds work during traversal and supplies successful annotations
 without a second walk. Diagnostic path spelling alone is not a blocker.
+
+### Migration gates
+
+The validator swap proceeds by behavior, not by exact internal counters. A
+diagnostic discrepancy is a warning while no production decision relies on
+it; a wrong validation result, child, binding or outbound argument is a
+blocker for the affected path.
+
+| Gate | Required evidence |
+| --- | --- |
+| 1. Acceptance | Pin the dependency. Compare valid and invalid inputs through imported and code-authored catalogs, published fixtures and the relevant JSON Schema suite. Reject unrecognized keywords at admission. |
+| 2. Branch attribution | Check both discriminator orders, nested references and arrays, all successful `anyOf` branches, `oneOf`, `allOf` and `if`/`then`. Verify actual children, subscriptions and forwarded defaults, excluding failed branches and condition probes. |
+| 3. Resource safety | Keep network and file resolution disabled, safe regex and format policies, and A2UI message limits. Demonstrate bounded work, rejection without a partial mount and successful recovery. |
+| 4. Cost and distribution | Reuse prepared assertions. Compare registration, allocations and repeated UI-thread work. Build a clean package and exercise a package-only sample. |
+| 5. Production switch | Remove the corresponding hand-written checks as each group moves. Preserve a single graph and mount plan. Re-run offline, expanded, native and package checks. |
+
+The 8,192 visits and depth 64 in `CatalogSchema` are WinUI policy, not JSON
+Schema or A2UI requirements.
+
+## Compatibility with reference renderers
+
+The comparison pin is [Google A2UI `02da109`](https://github.com/a2ui-project/a2ui/tree/02da109ace10e40f8914c24580cc5dfa54a631f1).
+The Web, Flutter and Swift columns are source comparisons at that pin, not
+runs; WinUI results come from the standalone test suites. A difference from
+one renderer is not necessarily a protocol violation: compare like host
+permissions, catalogs, locale, time zone and inputs, and record unknown
+results rather than assuming the other renderers agree.
+
+### Verified behavior
+
+| Case | Behavior | WinUI proof |
+| --- | --- | --- |
+| S1: string `minLength: 2` | The constraint is enforced, not rejected at import | Imported and code-authored catalogs enforce it; the native harness rejects `😀` and mounts `😀a` on the same surface ID. |
+| S2: Slider `max:100`, `value:25` as `4`, `4.0`, `4e0` | A mathematical integer is valid; fractional and out-of-range values reject | `SliderTests.Variants`: all three spellings give frequency 25; `4.5` and `2147483648` reject, then a valid create succeeds. |
+| S3: item defaults in arrays and local references | Defaults apply before forwarding; rejected alternatives contribute nothing | `ForwardOnlyApplicableItemDefaultsAndPreserveNull` observes `[{"quantity":1},{"quantity":null}]` through a local reference. |
+| S4: child or text across applicable branches | Only successful branches contribute child slots and bindings | `OnlyMatchingVariantsContributeChildSlots` and `MountPlanKeepsEverySuccessButNeverAProbeOrFailedBinding` keep child order and omit probe and failed-binding annotations. |
+| B1: multi-selection order | References append in selection order | Native chips keep the selection sequence through list edits, dependent text and outbound context; reselecting appends. |
+| B2: `℘item` identifiers | Unicode 17.0.0 XID Start/Continue governs names | `WireAndExpressionsUseTheSameIdentifierProfile` checks IDs, extensions, function and argument names. Regenerate with `Tests/Conformance/generate_xid.py` and the pinned `DerivedCoreProperties.txt`. |
+| B3: Image `variant: header` with `fit: contain` | An explicit fit is honored; `scaleDown` never enlarges | `ImageTests` verifies the full 48×12 image in a square header and both `scaleDown` directions. |
+| B5: `pluralize` with explicit `two` | Explicit zero, one and two precede locale categories | Russian, Polish and Japanese cases pass; omitting the exact form restores the locale result. |
+| B7: `formatNumber(1.23456)`, precision omitted | Web's decimal default: at most three fractional digits in en-US | `formatNumberTests`: `1.235` in en-US, `1,235` in de-DE, no padding for `1.2`; explicit `decimals` is kept. |
+| B9: `${.}` with `Café` | Display shows readable Unicode; wire JSON keeps required escaping | `EvaluationTests` displays Café and escapes quotes, backslashes and controls; default wire JSON retains `\u00E9`. |
+| R1: aggregate send limit | Envelope plus metadata above 1,048,576 characters is refused locally with a reason | `CombinedMetadataCannotStarveDeliverySilently` observes the local reason, escaping, the exact limit, denial, peer refusal and successful enqueue after removal. |
+| R2: 16,384 call IDs per direction | Session history is an intentional limit; IDs over 256 characters fail; reset never replays | `HistoriesAreSeparateAndResetCannotReplayEffects` checks exhausted histories, duplicates, reset and independent generated IDs. |
+
+### Documented differences
+
+These are intentional and stay visible in strict comparisons:
+
+- **B4 — `length` counts scalars.** WinUI and Swift accept `😀` under
+  `max: 1`; Web and Dart count UTF-16 units and Swift's grapheme clustering
+  differs again. Test non-ASCII limits explicitly and keep Basic `length`
+  separate from JSON Schema string constraints.
+- **B6 — numeric TextField input scope.** The Windows input scope permits
+  intermediate and invalid text; a numeric rule must precede dispatch. OS
+  clipboard paste and IME composition remain unverified.
+- **B8 — empty interpolation rejects.** `Total ${} USD` is an expression
+  error; Web substitutes an empty string. Use a nonempty interpolation such
+  as `Total ${/amount} USD`.
+- **R1/R2 recovery.** On an aggregate-size refusal, reduce synchronized data
+  before a new interaction. Keep IDs within 256 characters. On history
+  exhaustion, replace the authenticated session and router, not just the
+  surface, and never replay uncertain effects.
+
+### Catalog handling
+
+Importing a catalog does not prove that its components and functions work.
+Track import, registration, mounting and advertisement separately, and test
+from an independent consumer.
+
+| Catalog | Import and schema | Native implementation | Advertisement |
+| --- | --- | --- | --- |
+| Basic | Round trip and production registration checked | 18 controls and 14 functions registered | Subject to host policy |
+| Foundation, MCP, VegaChart | Published documents round trip | Deferred until a consumer defines interaction, dependency and security requirements | Not advertised on schema import alone |
+| CopilotKit standard fixture | Round trip | `Chart` and `calc` unbound | Incomplete — excluded from advertisement |
+
+### Disposition
+
+- **Comparison coverage (C1):** resolved for the approved cases — the
+  188-location inventory and the integrated report cover distinct
+  populations. Exhaustive device and interaction combinations stay deferred;
+  extend the matrix when a control or its input path changes.
+- **Capability gating (C2):** resolved — external and partial catalog tests
+  distinguish import from registration, mounting and advertisement.
+- **S1–S4, B1–B3, B5, B7, B9:** resolved within the supported profile by the
+  proofs above. Unsupported keywords still reject import.
+- **B4, B6, B8, R1, R2:** intentional differences, documented above.
+- **Component API gaps 1–8:** resolved — the public-only
+  `ComponentNodeTests` source runs in the native harness and in the
+  independent package consumer. The wire theme is retired: strict validation
+  rejects a legacy `theme`, and hosts use native styling.

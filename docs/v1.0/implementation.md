@@ -76,6 +76,15 @@ account for every difference, review the mounted examples and verify
 high contrast. Rehearse the package-only consumer. Submit one frozen
 source and evidence set for human review before product integration.
 
+## Standalone extension milestone: host-owned catalogs
+
+Use the [public registration specification](host-catalogs.md) for work beyond
+Basic. Keep Phase 4 counts scoped to Basic. Integrate local registrations
+through the existing router, not by adding consumer catalogs to the library.
+Require the [independent consumer test](host-catalogs.md#acceptance-and-verification)
+before claiming public extensibility. This milestone does not depend on
+Companion integration or change its protocol advertising.
+
 ## Phase 5: Integrate with Companion
 
 **Objective:** Use the shared library in Companion without promising a

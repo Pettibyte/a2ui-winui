@@ -56,6 +56,8 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
             _window = new Window { Content = panel };
             _window.Activate();
             await loaded.Task.WaitAsync(Timeout);
+            if (Environment.GetEnvironmentVariable("A2UI_PROFILE_SCHEMA") == "1")
+                ProfileSchema();
             if (Environment.GetEnvironmentVariable("A2UI_CARD") is { Length: > 0 } name)
             {
                 await CardHarness.RunAsync(name, panel);
@@ -111,6 +113,40 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
             _window?.Close();
             Exit();
         }
+    }
+
+    // Opt-in timing on the dispatcher, not a threshold or a native completion receipt.
+    private static void ProfileSchema()
+    {
+        static T Measure<T>(string stage, int count, Func<T> run)
+        {
+            long allocated = GC.GetAllocatedBytesForCurrentThread();
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            var result = run();
+            for (int i = 1; i < count; i++) result = run();
+            var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(start);
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - allocated;
+            Console.WriteLine($"Schema {stage} ({count}): {elapsed.TotalMicroseconds / count:F2} us, {bytes / count} bytes/op");
+            return result;
+        }
+
+        var registry = Measure("cold registration", 1, () =>
+        {
+            var catalog = Catalog.FromJson(System.Text.Json.Nodes.JsonNode.Parse("""
+                {"catalogId":"profile","protocolVersion":"1.0","components":{"Name":{"type":"object",
+                  "properties":{"component":{"const":"Name"},"value":{"anyOf":[
+                    {"type":"string","minLength":2},{"type":"integer","minimum":1}]}},
+                  "required":["component","value"]}}}
+                """)!.AsObject(), new Dictionary<string, Func<ComponentNode, FrameworkElement>>
+                {
+                    ["Name"] = _ => new TextBlock()
+                });
+            return NativeCatalog.Create(new(), [catalog], null);
+        });
+        var surface = registry.Capture("s", "profile");
+        var data = System.Text.Json.Nodes.JsonNode.Parse("""{"id":"root","component":"Name","value":"😀a"}""")!.AsObject();
+        Measure("first normalization", 1, () => surface.Normalize(data, 0, false));
+        Measure("warm normalization", 1000, () => surface.Normalize(data, 0, false));
     }
 
     private async Task RunAsync(StackPanel panel)

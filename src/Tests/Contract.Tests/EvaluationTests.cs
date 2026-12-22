@@ -18,6 +18,13 @@ public sealed class EvaluationTests
         var call = JsonNode.Parse("""{"@call":"formatString","args":{"value":"${/title} ${@index()}: ${value} / ${missing}"}}""");
         Assert.Equal("T 1: true / ", evaluator.Resolve(call)!.GetValue<string>());
         Assert.True(evaluator.Dependencies.SetEquals(["/title", "/rows/0/items/1/value", "/rows/0/items/1/missing"]));
+        call!["args"]!["value"] = "Total ${} USD";
+        Assert.Throws<FormatException>(() => evaluator.Resolve(call));
+        var row = new JsonObject { ["name"] = "Café", ["special"] = "\"\\\n\t" };
+        Assert.True(model.Write("/rows/0/items/1", row));
+        call["args"]!["value"] = "${.}";
+        Assert.Equal("""{"name":"Café","special":"\"\\\n\t"}""", (string?)evaluator.Resolve(call));
+        Assert.Contains(@"Caf\u00E9", row.ToJsonString());
     }
 
     [Fact]

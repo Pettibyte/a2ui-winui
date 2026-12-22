@@ -302,7 +302,7 @@ internal sealed class NativeCatalog
                 (bool?)contract?["requiresUserActivation"] == true && !Activated())
                 throw new SurfaceFault(FaultCode.ExpressionError, "Host function is unavailable to this caller.");
             var spec = contract?["properties"]?["args"] as JsonObject;
-            if (spec != null) ApplyDefaults(arguments, spec);
+            if (spec != null) ApplyDefaults(arguments, spec, host!);
             if (_agentSchemas.TryGetValue((id, name), out var declaration))
             {
                 if (CallerPolicy.Parse((string?)declaration["allowedCallers"]) == Callers.AgentOnly)
@@ -311,8 +311,8 @@ internal sealed class NativeCatalog
                     throw new SurfaceFault(FaultCode.ExpressionError, $"Function '{name}' requires user activation.");
                 if (declaration["args"] is JsonObject schema)
                 {
-                    ApplyDefaults(arguments, schema);
                     var catalog = CatalogSchema.Read(new JsonObject(), id);
+                    ApplyDefaults(arguments, schema, catalog);
                     if (!catalog.Matches(schema, arguments, new BasicSchema(id))) throw new FormatException();
                 }
             }
@@ -332,14 +332,30 @@ internal sealed class NativeCatalog
         return new() { [EnvelopeKeys.Call] = name, ["catalogId"] = id, ["args"] = arguments };
     }
 
-    private static void ApplyDefaults(JsonObject arguments, JsonObject schema)
+    private static void ApplyDefaults(JsonObject arguments, JsonObject schema, CatalogSchema catalog)
     {
-        if (schema["properties"] is not JsonObject fields) return;
-        foreach (var (key, spec) in fields)
+        // Select branches on the original data. Never default a missing required argument
+        // into validity. Recheck the completed request against both route contracts.
+        var plans = new List<(JsonObject Target, JsonObject Fields)>();
+        var common = new BasicSchema(catalog.Id);
+        if (!catalog.Matches(schema, arguments, common, defaults: plans)) throw new FormatException();
+        int remaining = A2UIMessageParser.MaxLineLength;
+        // A default can itself introduce objects with optional properties. Append
+        // their plans without revisiting unrelated arguments or touching the schema.
+        for (int i = 0; i < plans.Count; i++)
         {
-            if (spec is not JsonObject field) continue;
-            if (!arguments.ContainsKey(key) && field.ContainsKey("default")) arguments.Add(key, field["default"]?.DeepClone());
-            if (arguments[key] is JsonObject child) ApplyDefaults(child, field);
+            var (target, fields) = plans[i];
+            foreach (var (key, spec) in fields)
+            {
+                if (target.ContainsKey(key) || spec is not JsonObject field ||
+                    !field.TryGetPropertyValue("default", out var value)) continue;
+                remaining -= key.Length + (value?.ToJsonString().Length ?? 4);
+                if (remaining < 0) throw new FormatException();
+                var copy = value?.DeepClone();
+                target.Add(key, copy);
+                if (copy is JsonObject or JsonArray && !catalog.Matches(field, copy, common, defaults: plans))
+                    throw new FormatException();
+            }
         }
     }
 

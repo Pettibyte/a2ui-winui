@@ -49,7 +49,7 @@ internal static class TabsTests
             {
                 if (Surface?.Id == id) { _panel.Children.Remove(Surface.Root); Surface = null; }
             };
-            Check(Router.Catalog!.Resolve(new JsonObject { ["component"] = "Tabs", ["tabs"] = new JsonArray(new JsonObject { ["title"] = "t", ["child"] = "c" }) }, NativeCatalog.Basic)
+            Check(Router.Catalog!.Resolve(new JsonObject { ["component"] = "Tabs", ["tabs"] = new JsonArray(new JsonObject { ["title"] = "t", ["child"] = "c" }) }, CardHarness.FixtureId)
                 == A2UI.WinUI.Rendering.Renderers.Tabs.Factory, "the subject factory is registered for this router only");
         }
 
@@ -62,7 +62,7 @@ internal static class TabsTests
                 var body = line.Single(pair => pair.Key != "version").Value!.AsObject();
                 if (line.ContainsKey("createSurface"))
                     Check((string?)body["catalogId"] == _catalog, "the fixture names the pinned Basic catalog");
-                Router.Push(message.ToJsonString());
+                Router.PushFixture(message.ToJsonString());
             }
             _panel.UpdateLayout();
         }
@@ -114,7 +114,7 @@ internal static class TabsTests
             var pending = steps[0]!["expectViewTree"]!;
             Check(root.DefinitionId == (string?)pending["id"]! && (string?)pending["type"] == "Tabs", "the pinned root is the Tabs");
             tabs = root.View as TabView ?? throw new InvalidOperationException("Tabs must be a native TabView");
-            Check(catalogOwner.Resolve(mounted.Definitions["root"], NativeCatalog.Basic)
+            Check(catalogOwner.Resolve(mounted.Definitions["root"], CardHarness.FixtureId)
                 == A2UI.WinUI.Rendering.Renderers.Tabs.Factory, "the real Tabs factory mounted the subject");
             Check(!tabs.CanReorderTabs && !tabs.CanDragTabs && !tabs.IsAddTabButtonVisible, "the 0.8 TabView hardening is reused");
             // ordered-child-slots: the declared tab order drives the mounted slot order.

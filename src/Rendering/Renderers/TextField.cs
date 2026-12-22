@@ -1,6 +1,7 @@
 // Basic 1.0 TextField factory. Reuses the 0.8 native field construction (TextFieldRenderer.CreateField)
 // and the per-occurrence InputGuard. No legacy RenderContext and no secret disclosure: an obscured
 // field masks its display only; the bound model value still round-trips through the normal binding.
+using A2UI.WinUI.Protocol;
 using System.Text.Json.Nodes;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -40,7 +41,7 @@ internal static class TextField
             var text = MountedComponent.Display(value);
             if (field is TextBox box) box.Header = text;
             else ((PasswordBox)field).Header = text;
-            if (definition["@accessibility"]?["label"] is null)
+            if (definition[EnvelopeKeys.Accessibility]?["label"] is null)
                 AutomationProperties.SetName(field, text);
         });
         if (definition.ContainsKey("placeholder"))

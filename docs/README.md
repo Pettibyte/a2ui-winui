@@ -21,6 +21,7 @@ that understands a version does not establish that a Gateway speaks it.
 - **Embed a surface:** [Build a small WinUI host](v1.0/getting-started.md).
 - **Write JSONL:** choose the [v0.8 wire format](v0.8/protocol.md) or
   [v1.0 wire format](v1.0/protocol.md) before choosing components.
+- **Supply host-owned controls:** see the [proposed public catalog API](v1.0/host-catalogs.md).
 - **Extend the renderer:** read the [native design](v1.0/architecture.md)
   and [implementation strategy](v1.0/implementation.md).
 - **Check a requirement:** use the [upstream project](https://github.com/a2ui-project/a2ui)

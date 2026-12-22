@@ -90,7 +90,9 @@ internal static class HostCatalogRegistration
             _ => [],
             (definition, mount) => Guard(() =>
             {
-                var context = new HostComponentContext(mount, Plan(definition), schema.ForMount(definition).Properties);
+                var context = new HostComponentContext(mount,
+                    mount.SurfaceContext.ComponentMetadata.GetValue(definition, static def => new(def[EnvelopeKeys.Metadata] as JsonObject)),
+                    Plan(definition), schema.ForMount(definition).Properties);
                 var view = create(definition.DeepClone().AsObject(), context);
                 if (view is null || view.Parent != null || view.XamlRoot != null || !views.TryAdd(view, new object()))
                     throw new SurfaceFault(FaultCode.ValidationFailed, "Expected a fresh, unparented host view.");
@@ -120,12 +122,76 @@ internal static class HostCatalogRegistration
 /// <summary>One mounted occurrence's limited context. Subscriptions, model mutation and teardown
 /// stay in the renderer; the factory only arranges views and supplies values. The plan maps
 /// each arranged child to its source slot pointer; template rows repeat their pointer.</summary>
-internal sealed class HostComponentContext(MountedComponent mount, IReadOnlyList<ChildPlanEntry> plan,
+internal sealed class HostComponentContext(MountedComponent mount, LocalMetadata componentMetadata, IReadOnlyList<ChildPlanEntry> plan,
     IReadOnlyList<(string Name, bool Boolean)> dynamicProperties) : IComponentContext
 {
     public string SurfaceId => mount.SurfaceContext.Id;
     public string ComponentId => mount.DefinitionId;
     public CancellationToken Lifetime => mount.Lifetime;
+    public int? Index => mount.Scope.Index;
+    public ComponentDefinition? FindComponent(string id) =>
+        Lifetime.IsCancellationRequested ? null : mount.SurfaceContext.FindComponent?.Invoke(id);
+
+    public ComponentData Read(string path)
+    {
+        if (Lifetime.IsCancellationRequested) return new(ComponentDataState.Retired, null);
+        var value = mount.SurfaceContext.Data.Read(mount.Scope.Resolve(path), out var found);
+        return new(!found ? ComponentDataState.Missing :
+            value == null ? ComponentDataState.Null : ComponentDataState.Value, value);
+    }
+
+    public void ObserveData(string path, Action<ComponentData> apply)
+    {
+        if (Lifetime.IsCancellationRequested) return;
+        var notify = Protect(apply);
+        void Emit() => notify(Read(path));
+        mount.Own(mount.SurfaceContext.Data.Watch(mount.Scope.Resolve(path), Emit));
+        Emit();
+    }
+
+    public void ObserveDiagnostics(Action<RendererDiagnostic> apply)
+    {
+        if (!Lifetime.IsCancellationRequested) mount.Diagnostic += Protect(apply);
+    }
+
+    private LocalMetadata State(bool surface) => surface ? mount.SurfaceContext.SurfaceMetadata : componentMetadata;
+    private JsonObject? Source(bool surface) => Lifetime.IsCancellationRequested ? null : State(surface).Value;
+
+    public bool SetMetadata(JsonObject? metadata, bool surface) => mount.Active && State(surface).Replace(metadata);
+
+    public bool EditExtension(string name, JsonNode? value, bool surface, bool remove)
+    {
+        if (!mount.Active || !Identifier.Valid(name)) return false;
+        var fields = Source(surface)?["extensions"]?.DeepClone().AsObject() ?? new JsonObject();
+        if (remove)
+        {
+            if (!fields.Remove(name)) return false;
+        }
+        else fields[name] = value?.DeepClone();
+        return SetMetadata(fields.Count == 0 ? null : new JsonObject { ["extensions"] = fields }, surface);
+    }
+
+    public void ObserveMetadata(Action<JsonObject?> apply, bool surface)
+    {
+        if (Lifetime.IsCancellationRequested) return;
+        var state = State(surface);
+        var notify = Protect(apply);
+        void Emit() => notify(Metadata(surface));
+        state.Changed += Emit;
+        OnDispose(() => state.Changed -= Emit);
+        Emit();
+    }
+
+    public JsonObject? Metadata(bool surface) => Source(surface)?.DeepClone().AsObject();
+
+    public bool TryGetExtension(string name, bool surface, out JsonNode? value)
+    {
+        value = null;
+        if (Source(surface)?["extensions"] is not JsonObject fields ||
+            !fields.TryGetPropertyValue(name, out var item)) return false;
+        value = item?.DeepClone();
+        return true;
+    }
 
     // Initial delivery is part of staging and must reject the candidate on failure.
     // A later failure disables only this observer, not the rest of the surface.
@@ -195,9 +261,16 @@ internal sealed class HostComponentContext(MountedComponent mount, IReadOnlyList
         Emit();
     }
 
+    public Task<ComponentActionResult> CallAgentAsync(string name, JsonObject arguments, CancellationToken cancellation, string? catalogId) =>
+        mount.CallAgentAsync(name, arguments, cancellation, catalogId);
+
     public Task<bool> InvokeAsync(JsonObject action, JsonObject? metadata = null) => mount.InvokeAsync(action.DeepClone().AsObject(), metadata?.DeepClone().AsObject());
 
-    public bool TryDispatchEvent(string name, JsonObject? context) => mount.TryDispatchEvent(name, context);
+    public Task<ComponentActionResult> InvokeWithResultAsync(JsonObject action, JsonObject? metadata) =>
+        mount.InvokeWithResultAsync(action.DeepClone().AsObject(), metadata?.DeepClone().AsObject());
+
+    public bool TryDispatchEvent(string name, JsonObject? context, JsonObject? metadata = null, string? userMessage = null) =>
+        mount.TryDispatchEvent(name, context, metadata, userMessage);
 
     public void OnDispose(Action cleanup) => mount.Own(new Renderers.RendererCleanup(() =>
     {

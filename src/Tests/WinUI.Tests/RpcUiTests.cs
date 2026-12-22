@@ -59,8 +59,7 @@ internal sealed class RpcUiTests : IVersionOnePeer
         } }.ToJsonString());
         var root = surface!.Tree!;
         var owner = scenario["observe"] is { } observe ? root.Children.Single(c => c.DefinitionId == (string?)observe["componentId"]) : root;
-        JsonNode? answer = null;
-        var invocation = scenario["actionPayload"] is JsonObject action ? root.InvokeAsync(action, completed: result => answer = result) : null;
+        var invocation = scenario["actionPayload"] is JsonObject action ? root.InvokeWithResultAsync(action, null) : null;
         if (expected.ContainsKey("initialValue")) Check(((TextBlock)owner.View).Text == "" && expected["initialValue"] == null, "pending text");
         if (expected.ContainsKey("validationResult")) Check(owner.Checks.Pending && !owner.Checks.IsValid, "pending check");
         var outbound = _sent.Single().DeepClone();
@@ -72,7 +71,13 @@ internal sealed class RpcUiTests : IVersionOnePeer
         if (scenario["inboundResponseError"] is { } error) reply["error"] = error.DeepClone();
         else reply["value"] = scenario["inboundResponseValue"]?.DeepClone();
         router.Push(new JsonObject { ["version"] = "1.0", ["agentFunctionResponse"] = reply }.ToJsonString());
-        if (invocation != null) Check(await invocation.WaitAsync(Deadline) == !expected.ContainsKey("surfaceError"), "action completion");
+        if (invocation != null)
+        {
+            var result = await invocation.WaitAsync(Deadline);
+            Check(result.Succeeded == !expected.ContainsKey("surfaceError"), "action completion");
+            if (expected.ContainsKey("result")) Check(JsonNode.DeepEquals(result.Value, expected["result"]), "action answer");
+        }
+        else Check(!expected.ContainsKey("result"), "missing invocation");
         await owner.WhenSettledAsync().WaitAsync(Deadline);
         var drain = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Check(panel.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => drain.SetResult()), "queue");
@@ -80,7 +85,6 @@ internal sealed class RpcUiTests : IVersionOnePeer
         if (expected.ContainsKey("resolvedValue"))
             Check(JsonNode.DeepEquals(expected["resolvedValue"], owner.ValueOf("text")) &&
                 ((TextBlock)owner.View).Text == ((string?)expected["resolvedValue"] ?? ""), "resolved text");
-        if (expected.ContainsKey("result")) Check(JsonNode.DeepEquals(answer, expected["result"]), "action answer");
         if (expected["dataModel"] != null) Check(JsonNode.DeepEquals(surface.Data.Read("/"), expected["dataModel"]), "effects");
         if (expected["validationResult"] != null) Check(!owner.Checks.Pending && !owner.Checks.IsValid &&
             JsonNode.DeepEquals(expected["validationResult"], owner.Checks.Errors.Single().Details), "failed check");

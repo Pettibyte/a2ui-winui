@@ -9,6 +9,24 @@ using A2UI.WinUI.Rendering;
 
 namespace A2UI.WinUI.Hosting;
 
+/// <summary>UI-thread local state, separate from normalized definitions and outbound envelopes.</summary>
+internal sealed class LocalMetadata(JsonObject? initial)
+{
+    internal JsonObject? Value { get; private set; } = initial;
+    internal event Action? Changed;
+    private bool _notifying;
+
+    internal bool Replace(JsonObject? next)
+    {
+        if (_notifying || next != null && !VersionedEnvelope.Metadata(next) || JsonNode.DeepEquals(Value, next)) return false;
+        Value = next?.DeepClone().AsObject();
+        _notifying = true;
+        try { Changed?.Invoke(); }
+        finally { _notifying = false; }
+        return true;
+    }
+}
+
 /// <summary>Identity is the instance, not the reusable surface ID.</summary>
 internal sealed class SurfaceContext(string id, string? catalog, SurfaceData data, bool sync) : IDisposable
 {
@@ -18,6 +36,11 @@ internal sealed class SurfaceContext(string id, string? catalog, SurfaceData dat
     internal string? Catalog { get; } = catalog;
     internal SurfaceData Data { get; } = data;
     internal bool Sync { get; } = sync;
+    internal Func<string, ComponentDefinition?>? FindComponent { get; init; }
+    internal LocalMetadata SurfaceMetadata { get; } = new(null);
+    internal JsonObject? Metadata { get => SurfaceMetadata.Value; init => SurfaceMetadata.Replace(value); }
+    // Identity, not ID: staged replacements never see or invalidate committed local edits.
+    internal System.Runtime.CompilerServices.ConditionalWeakTable<JsonObject, LocalMetadata> ComponentMetadata { get; } = new();
     internal CancellationToken Token => _lifetime.Token;
     public void Dispose()
     {
@@ -29,6 +52,7 @@ internal sealed class SurfaceContext(string id, string? catalog, SurfaceData dat
 
 internal sealed record CallResult(JsonNode? Value, string? Error = null, string? Id = null, string? Detail = null)
 {
+    internal DiagnosticReason? Failure { get; init; }
     internal bool LocallyCancelled => Error == "CANCELLED" && Id == null;
 }
 internal sealed class AgentCallException(CallResult result) : Exception("Agent evaluation failed.")
@@ -44,7 +68,20 @@ internal sealed record RendererFunction(Func<JsonObject, bool> Valid,
 /// <summary>Bounded volatile call state. Peer callbacks and surface reads run on the UI thread.</summary>
 internal sealed class VersionOneSession : IDisposable
 {
-    private const int MaxSessionRequests = 16384;
+    internal SessionCapacity Capacity => new(SessionCapacity.HistoryLimit - _received.Count,
+        SessionCapacity.HistoryLimit - _assigned.Count, DroppedReplies);
+
+    internal void Diagnose(string operation, DiagnosticReason reason)
+    {
+        try { _host.Diagnostic?.Invoke(new(operation, reason)); }
+        catch (Exception) { /* Local observers cannot change delivery or trigger another report. */ }
+    }
+
+    private void DropPostedWork()
+    {
+        Interlocked.Increment(ref _droppedReplies);
+        Diagnose("dispatch", DiagnosticReason.DispatchFailed);
+    }
     private readonly VersionOneHost _host;
     private readonly Func<Action, bool> _post;
     private readonly Func<IEnumerable<SurfaceContext>> _surfaces;
@@ -58,7 +95,7 @@ internal sealed class VersionOneSession : IDisposable
     internal VersionOneHost Host => _host;
     internal void Post(Action run)
     {
-        if (!_post(run)) Interlocked.Increment(ref _droppedReplies);
+        if (!_post(run)) DropPostedWork();
     }
     internal int PendingCount => _pending.Count;
     internal bool IsPending(string id) => _pending.ContainsKey(id);
@@ -85,6 +122,8 @@ internal sealed class VersionOneSession : IDisposable
 
     internal bool CanSync(string id) => _host.Peer != null && _host.AllowDisclosure != null && _host.AllowModelSync?.Invoke(id) == true;
 
+    private sealed class SyncDeniedException() : InvalidOperationException("Model synchronization denied.");
+
     internal JsonObject? ModelFor(string version)
     {
         if (version != ProtocolVersions.V1 || _disposed) return null;
@@ -92,33 +131,52 @@ internal sealed class VersionOneSession : IDisposable
         foreach (var surface in _surfaces().Where(s => s.Sync))
         {
             if (!CanSync(surface.Id) || surface.Data.Read("/") is not JsonObject snapshot)
-                throw new InvalidOperationException("Model synchronization denied.");
+                throw new SyncDeniedException();
             models.Add(surface.Id, snapshot);
         }
         return models.Count == 0 ? null : new JsonObject { ["version"] = version, ["surfaces"] = models };
     }
 
-    internal bool Send(string operation, JsonObject body, SurfaceContext? owner = null, CancellationToken cancellation = default)
+    internal bool Send(string operation, JsonObject body, SurfaceContext? owner = null, CancellationToken cancellation = default) =>
+        SendFailure(operation, body, owner, cancellation) == null;
+
+    // Carry a safe failure to the initiating occurrence, never through a session-wide last error.
+    internal DiagnosticReason? SendFailure(string operation, JsonObject body, SurfaceContext? owner, CancellationToken cancellation)
     {
-        if (_disposed || _host.Peer == null || _host.AllowDisclosure == null) return false;
+        DiagnosticReason Reject(DiagnosticReason reason)
+        {
+            Diagnose(operation, reason);
+            return reason;
+        }
+        if (_disposed) return Reject(DiagnosticReason.Cancelled);
+        if (_host.Peer == null) return Reject(DiagnosticReason.PeerUnavailable);
+        if (_host.AllowDisclosure == null) return Reject(DiagnosticReason.DisclosureDenied);
         try
         {
             var generation = _generation.Token;
             var model = ModelFor(ProtocolVersions.V1);
             JsonObject? metadata = model == null ? null : new JsonObject { ["a2uiRendererDataModel"] = model };
             var message = new JsonObject { ["version"] = ProtocolVersions.V1, [operation] = body.DeepClone() };
-            if (message.ToJsonString().Length + (metadata?.ToJsonString().Length ?? 0) > A2UIMessageParser.MaxLineLength) return false;
-            return _host.AllowDisclosure(message.DeepClone().AsObject(), metadata?.DeepClone().AsObject()) &&
-                !_disposed && !generation.IsCancellationRequested && !cancellation.IsCancellationRequested &&
-                (owner == null || _surfaces().Contains(owner)) && _host.Peer.TrySend(message, metadata);
+            if ((long)message.ToJsonString().Length + (metadata?.ToJsonString().Length ?? 0) > SessionCapacity.MaxOutboundCharacters)
+                return Reject(DiagnosticReason.MessageTooLarge);
+            if (!_host.AllowDisclosure(message.DeepClone().AsObject(), metadata?.DeepClone().AsObject()))
+                return Reject(DiagnosticReason.DisclosureDenied);
+            if (_disposed || generation.IsCancellationRequested || cancellation.IsCancellationRequested ||
+                owner != null && !_surfaces().Contains(owner)) return Reject(DiagnosticReason.Cancelled);
+            return _host.Peer.TrySend(message, metadata) ? null : Reject(DiagnosticReason.PeerRejected);
         }
-        catch (Exception) { return false; } // No payloads or host exception strings in diagnostics.
+        catch (SyncDeniedException) { return Reject(DiagnosticReason.DisclosureDenied); }
+        catch (Exception) { return Reject(DiagnosticReason.HostFailure); } // No payloads or host exception strings in diagnostics.
     }
 
     // Local evaluation details may include untrusted peer text. Never forward it to
     // logs, telemetry, transport, or a different session.
     internal event Action<string, string>? EvaluationFailed;
-    internal void LocalError(FaultCode code, string detail) => EvaluationFailed?.Invoke(code.Wire(), detail);
+    internal void LocalError(FaultCode code, string detail)
+    {
+        Diagnose(code.Wire(), DiagnosticReason.EvaluationFailed);
+        EvaluationFailed?.Invoke(code.Wire(), detail);
+    }
 
     internal void ReportFailure(string surfaceId, CallResult result)
     {
@@ -152,29 +210,35 @@ internal sealed class VersionOneSession : IDisposable
     {
         if (_disposed) return new(null, "DISPOSED");
         if (cancellation.IsCancellationRequested || !_surfaces().Contains(surface)) return new(null, "CANCELLED");
-        if (_host.Peer == null) return new(null, "NO_LISTENER");
+        CallResult Reject(string code, DiagnosticReason reason)
+        {
+            Diagnose("callAgentFunction", reason);
+            return new(null, code) { Failure = reason };
+        }
+        if (_host.Peer == null) return Reject("NO_LISTENER", DiagnosticReason.PeerUnavailable);
         // Explicit host IDs are single use across reset. Reserve the generated ID
         // namespace so a late generated response cannot settle an assigned call.
         if (assignedId != null)
         {
-            if (assignedId.Length is 0 or > 256 || Guid.TryParseExact(assignedId, "N", out _))
-                return new(null, FaultCode.InvalidFunctionCall.Wire());
-            if (_assigned.Count >= MaxSessionRequests) return new(null, "CALL_LIMIT");
-            if (!_assigned.Add(assignedId)) return new(null, "DUPLICATE");
+            if (assignedId.Length is 0 or > SessionCapacity.MaxIdLength || Guid.TryParseExact(assignedId, "N", out _))
+                return Reject(FaultCode.InvalidFunctionCall.Wire(), DiagnosticReason.InvalidId);
+            if (_assigned.Contains(assignedId)) return Reject("DUPLICATE", DiagnosticReason.DuplicateId);
+            if (_assigned.Count >= SessionCapacity.HistoryLimit) return Reject("CALL_LIMIT", DiagnosticReason.HistoryFull);
+            _assigned.Add(assignedId);
         }
-        if (!_capacity.Wait(0)) return new(null, "CALL_LIMIT");
+        if (!_capacity.Wait(0)) return Reject("CALL_LIMIT", DiagnosticReason.CallLimit);
         var id = assignedId ?? Guid.NewGuid().ToString("N");
         var completion = new TaskCompletionSource<CallResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(_generation.Token, surface.Token, cancellation);
         try
         {
             if (!_pending.TryAdd(id, completion)) return new(null, "DUPLICATE_CALL_ID");
-            if (!Send("callAgentFunction", new JsonObject
-                { ["functionCallId"] = id, ["surfaceId"] = surface.Id, ["callFunction"] = call.DeepClone() }, surface, lifetime.Token))
-                return new(null, "NOT_SENT");
+            if (SendFailure("callAgentFunction", new JsonObject
+                { ["functionCallId"] = id, ["surfaceId"] = surface.Id, ["callFunction"] = call.DeepClone() }, surface, lifetime.Token) is { } reason)
+                return new(null, "NOT_SENT") { Failure = reason };
             return await completion.Task.WaitAsync(_host.CallTimeout, _host.Clock, lifetime.Token);
         }
-        catch (TimeoutException) { return new(null, "TIMEOUT", id); }
+        catch (TimeoutException) { Diagnose("callAgentFunction", DiagnosticReason.Timeout); return new(null, "TIMEOUT", id) { Failure = DiagnosticReason.Timeout }; }
         catch (OperationCanceledException) { return new(null, "CANCELLED"); }
         finally
         {
@@ -194,8 +258,14 @@ internal sealed class VersionOneSession : IDisposable
     {
         if (_disposed || _host.Peer == null || _host.AllowDisclosure == null) return;
         var id = request["functionCallId"]!.GetValue<string>();
-        if (_received.Contains(id)) return; // A duplicate must never initiate another effect.
-        if (_received.Count >= MaxSessionRequests || id.Length > 256) { Reply(id, null, FaultCode.InvalidFunctionCall); return; }
+        if (_received.Contains(id)) { Diagnose("callRendererFunction", DiagnosticReason.DuplicateId); return; }
+        if (_received.Count >= SessionCapacity.HistoryLimit || id.Length > SessionCapacity.MaxIdLength)
+        {
+            Diagnose("callRendererFunction", id.Length > SessionCapacity.MaxIdLength
+                ? DiagnosticReason.InvalidId : DiagnosticReason.HistoryFull);
+            Reply(id, null, FaultCode.InvalidFunctionCall);
+            return;
+        }
         _received.Add(id);
         var surfaceId = request["surfaceId"]?.GetValue<string>();
         var surface = surfaceId == null ? null : _surfaces().SingleOrDefault(s => s.Id == surfaceId);
@@ -215,6 +285,7 @@ internal sealed class VersionOneSession : IDisposable
         else if (function.RequiresActivation) denial = CallBoundary.Activation(key.Item2).Message;
         if (denial != null || !_capacity.Wait(0))
         {
+            if (denial == null) Diagnose("callRendererFunction", DiagnosticReason.CallLimit);
             Reply(id, null, FaultCode.InvalidFunctionCall, denial);
             return;
         }
@@ -265,6 +336,7 @@ internal sealed class VersionOneSession : IDisposable
             error = FaultCode.ExecutionError;
             // Cancellation is a request, not evidence that the handler stopped.
             cancellation = execution.CancelAsync();
+            Diagnose("callRendererFunction", DiagnosticReason.Timeout);
         }
         catch (Exception) { error = FaultCode.ExecutionError; }
         finally { _ = ReleaseWhenStoppedAsync(operation, execution, cancellation); }
@@ -273,7 +345,7 @@ internal sealed class VersionOneSession : IDisposable
         {
             if (!_disposed && !generation.IsCancellationRequested && (surface == null || _surfaces().Contains(surface)))
                 Reply(id, value, error, detail, surface);
-        })) Interlocked.Increment(ref _droppedReplies);
+        })) DropPostedWork();
     }
 
     private async Task ReleaseWhenStoppedAsync(Task? operation, CancellationTokenSource execution, Task cancellation)

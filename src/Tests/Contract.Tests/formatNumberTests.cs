@@ -202,7 +202,13 @@ public sealed class formatNumberTests
     public void SeparatorsAndGroupSizesFollowTheInjectedLocale()
     {
         using var model = new SurfaceData(new JsonObject());
+        var english = Functions(CultureInfo.GetCultureInfo("en-US"));
+        var fraction = JsonNode.Parse("""{"@call":"formatNumber","args":{"value":1.23456}}""");
+        Assert.Equal("1.235", Resolve(english, fraction, model));
+        Assert.Equal("1.2", Resolve(english, JsonNode.Parse("""{"@call":"formatNumber","args":{"value":1.2}}"""), model));
+        Assert.Equal("1.23456", Resolve(english, JsonNode.Parse("""{"@call":"formatNumber","args":{"value":1.23456,"decimals":5}}"""), model));
         var german = Functions(CultureInfo.GetCultureInfo("de-DE"));
+        Assert.Equal("1,235", Resolve(german, fraction, model));
         Assert.Equal("1.234,57", Resolve(german,
             JsonNode.Parse("""{"@call":"formatNumber","args":{"value":1234.567,"decimals":2,"grouping":true}}"""), model));
         Assert.Equal("1234,57", Resolve(german,

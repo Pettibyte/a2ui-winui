@@ -12,32 +12,78 @@ namespace A2UI.WinUI.Actions;
 /// <summary>Resolve arguments at invocation, not mount. Never infer activation from a protocol message.</summary>
 internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingScope scope, NativeCatalog catalog, VersionOneSession session)
 {
-    private JsonObject EventBody(string name, JsonObject context) => new()
+    private JsonObject EventBody(string name, JsonObject context, JsonObject? metadata, string? userMessage)
     {
-        ["surfaceId"] = surface.Id, ["sourceComponentId"] = id, ["name"] = name,
-        ["timestamp"] = session.Host.Clock.GetUtcNow().ToString("O"),
-        ["context"] = context,
-    };
-
-    internal bool TryDispatchEvent(string name, JsonObject? context, CancellationToken cancellation)
-    {
-        if (cancellation.IsCancellationRequested || string.IsNullOrWhiteSpace(name)) return false;
-        // Interaction data is already resolved. Never evaluate @path or @call in a payload.
-        var body = EventBody(name, context?.DeepClone().AsObject() ?? new JsonObject());
-        return session.Send("action", body, surface, cancellation);
+        var body = new JsonObject
+        {
+            ["surfaceId"] = surface.Id, ["sourceComponentId"] = id, ["name"] = name,
+            ["timestamp"] = session.Host.Clock.GetUtcNow().ToString("O"),
+            ["context"] = context,
+        };
+        if (metadata != null) body["metadata"] = metadata.DeepClone();
+        if (userMessage != null) body["userMessage"] = userMessage;
+        return body;
     }
 
-    internal async Task<bool> InvokeAsync(JsonObject action, FrameworkElement source, CancellationToken cancellation, JsonObject? metadata = null, Action<JsonNode?>? completed = null)
+    private static ComponentActionResult Failed(DiagnosticReason reason = DiagnosticReason.EvaluationFailed) =>
+        new(ComponentActionStatus.Failed, Reason: reason);
+    private static ComponentActionResult Cancelled => new(ComponentActionStatus.Cancelled, Reason: DiagnosticReason.Cancelled);
+
+    private ComponentActionResult Enqueue(JsonObject body, CancellationToken cancellation)
     {
-        if (cancellation.IsCancellationRequested) return false;
-        bool Reject(string message, FaultCode outboundCode = FaultCode.InvalidAction)
+        if (cancellation.IsCancellationRequested) return Cancelled;
+        return session.SendFailure("action", body, surface, cancellation) switch
+        {
+            null => new(ComponentActionStatus.Succeeded),
+            DiagnosticReason.Cancelled => Cancelled,
+            { } reason => Failed(reason)
+        };
+    }
+
+    internal ComponentActionResult DispatchEvent(string name, JsonObject? context, JsonObject? metadata,
+        string? userMessage, CancellationToken cancellation)
+    {
+        if (cancellation.IsCancellationRequested) return Cancelled;
+        if (string.IsNullOrWhiteSpace(name) || metadata != null && !VersionedEnvelope.Metadata(metadata)) return Failed();
+        // Interaction data is already resolved. Never evaluate @path or @call in a payload.
+        return Enqueue(EventBody(name, context?.DeepClone().AsObject() ?? new(), metadata, userMessage), cancellation);
+    }
+
+    // Already resolved: do not run the expression evaluator or fall back from a local implementation.
+    internal async Task<ComponentActionResult> CallAgentAsync(string name, JsonObject arguments,
+        string? catalogId, FrameworkElement source, CancellationToken cancellation)
+    {
+        if (cancellation.IsCancellationRequested) return Cancelled;
+        if ((catalogId ?? surface.Catalog) is not string selected) return Failed();
+        try
+        {
+            var call = catalog.RemoteCall(selected, name, arguments.DeepClone().AsObject(),
+                () => !cancellation.IsCancellationRequested && session.Host.HasUserActivation?.Invoke(source) == true);
+            var answer = await session.ResolveAgentAsync(surface, call, cancellation);
+            return new(ComponentActionStatus.Succeeded, answer);
+        }
+        catch (AgentCallException error) { return Failed(error.Result.Failure ?? DiagnosticReason.EvaluationFailed); }
+        catch (OperationCanceledException) { return Cancelled; }
+        catch (SurfaceFault) { return Failed(); }
+        catch (Exception) { return Failed(DiagnosticReason.HostFailure); }
+    }
+
+    internal async Task<bool> InvokeAsync(JsonObject action, FrameworkElement source,
+        CancellationToken cancellation, JsonObject? metadata = null) =>
+        (await InvokeWithResultAsync(action, source, cancellation, metadata)).Succeeded;
+
+    internal async Task<ComponentActionResult> InvokeWithResultAsync(JsonObject action, FrameworkElement source,
+        CancellationToken cancellation, JsonObject? metadata)
+    {
+        if (cancellation.IsCancellationRequested) return Cancelled;
+        ComponentActionResult Reject(string message, FaultCode outboundCode = FaultCode.InvalidAction)
         {
             if (!cancellation.IsCancellationRequested)
             {
                 session.LocalError(FaultCode.InvalidAction, message);
                 session.Report(surface.Id, outboundCode, message);
             }
-            return false;
+            return cancellation.IsCancellationRequested ? Cancelled : Failed();
         }
         if (action.Count != 1) return Reject("Invalid action.");
         try
@@ -45,7 +91,7 @@ internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingS
             if (metadata != null && !VersionedEnvelope.Metadata(metadata))
             {
                 session.LocalError(FaultCode.ValidationError, "Invalid dispatch metadata.");
-                return false;
+                return Failed();
             }
             ValueTask<JsonNode?> Dispatch(string catalogId, string name, JsonObject args, Func<bool>? activation)
             {
@@ -77,21 +123,20 @@ internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingS
                         catch (FormatException)
                         {
                             session.LocalError(FaultCode.ExpressionError, $"Action event context entry '{field.Key}' is invalid");
-                            return false;
+                            return Failed();
                         }
                     }
-                var body = EventBody(eventName, context);
-                if (metadata != null) body["metadata"] = metadata.DeepClone();
+                string? userMessage = null;
                 if (evt.ContainsKey("userMessage"))
                 {
                     var result = await evaluator.ResolveAsync(evt["userMessage"]);
-                    if (result is JsonValue text && text.TryGetValue<string>(out var message)) body["userMessage"] = message;
+                    if (result is JsonValue text && text.TryGetValue<string>(out var message)) userMessage = message;
                     else if (result != null)
                     {
                         return Reject("userMessage must be a string.");
                     }
                 }
-                return !cancellation.IsCancellationRequested && session.Send("action", body, surface, cancellation);
+                return Enqueue(EventBody(eventName, context, metadata, userMessage), cancellation);
             }
             if (action["functionCall"] is not JsonObject call || call[EnvelopeKeys.Call] is not JsonValue function ||
                 !function.TryGetValue<string>(out var fn) || call.ContainsKey("args") && call["args"] is not JsonObject ||
@@ -106,37 +151,37 @@ internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingS
                     !TryLink(session.Host.LinkBase, address, out var link))
                 {
                     session.LocalError(FaultCode.ExpressionError, "Invalid openUrl argument.");
-                    return false;
+                    return Failed();
                 }
                 if (session.Host.HasUserActivation?.Invoke(source) != true)
                     return Reject("openUrl requires user activation.", FaultCode.ExpressionError);
-                return !cancellation.IsCancellationRequested && session.Host.OpenUrl?.Invoke(link!) == true;
+                if (cancellation.IsCancellationRequested) return Cancelled;
+                return session.Host.OpenUrl?.Invoke(link!) == true ? new(ComponentActionStatus.Succeeded) : Failed();
             }
             var answer = await evaluator.ResolveAsync(call);
             cancellation.ThrowIfCancellationRequested();
-            completed?.Invoke(answer);
-            return true;
+            return new(ComponentActionStatus.Succeeded, answer?.DeepClone());
         }
         catch (AgentCallException error)
         {
             if (!cancellation.IsCancellationRequested) session.ReportFailure(surface.Id, error.Result);
-            return false;
+            return cancellation.IsCancellationRequested ? Cancelled : Failed(error.Result.Failure ?? DiagnosticReason.EvaluationFailed);
         }
-        catch (OperationCanceledException) { return false; }
+        catch (OperationCanceledException) { return Cancelled; }
         catch (SurfaceFault fault)
         {
             if (!cancellation.IsCancellationRequested) session.LocalError(fault.Kind, fault.Message);
-            return false;
+            return cancellation.IsCancellationRequested ? Cancelled : Failed();
         }
         catch (FormatException)
         {
             if (!cancellation.IsCancellationRequested) session.LocalError(FaultCode.ExpressionError, "Invalid expression.");
-            return false;
+            return cancellation.IsCancellationRequested ? Cancelled : Failed();
         }
         catch (Exception)
         {
             if (!cancellation.IsCancellationRequested) session.Report(surface.Id, FaultCode.ExecutionError);
-            return false;
+            return cancellation.IsCancellationRequested ? Cancelled : Failed(DiagnosticReason.HostFailure);
         }
     }
 

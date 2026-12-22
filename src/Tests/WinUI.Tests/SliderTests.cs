@@ -109,7 +109,12 @@ internal static class SliderTests
 
     private static void Variants(StackPanel panel, JsonNode variants)
     {
-        foreach (var variant in variants.AsArray())
+        var cases = variants.AsArray().ToList();
+        foreach (var number in new[] { "4", "4.0", "4e0" })
+            cases.Add(JsonNode.Parse($$$"""
+                {"name":"steps-{{{number}}}","slider":{"max":100,"value":25,"steps":{{{number}}}},"expectStepFrequency":25,"expectValue":25}
+                """));
+        foreach (var variant in cases)
         {
             var name = variant!["name"]!.GetValue<string>();
             using var router = CardHarness.Create(panel, "Slider", SliderAdapter.Factory,
@@ -172,9 +177,18 @@ internal static class SliderTests
             "missing required value rejected by the schema");
         Check(faults.Count == 2 && faults.All(fault => fault.Code == "VALIDATION_FAILED"), "rejection details");
 
+        foreach (var number in new[] { "4.5", "2147483648" })
+        {
+            router.PushFixture($$$"""
+                {"version":"1.0","createSurface":{"surfaceId":"invalid","catalogId":"{{{Catalog}}}","components":[{"id":"root","component":"Slider","max":100,"value":25,"steps":{{{number}}}}]}}
+                """);
+            Check(created == null && errors.Last() == "VALIDATION_FAILED", "invalid divisions: " + number);
+        }
+        Check(faults.Count == 4, "fractional and out-of-range steps both rejected");
+
         // The rejected IDs stay reusable: the reservation is released with the failed create.
         router.PushFixture(rejection["recovery"]!["message"]!.GetValue<string>());
-        Check(created != null && errors.Count == 2, "recovery after rejection");
+        Check(created != null && errors.Count == 4, "recovery after rejection");
         var slider = (Slider)created!.Tree!.View;
         Check(slider.StepFrequency == rejection["recovery"]!["expectStepFrequency"]!.GetValue<double>() &&
             slider.Value == rejection["recovery"]!["expectValue"]!.GetValue<double>(), "recovered definition");

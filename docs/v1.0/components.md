@@ -53,7 +53,10 @@ Use a wrapping TextBlock for plain text and safe Markdown inlines. Change the bo
 {"id":"image","component":"Image","url":"https://example.org/map.png","description":"Route map","fit":"contain"}
 ```
 
-Use an Image with the selected sizing and crop policy. Update the accessible description with the source. A late download must not replace a newer image.
+The variant sets the frame. The fit controls scaling, even on a header.
+Use `contain` to show the whole map or `cover` to crop it to the frame.
+Use `scaleDown` to shrink a large image without enlarging a small one.
+Update the accessible description with the source. A late download must not replace a newer image.
 
 ### Icon
 
@@ -198,7 +201,19 @@ Place the child in a Button. Choose either an event or a function call. Verify f
 {"id":"textfield","component":"TextField","label":"Name","value":{"@path":"/name"},"placeholder":"Full name"}
 ```
 
-Use a TextBox or PasswordBox for `obscured`. Even the `number` variant binds a string. Check editing, placeholder updates and masking. Masking does not grant permission to send a secret.
+WinUI uses a TextBox, or a PasswordBox for `obscured`. Masking does not
+grant permission to send a secret.
+
+The `number` variant requests a numeric keyboard. It does not filter edits
+or convert them to numbers. The model gets strings, including `-`, `-1.`,
+invalid text and the empty string. Enter does not parse the value. Web
+uses a number input and Flutter filters replacements. Do not rely on every
+client accepting the same edits. To enforce a range, put a `numeric` check
+with at least one bound on the action that submits the value:
+
+```json
+{"condition":{"@call":"numeric","args":{"value":{"@path":"/amount"},"min":0}},"message":"Enter a nonnegative amount."}
+```
 
 ### CheckBox
 

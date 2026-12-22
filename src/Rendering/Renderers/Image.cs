@@ -4,6 +4,7 @@
 //
 // Usage: register once per catalog, then mount:
 //   NativeCatalog.Register(Basic, "Image", ImageAdapter.Factory);
+using A2UI.WinUI.Protocol;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.UI.Xaml;
@@ -15,7 +16,7 @@ namespace A2UI.WinUI.Rendering.Renderers;
 /// <summary>Maps the pinned 1.0 Image definition onto the native Image control.</summary>
 /// <remarks>
 /// Differences from the 0.8 renderer: the schema defaults apply before the
-/// legacy hints (fit defaults to "fill", variant to "mediumFeature"), the
+/// layout hints (fit defaults to "fill", variant to "mediumFeature"), the
 /// source is bound through the mount property seam, and the 1.0
 /// <c>description</c> property becomes the accessible name. The returned
 /// load lease is owned by the occurrence, so detaching cancels pending loads.
@@ -37,22 +38,40 @@ internal static class ImageAdapter
     {
         var variant = definition["variant"]?.GetValue<string>() ?? "mediumFeature";
         var image = new global::Microsoft.UI.Xaml.Controls.Image();
-        ImageRenderer.ApplyFit(image, definition["fit"]?.GetValue<string>() ?? "fill");
+        var fit = definition["fit"]?.GetValue<string>() ?? "fill";
         ImageRenderer.ApplyUsageHint(image, variant);
+        // The legacy header hint forces cropping. In 1.0 the fit owns scaling.
+        ImageRenderer.ApplyFit(image, fit);
 
         // One generation per occurrence. The per-occurrence budget bounds how
         // many loads a single occurrence can reserve; the lease cancels a
         // pending load when the occurrence detaches or the view is replaced.
-        var update = ImageRenderer.BindSource(image, mount.LoadImageAsync, new MediaLoadBudget(), null, out var cleanup);
+        var update = ImageRenderer.BindSource(image, mount.LoadImageAsync, mount.MediaBudget, null, out var cleanup);
         mount.Own(cleanup);
-        mount.BindProperty("url", definition["url"], value =>
+        mount.BindMedia("url", definition["url"], value =>
         {
             // A denied or failed replacement must not leave the previous model's image visible.
             image.Source = null;
             _ = update(MountedComponent.Display(value));
         });
-        if (definition["description"] is { } description && definition["@accessibility"]?["label"] is null)
+        if (definition["description"] is { } description && definition[EnvelopeKeys.Accessibility]?["label"] is null)
             mount.BindProperty("description", description, value => AutomationProperties.SetName(image, MountedComponent.Display(value)));
-        return ImageRenderer.WrapImage(image, variant);
+        var frame = ImageRenderer.WrapImage(image, variant);
+        if (fit != "scaleDown") return frame;
+
+        // Measure the source at its natural size inside the variant's frame. A Viewbox
+        // also handles source changes without keeping dimensions from a previous load.
+        var box = new Viewbox
+        {
+            Width = image.Width, Height = image.Height,
+            Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
+            StretchDirection = StretchDirection.DownOnly,
+        };
+        image.ClearValue(FrameworkElement.WidthProperty);
+        image.ClearValue(FrameworkElement.HeightProperty);
+        if (frame is Border avatar) avatar.Child = box;
+        else frame = box;
+        box.Child = image;
+        return frame;
     }
 }

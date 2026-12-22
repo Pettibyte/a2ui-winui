@@ -40,22 +40,34 @@ internal sealed class SurfaceData(JsonObject? seed) : IDisposable
     private static int Index(string key) => (key.Length == 1 || !key.StartsWith('0')) &&
         int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out var index) ? index : -1;
 
-    private static JsonNode? Lookup(JsonNode? node, string[] segments)
+    private static JsonNode? Lookup(JsonNode? node, string[] segments) => Lookup(node, segments, out _);
+
+    private static JsonNode? Lookup(JsonNode? node, string[] segments, out bool found)
     {
+        found = false;
         foreach (var key in segments)
         {
-            if (node is JsonObject obj) node = obj[key];
+            if (node is JsonObject obj)
+            {
+                if (!obj.TryGetPropertyValue(key, out node)) return null;
+            }
             else if (node is JsonArray array && Index(key) is var index && index >= 0 && index < array.Count)
                 node = array[index];
             else return null;
         }
+        found = true;
         return node;
     }
 
     internal static int ListCount(JsonNode model, string path) =>
         Lookup(model, Segments(path)) is JsonArray items ? items.Count : 0;
     internal int ListCount(string path) => ListCount(_root, path);
-    internal JsonNode? Read(string path) => _disposed ? null : Lookup(_root, Segments(path))?.DeepClone();
+    internal JsonNode? Read(string path) => Read(path, out _);
+    internal JsonNode? Read(string path, out bool found)
+    {
+        found = false;
+        return _disposed ? null : Lookup(_root, Segments(path), out found)?.DeepClone();
+    }
 
     internal IDisposable Watch(string path, Action changed, Func<bool>? retryEqual = null)
     {
@@ -80,8 +92,11 @@ internal sealed class SurfaceData(JsonObject? seed) : IDisposable
         internal Func<Action<bool>?>? Prepare { get; init; }
         internal void Notify(JsonNode before, JsonNode after, string[] written)
         {
-            if (changed != null && owner._watchers.Contains(this) && (!JsonNode.DeepEquals(Lookup(before, segments), Lookup(after, segments))
-                || retryEqual?.Invoke() == true && segments.AsSpan().StartsWith(written)))
+            if (changed == null || !owner._watchers.Contains(this)) return;
+            var prior = Lookup(before, segments, out var existed);
+            var current = Lookup(after, segments, out var exists);
+            if (existed != exists || !JsonNode.DeepEquals(prior, current)
+                || retryEqual?.Invoke() == true && segments.AsSpan().StartsWith(written))
                 changed();
         }
         public void Dispose() => owner._watchers.Remove(this);

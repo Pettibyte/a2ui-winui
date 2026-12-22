@@ -325,11 +325,26 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     internal void ReportCallbackFailure() => session?.LocalError(FaultCode.ValidationFailed, "Host component callback failed.");
     internal CheckState Checks { get; private set; } = new(false, []);
     internal event Action<CheckState>? ChecksChanged;
+    internal event Action<RendererDiagnostic>? Diagnostic;
+    private List<RendererDiagnostic>? _stagedDiagnostics;
+
+    private void ReportDiagnostic(RendererDiagnostic diagnostic)
+    {
+        if (_disposed) return;
+        // Props and checks can evaluate before the external builder registers its observer.
+        if (!_active) (_stagedDiagnostics ??= []).Add(diagnostic);
+        else Diagnostic?.Invoke(diagnostic);
+    }
 
     internal void Activate()
     {
         if (_active || _disposed) return;
         _active = true;
+        if (_stagedDiagnostics is { } initial)
+        {
+            _stagedDiagnostics = null;
+            foreach (var diagnostic in initial) ReportDiagnostic(diagnostic);
+        }
         OnPresentation?.Invoke();
         OnPresentation = null;
         _activateMedia?.Invoke();
@@ -344,7 +359,7 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     internal PropertyBinding Observe(JsonNode? value, Action<JsonNode?, bool> apply)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        var binding = new PropertyBinding(surface, scope, catalog, session, value, apply);
+        var binding = new PropertyBinding(surface, scope, catalog, session, value, apply, ReportDiagnostic);
         _bindings.Add(binding);
         if (_active) binding.Activate();
         binding.Refresh(true);
@@ -376,11 +391,39 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     private SurfaceActions? Actions => !_disposed && _active && Checks.IsValid && session != null
         ? new SurfaceActions(id, surface, scope, catalog, session) : null;
 
-    internal bool TryDispatchEvent(string name, JsonObject? context) =>
-        Actions?.TryDispatchEvent(name, context, Lifetime) == true;
+    internal bool TryDispatchEvent(string name, JsonObject? context, JsonObject? metadata, string? userMessage)
+    {
+        if (Actions is not { } actions) return false;
+        var result = actions.DispatchEvent(name, context, metadata, userMessage, Lifetime);
+        if (result.Reason is { } reason) ReportDiagnostic(new("action", reason));
+        return result.Succeeded;
+    }
 
-    internal Task<bool> InvokeAsync(JsonObject action, JsonObject? metadata = null, Action<JsonNode?>? completed = null) =>
-        Actions?.InvokeAsync(action, View, Lifetime, metadata, completed) ?? Task.FromResult(false);
+    internal async Task<ComponentActionResult> CallAgentAsync(string name, JsonObject arguments,
+        CancellationToken cancellation, string? catalogId)
+    {
+        if (_disposed || cancellation.IsCancellationRequested)
+            return new(ComponentActionStatus.Cancelled, Reason: DiagnosticReason.Cancelled);
+        if (Actions is not { } actions) return new(ComponentActionStatus.Failed);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(Lifetime, cancellation);
+        var result = await actions.CallAgentAsync(name, arguments, catalogId, View, linked.Token);
+        if (linked.IsCancellationRequested) return new(ComponentActionStatus.Cancelled, Reason: DiagnosticReason.Cancelled);
+        if (result.Reason is { } reason) ReportDiagnostic(new("action", reason));
+        return result;
+    }
+
+    internal async Task<ComponentActionResult> InvokeWithResultAsync(JsonObject action, JsonObject? metadata)
+    {
+        if (Actions is not { } actions)
+            return _disposed ? new(ComponentActionStatus.Cancelled, Reason: DiagnosticReason.Cancelled)
+                : new(ComponentActionStatus.Failed);
+        var result = await actions.InvokeWithResultAsync(action, View, Lifetime, metadata);
+        if (result.Reason is { } reason) ReportDiagnostic(new("action", reason));
+        return result;
+    }
+
+    internal async Task<bool> InvokeAsync(JsonObject action, JsonObject? metadata = null) =>
+        (await InvokeWithResultAsync(action, metadata)).Succeeded;
 
     internal Task WhenSettledAsync() => Task.WhenAll(_bindings.Select(binding => binding.Completion));
 
@@ -467,6 +510,8 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
         ChildrenChanged = null;
         SlotFilled = null;
         ChecksChanged = null;
+        Diagnostic = null;
+        _stagedDiagnostics = null;
         MetadataChanged = null;
         PropertyChanged = null;
         _literals.Clear();

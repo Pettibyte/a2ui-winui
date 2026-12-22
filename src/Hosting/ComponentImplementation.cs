@@ -6,6 +6,9 @@ using Microsoft.UI.Xaml;
 
 namespace A2UI.WinUI.Hosting;
 
+/// <summary>Resolved catalog and a private copy of the normalized definition.</summary>
+public sealed record ComponentDefinition(string? CatalogId, JsonObject Definition);
+
 /// <summary>A named component with its own schema and UI-thread builder.</summary>
 public sealed class ComponentImplementation(string name, JsonObject schema, Func<ComponentNode, FrameworkElement> builder,
     Func<JsonObject, bool>? validate = null)
@@ -45,6 +48,22 @@ public static class ComponentSchema
     }
 }
 
+/// <summary>A missing field differs from JSON null and from a retired occurrence.</summary>
+public enum ComponentDataState { Missing, Null, Value, Retired }
+
+/// <summary>A detached snapshot of one scoped model location.</summary>
+public readonly record struct ComponentData(ComponentDataState State, JsonNode? Value);
+
+/// <summary>A successful call may return JSON null. A local cancellation is not a rollback.</summary>
+public enum ComponentActionStatus { Failed, Succeeded, Cancelled }
+
+/// <summary>Detached authored action result. Reason never contains a peer-supplied message.</summary>
+public readonly record struct ComponentActionResult(ComponentActionStatus Status, JsonNode? Value = null,
+    DiagnosticReason? Reason = null)
+{
+    public bool Succeeded => Status == ComponentActionStatus.Succeeded;
+}
+
 /// <summary>One mounted occurrence. Create a fresh view and register native event cleanup with OnDispose.</summary>
 public sealed class ComponentNode
 {
@@ -58,10 +77,49 @@ public sealed class ComponentNode
         Props = new(definition, context);
     }
 
+    /// <summary>Inspect a detached committed definition, not a mounted row. Null before commit, if missing or retired.</summary>
+    public ComponentDefinition? FindComponent(string id) => _context.FindComponent(id);
+
     public string SurfaceId => _context.SurfaceId;
     public string ComponentId => _context.ComponentId;
     public CancellationToken Lifetime => _context.Lifetime;
     public ComponentProps Props { get; }
+
+    /// <summary>Innermost template index, like @index. Null outside a template or after retirement.</summary>
+    public int? Index => Lifetime.IsCancellationRequested ? null : _context.Index;
+
+    /// <summary>Read a detached snapshot. Use "." for this row or a leading slash for the surface.</summary>
+    public ComponentData Read(string path) => _context.Read(path);
+
+    /// <summary>Receive the initial value and subsequent changes on the UI thread until retirement.</summary>
+    public void ObserveData(string path, Action<ComponentData> apply) => _context.ObserveData(path, apply);
+
+    /// <summary>Observe only this occurrence's local binding and action diagnostics. Do not reenter the renderer.</summary>
+    public void ObserveDiagnostics(Action<RendererDiagnostic> apply) => _context.ObserveDiagnostics(apply);
+
+    /// <summary>Detached surface metadata, or null if absent or retired.</summary>
+    public JsonObject? SurfaceMetadata => _context.Metadata(surface: true);
+    /// <summary>Detached component metadata, or null if absent or retired.</summary>
+    public JsonObject? Metadata => _context.Metadata(surface: false);
+
+    /// <summary>Read one detached extension. True with null means an explicit JSON null.</summary>
+    public bool TryGetExtension(string name, out JsonNode? value, bool surface = false) =>
+        _context.TryGetExtension(name, surface, out value);
+
+    /// <summary>Replace local metadata or clear it with null. Writes return true only for a change.</summary>
+    public bool TrySetMetadata(JsonObject? metadata, bool surface = false) => _context.SetMetadata(metadata, surface);
+
+    /// <summary>Store a detached value, including an explicit null.</summary>
+    public bool TrySetExtension(string name, JsonNode? value, bool surface = false) =>
+        _context.EditExtension(name, value, surface, remove: false);
+
+    /// <summary>Remove an entry. Removing the last entry clears the envelope.</summary>
+    public bool TryRemoveExtension(string name, bool surface = false) =>
+        _context.EditExtension(name, null, surface, remove: true);
+
+    /// <summary>Receive an initial copy and local changes until this occurrence retires.</summary>
+    public void ObserveMetadata(Action<JsonObject?> apply, bool surface = false) =>
+        _context.ObserveMetadata(apply, surface);
 
     /// <summary>Arrange borrowed views on initial delivery, late fills and row changes.</summary>
     public void ObserveChildren(Action<ComponentChildren> apply) =>
@@ -75,6 +133,21 @@ public sealed class ComponentNode
     /// not that it was delivered. Inactive occurrences, failed checks and denied disclosure return false.</summary>
     public bool TryDispatchEvent(string name, JsonObject? context = null) =>
         _context.TryDispatchEvent(name, context);
+
+    /// <summary>Queue literal context, validated action metadata and an optional literal user message.</summary>
+    public bool TryDispatchEvent(string name, JsonObject? context, JsonObject? metadata, string? userMessage = null) =>
+        _context.TryDispatchEvent(name, context, metadata, userMessage);
+
+    /// <summary>Call an authorized agent function with literal arguments. Cancellation stops waiting,
+    /// not an already queued remote effect. Use the surface default or supply a catalog ID.</summary>
+    public Task<ComponentActionResult> CallAgentAsync(string name, JsonObject arguments,
+        CancellationToken cancellation = default, string? catalogId = null) =>
+        _context.CallAgentAsync(name, arguments, cancellation, catalogId);
+
+    /// <summary>Invoke an authored property. The occurrence lifetime cancels local waiting on retirement.</summary>
+    public Task<ComponentActionResult> InvokeWithResultAsync(string name, JsonObject? metadata = null) =>
+        _definition[name] is JsonObject action ? _context.InvokeWithResultAsync(action, metadata)
+            : Task.FromResult(new ComponentActionResult(ComponentActionStatus.Failed));
 
     /// <summary>Invoke an authored action property in this occurrence's current scope.</summary>
     public Task<bool> InvokeAsync(string name, JsonObject? metadata = null) =>

@@ -45,6 +45,12 @@ public sealed class A2UIRouter : IDisposable
 
     // Standalone opt-in only. Companion's existing action transport is not a 1.0 peer.
     internal NativeCatalog? Catalog { get; private set; }
+    /// <summary>Read on the UI thread after enabling version one. Reset does not reclaim IDs.</summary>
+    public SessionCapacity Capacity
+    {
+        get { RequireSession(); return Session!.Capacity; }
+    }
+
     internal VersionOneSession? Session { get; private set; }
     /// <summary>Raised on the UI thread. Mount the supplied root until SurfaceDeleted.</summary>
     public event Action<VersionOneView>? VersionOneCreated;

@@ -9,7 +9,8 @@ namespace A2UI.WinUI.Rendering;
 
 /// <summary>Owns watches and a replaceable evaluation. Late results cannot overwrite newer values.</summary>
 internal sealed class PropertyBinding(SurfaceContext surface, BindingScope scope, NativeCatalog catalog,
-    VersionOneSession? session, JsonNode? value, Action<JsonNode?, bool> apply) : IDisposable
+    VersionOneSession? session, JsonNode? value, Action<JsonNode?, bool> apply,
+    Action<RendererDiagnostic>? diagnostic = null) : IDisposable
 {
     private readonly Dictionary<string, IDisposable> _watches = new(StringComparer.Ordinal);
     private CancellationTokenSource? _running;
@@ -22,6 +23,24 @@ internal sealed class PropertyBinding(SurfaceContext surface, BindingScope scope
     private HashSet<string> _requested = new(StringComparer.Ordinal);
 
     internal Task Completion { get; private set; } = Task.CompletedTask;
+
+    private void Diagnose(DiagnosticReason reason)
+    {
+        session?.Diagnose("binding", reason);
+        diagnostic?.Invoke(new("binding", reason));
+    }
+
+    private void Fail(FaultCode code, string detail)
+    {
+        session?.LocalError(code, detail);
+        diagnostic?.Invoke(new("binding", DiagnosticReason.EvaluationFailed));
+    }
+
+    private void Fail(CallResult failure)
+    {
+        session?.ReportFailure(surface.Id, failure);
+        diagnostic?.Invoke(new("binding", failure.Failure ?? DiagnosticReason.EvaluationFailed));
+    }
 
     internal void Activate()
     {
@@ -43,30 +62,32 @@ internal sealed class PropertyBinding(SurfaceContext surface, BindingScope scope
         _requested = new(StringComparer.Ordinal);
         var evaluation = new Evaluation(surface.Data, scope, surface.Catalog, catalog.Functions)
         {
+            OnMissing = () => Diagnose(DiagnosticReason.MissingData),
             OnRead = key =>
             {
                 if (_disposed || revision != _revision) throw new OperationCanceledException();
                 if (!_watches.ContainsKey(key)) _watches.Add(key, surface.Data.Watch(key, () => Refresh(false), () => _cancelled));
             },
-            TemplateFailure = session == null ? null : name => session.LocalError(FaultCode.ExpressionError, name),
+            TemplateFailure = session == null ? null : name => Fail(FaultCode.ExpressionError, name),
             Remote = session == null ? null : (id, name, args, _) => Remote(catalog.RemoteCall(id, name, args), revision),
         };
         var pending = evaluation.ResolveAsync(value);
         _failed.IntersectWith(_requested);
         if (!pending.IsCompleted)
         {
+            Diagnose(DiagnosticReason.Pending);
             apply(null, true);
             Completion = CompleteAsync(pending, revision);
             return;
         }
         JsonNode? result;
         try { result = pending.GetAwaiter().GetResult(); }
-        catch (AgentCallException error) { session?.ReportFailure(surface.Id, error.Result); result = null; }
-        catch (SurfaceFault error) { session?.LocalError(error.Kind, error.Message); result = null; }
+        catch (AgentCallException error) { Fail(error.Result); result = null; }
+        catch (SurfaceFault error) { Fail(error.Kind, error.Message); result = null; }
         catch (OperationCanceledException) { _cancelled = true; return; }
         catch (FormatException) when (!initial || _active)
         {
-            session?.LocalError(FaultCode.ExpressionError, "Invalid expression.");
+            Fail(FaultCode.ExpressionError, "Invalid expression.");
             result = null;
         }
         apply(result, false);
@@ -112,7 +133,7 @@ internal sealed class PropertyBinding(SurfaceContext surface, BindingScope scope
             session!.Post(() =>
             {
                 if (_disposed || revision != _revision) return;
-                session.LocalError(fault.Kind, fault.Message);
+                Fail(fault.Kind, fault.Message);
                 apply(null, false);
             });
             return;
@@ -121,7 +142,7 @@ internal sealed class PropertyBinding(SurfaceContext surface, BindingScope scope
         session!.Post(() =>
         {
             if (_disposed || revision != _revision) return;
-            if (failure != null) session.ReportFailure(surface.Id, failure);
+            if (failure != null) Fail(failure);
             apply(result, false);
         });
     }

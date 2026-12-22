@@ -46,18 +46,26 @@ internal static class ChoicePickerTests
 
     // One router per phase, registered through the harness only. The subject factory is never
     // substituted; Column is a named test sibling.
-    private sealed class Run : IDisposable
+    private sealed class Run : IDisposable, IVersionOnePeer
     {
         internal A2UIRouter Router { get; }
         internal StackPanel Panel { get; }
         internal List<string> Errors { get; } = [];
         internal VersionedSurface? Surface { get; set; }
 
+        internal JsonObject? Sent { get; private set; }
+        public bool TrySend(JsonObject envelope, JsonObject? metadata)
+        {
+            Sent = envelope;
+            return metadata == null;
+        }
+
         internal Run(StackPanel panel)
         {
             Panel = panel;
             Router = CardHarness.Create(panel, "ChoicePicker", ChoicePickerAdapter.Factory,
-                new Dictionary<string, ComponentFactory> { ["Column"] = ColumnSubstitute });
+                new Dictionary<string, ComponentFactory> { ["Column"] = ColumnSubstitute },
+                new() { Peer = this, AllowDisclosure = (_, _) => true });
             Router.VersionedError += Errors.Add;
             Router.VersionedCreated += surface => { Surface = surface; panel.Children.Add(surface.Root); };
             Router.SurfaceDeleted += (_, id) =>
@@ -193,8 +201,14 @@ internal static class ChoicePickerTests
                     .SequenceEqual(expect["initialTags"]!.AsArray().Select(tag => tag!.GetValue<string>()).OrderBy(tag => tag, StringComparer.Ordinal)),
                 "initial selections");
             list.SelectedItems.Add(Row("g"));
-            Check(changes == 1 && JsonNode.DeepEquals(surface.Data.Read("/sel"), expect["afterAdd"]), "toggle adds in option order");
+            Check(changes == 1 && JsonNode.DeepEquals(surface.Data.Read("/sel"), expect["afterAdd"]), "append after existing selections");
             Check(summary.Text == expect["afterAdd"]!.ToJsonString(), "dependent summary updates");
+            var actions = new A2UI.WinUI.Actions.SurfaceActions("picker", surface.Context, new("/"),
+                run.Router.Catalog!, run.Router.Session!);
+            Check(await actions.InvokeAsync(JsonNode.Parse("""
+                {"event":{"name":"submit","context":{"choices":{"@path":"/sel"}}}}
+                """)!.AsObject(), list, default), "enqueue selected values");
+            Check(JsonNode.DeepEquals(run.Sent?["action"]?["context"]?["choices"], expect["afterAdd"]), "outbound selection order");
             list.SelectedItems.Remove(Row("r"));
             Check(changes == 2 && JsonNode.DeepEquals(surface.Data.Read("/sel"), expect["afterRemove"]), "deselect writes the remainder");
             foreach (var tag in Selected(list)) list.SelectedItems.Remove(Row(tag));
@@ -239,6 +253,12 @@ internal static class ChoicePickerTests
             Tap(Chip("r"));
             Check(changes == 3 && JsonNode.DeepEquals(surface.Data.Read("/sel"), new JsonArray()), "tap clears to an explicit empty array");
             Check(!SelectedChip(Chip("r")) && !SelectedChip(Chip("b")), "empty selection deselects every chip");
+            Tap(Chip("b"));
+            Tap(Chip("r"));
+            Check(JsonNode.DeepEquals(surface.Data.Read("/sel"), new JsonArray("b", "r")), "chips preserve selection order");
+            Tap(Chip("b"));
+            Tap(Chip("b"));
+            Check(JsonNode.DeepEquals(surface.Data.Read("/sel"), new JsonArray("r", "b")), "reselection appends");
         }
 
         // The exclusive variant keeps exactly one selection and never writes a no-op.
@@ -407,7 +427,7 @@ internal static class ChoicePickerTests
         Check(Chip("b").Visibility == Visibility.Collapsed && Chip("r").Visibility == Visibility.Visible,
             "filter hides second row");
         Tap(Chip("r"));
-        Check(JsonNode.DeepEquals(current.Data.Read("/sel"), new JsonArray("r", "b")), "hidden selection retained");
+        Check(JsonNode.DeepEquals(current.Data.Read("/sel"), new JsonArray("b", "r")), "hidden selection retained first");
         filter.Text = "";
         host.UpdateLayout();
         Check(Y("b") > Y("r") && Chip("b").Visibility == Visibility.Visible, "filtered row restored");

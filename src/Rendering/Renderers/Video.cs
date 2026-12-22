@@ -37,14 +37,14 @@ internal static class Video
         // BindSource already owns cancellation and generation checks. Observe only accepted results.
         var token = poster.RegisterPropertyChangedCallback(Image.SourceProperty, (_, _) => Refresh());
         mount.Own(new RendererCleanup(() => poster.UnregisterPropertyChangedCallback(Image.SourceProperty, token)));
-        var updatePoster = ImageRenderer.BindSource(poster, mount.LoadImageAsync, new MediaLoadBudget(), null, out var posterLease);
+        var updatePoster = ImageRenderer.BindSource(poster, mount.LoadImageAsync, mount.MediaBudget, null, out var posterLease);
         mount.Own(posterLease);
-        mount.BindProperty("url", definition["url"], value =>
+        mount.BindMedia("url", definition["url"], value =>
         {
             NativePlayback.SetSource(player, Trimmed(value), mount.ResolvePlayback);
             Refresh();
         });
-        mount.BindProperty("posterUrl", definition["posterUrl"], value =>
+        mount.BindMedia("posterUrl", definition["posterUrl"], value =>
         {
             poster.Source = null;
             _ = updatePoster(Trimmed(value));

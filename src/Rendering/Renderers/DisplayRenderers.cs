@@ -148,12 +148,12 @@ public sealed class ImageRenderer : IComponentRenderer
                 image.Source = null;
                 return;
             }
+            Cancel("[A2UI] Image swap: prev CTS cancel failed");
             if (budget?.TryReserveImageLoad() == false)
             {
                 logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Image load rejected: surface media budget exhausted");
                 return;
             }
-            Cancel("[A2UI] Image swap: prev CTS cancel failed");
             int token = generation;
             active = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(20));
             try
