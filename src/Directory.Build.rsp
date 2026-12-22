@@ -1,0 +1,3 @@
+-p:ShouldUnsetParentConfigurationAndPlatform=false
+-p:CustomBeforeMicrosoftCommonCrossTargetingTargets=%MSBuildThisFileDirectory%JsonEverything.targets
+-restoreProperty:CustomBeforeMicrosoftCommonCrossTargetingTargets=%MSBuildThisFileDirectory%JsonEverything.targets

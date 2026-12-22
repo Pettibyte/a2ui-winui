@@ -1,5 +1,14 @@
 # Third-party notices
 
+## JSON Schema validation
+
+The renderer package includes JsonSchema.Net, JsonPointer.Net and Json.More
+compiled from [json-everything source](https://github.com/json-everything/json-everything/tree/13fe1f8f63cfc878650efa0c6951c5b74b438d93).
+The source is MIT-licensed. See `licenses/json-everything/LICENSE` in the
+package. NuGet restores the separate MIT-licensed Humanizer.Core dependency.
+
+## A2UI
+
 The embedded Basic schema is a reduced projection of Google LLC's A2UI
 Basic catalog and common types at revision
 [02da109a](https://github.com/a2ui-project/a2ui/tree/02da109ace10e40f8914c24580cc5dfa54a631f1).

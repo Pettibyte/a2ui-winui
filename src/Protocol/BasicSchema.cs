@@ -19,6 +19,16 @@ internal sealed class BasicSchema(string? surfaceCatalog, Func<string, string, b
         return catalog;
     }
 
+    internal static bool ValidFormat(string format, string text) => format switch
+    {
+        "date" => DateOnly.TryParseExact(text, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out _),
+        "time" => !text.Contains('T') && text.Contains(':') && TimeOnly.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, out _),
+        "date-time" => text.Contains('T') && DateTimeOffset.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, out _),
+        "uri" => Uri.IsWellFormedUriString(text, UriKind.Absolute),
+        _ => false,
+    };
+
     internal static bool HasComponent(string name) => Catalog["components"]![name] != null;
     internal static bool HasFunction(string name) => Catalog["functions"]![name] != null;
     internal static JsonObject Builtin => Catalog.DeepClone().AsObject();
@@ -141,18 +151,8 @@ internal sealed class BasicSchema(string? surfaceCatalog, Func<string, string, b
         if (schema["allOf"] is JsonArray all && !all.All(option => Matches(option!, value))) return false;
         if (schema["oneOf"] is JsonArray variants && variants.Count(option => Matches(option!, value)) != 1) return false;
         if (schema["if"] is { } condition && Matches(condition, value) && !Matches(schema["then"]!, value)) return false;
-        if (schema["format"] is JsonValue format && value?.GetValueKind() == JsonValueKind.String)
-        {
-            var text = value.GetValue<string>();
-            return format.GetValue<string>() switch
-            {
-                "date" => DateOnly.TryParseExact(text, "yyyy-MM-dd", out _),
-                "time" => !text.Contains('T') && text.Contains(':') && TimeOnly.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, out _),
-                "date-time" => text.Contains('T') && DateTimeOffset.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, out _),
-                "uri" => Uri.TryCreate(text, UriKind.RelativeOrAbsolute, out _),
-                _ => false,
-            };
-        }
+        if (schema["format"] is JsonValue format && value?.GetValueKind() == JsonValueKind.String &&
+            !ValidFormat(format.GetValue<string>(), value.GetValue<string>())) return false;
         switch (schema["type"]?.GetValue<string>())
         {
             case null: return true;

@@ -3,6 +3,16 @@
 Version 0.8 remains the default. The opt-in 1.0 preview renders Text, not the
 entire Basic catalog. Schema support does not mean that a control is available.
 
+### Build from source
+
+Place a [json-everything checkout](https://github.com/json-everything/json-everything/tree/13fe1f8f63cfc878650efa0c6951c5b74b438d93)
+beside the openclaw-windows-node checkout. CI uses commit
+`13fe1f8f63cfc878650efa0c6951c5b74b438d93`. For an exported renderer or a different
+checkout layout, set `$env:JsonEverythingRoot` to the absolute path of that source
+root. No published json-everything binaries are used. Keep `Directory.Build.rsp`
+and `JsonEverything.targets` in the export: they restrict the sibling's multi-target
+CLI build to .NET 10 without editing its projects.
+
 On Windows x64 with .NET SDK 10.0.405 and the Windows SDK, run these
 commands from this directory. The two app projects are unpackaged.
 Use an isolated interactive desktop for the last two commands.

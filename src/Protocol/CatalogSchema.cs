@@ -10,6 +10,7 @@ namespace A2UI.WinUI.Protocol;
 internal sealed class CatalogSchema
 {
     private readonly JsonObject _source;
+    private readonly CatalogAssertions _assertions = new();
     internal string Id { get; }
     internal string Version { get; }
     internal JsonObject Components { get; }
@@ -184,6 +185,9 @@ internal sealed class CatalogSchema
 
     internal bool Matches(JsonNode schema, JsonNode? value, BasicSchema common)
     {
+        // Selected unions own detached copies. Only retain compiled assertions for catalog snapshots.
+        var root = schema.Root;
+        var assertions = root == _source || root == Components || root == Functions ? _assertions : new CatalogAssertions();
         int budget = 8192;
         bool Match(JsonNode part, JsonNode? data, int depth)
         {
@@ -195,23 +199,27 @@ internal sealed class CatalogSchema
                     return Match(leaf, data, depth + 1);
                 return common.Common(path.Split('/')[^1], data);
             }
+            if (part["if"] is { } predicate && part["then"] is { } consequence &&
+                Match(predicate, data, depth + 1) && !Match(consequence, data, depth + 1)) return false;
             if (part["allOf"] is JsonArray all && !all.All(p => Match(p!, data, depth + 1))) return false;
             if (part["anyOf"] is JsonArray any && !any.Any(p => Match(p!, data, depth + 1))) return false;
             if (part["oneOf"] is JsonArray one && one.Count(p => Match(p!, data, depth + 1)) != 1) return false;
-            if (part["const"] is { } constant && !JsonNode.DeepEquals(constant, data)) return false;
-            if (part["enum"] is JsonArray choices && !choices.Any(p => JsonNode.DeepEquals(p, data))) return false;
+            if (!assertions.Accepts(part, data)) return false;
             if (part["pattern"] is JsonValue pattern && data?.GetValueKind() == JsonValueKind.String &&
                 !Regex.IsMatch(data.GetValue<string>(), pattern.GetValue<string>(), RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(100))) return false;
-            if (part["minimum"] is { } min && data?.GetValueKind() == JsonValueKind.Number && data.Deserialize<double>() < min.Deserialize<double>()) return false;
-            if (part["type"] is JsonValue type && !TypeMatches(type.GetValue<string>(), data)) return false;
+            if (part["format"] is JsonValue format && data?.GetValueKind() == JsonValueKind.String &&
+                !BasicSchema.ValidFormat(format.GetValue<string>(), data.GetValue<string>())) return false;
             if (data is JsonArray items && part["items"] is { } itemSchema && !items.All(i => Match(itemSchema, i, depth + 1))) return false;
             if (data is not JsonObject obj) return true;
-            if (part["required"] is JsonArray required && required.Any(k => !obj.ContainsKey(k!.GetValue<string>()))) return false;
             foreach (var (key, child) in obj)
             {
                 if (part["properties"]?[key] is { } prop)
                 {
                     if (!Match(prop, child, depth + 1)) return false;
+                }
+                else if (part["additionalProperties"] is JsonObject extra)
+                {
+                    if (!Match(extra, child, depth + 1)) return false;
                 }
                 else if (part["additionalProperties"]?.GetValueKind() == JsonValueKind.False) return false;
                 else if (part["unevaluatedProperties"]?.GetValueKind() == JsonValueKind.False &&
@@ -234,15 +242,26 @@ internal sealed class CatalogSchema
         return Match(schema, value, 0);
     }
 
-    private static bool TypeMatches(string type, JsonNode? value) => type switch
+    // Check the decimal spelling before native conversion: a double can round a fraction to an integer.
+    internal static bool IsInteger(JsonNode? value)
     {
-        "object" => value is JsonObject,
-        "array" => value is JsonArray,
-        "boolean" => value?.GetValueKind() is JsonValueKind.True or JsonValueKind.False,
-        "string" => value?.GetValueKind() == JsonValueKind.String,
-        "integer" => value?.GetValueKind() == JsonValueKind.Number && value.AsValue().TryGetValue<long>(out _),
-        "number" => value?.GetValueKind() == JsonValueKind.Number && double.IsFinite(value.Deserialize<double>()),
-        "null" => value is null,
-        _ => false,
-    };
+        if (value?.GetValueKind() != JsonValueKind.Number || !double.IsFinite(value.Deserialize<double>())) return false;
+        var text = value.ToJsonString().AsSpan();
+        int e = text.IndexOfAny('e', 'E');
+        var digits = e < 0 ? text : text[..e];
+        if (digits.Trim("-0.").IsEmpty) return true;
+        int scale = 0;
+        if (e >= 0 && !int.TryParse(text[(e + 1)..], System.Globalization.NumberStyles.AllowLeadingSign,
+            System.Globalization.CultureInfo.InvariantCulture, out scale)) return false;
+        int point = digits.IndexOf('.');
+        long places = (point < 0 ? 0 : digits.Length - point - 1) - (long)scale;
+        for (int i = digits.Length - 1; places > 0 && i >= 0; i--)
+        {
+            if (digits[i] == '.') continue;
+            if (digits[i] != '0') return false;
+            places--;
+        }
+        return places <= 0;
+    }
+
 }

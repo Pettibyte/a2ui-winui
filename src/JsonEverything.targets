@@ -1,0 +1,6 @@
+<Project>
+  <!-- The sibling also targets .NET 11. Only restore the framework this SDK 10 renderer consumes. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'JsonSchema' or '$(MSBuildProjectName)' == 'JsonPointer' or '$(MSBuildProjectName)' == 'Json.More'">
+    <TargetFrameworks>net10.0</TargetFrameworks>
+  </PropertyGroup>
+</Project>

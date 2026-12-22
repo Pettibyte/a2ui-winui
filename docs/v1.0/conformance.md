@@ -65,6 +65,9 @@ Do not infer native rendering from schema validation.
 ## Reproduce a baseline
 
 Use Windows x64, the Windows SDK, .NET 10 and PowerShell 7.4 or later.
+Follow [Build from source](../../src/README.md#build-from-source)
+to prepare json-everything. For exports, set `$env:JsonEverythingRoot` to
+the absolute path of that checkout and record its revision separately.
 Use an isolated source export and fresh output paths. The offline build
 and contract tests require no upstream checkout. For expanded tests, use
 Python 3.10+ with PyYAML 6.0.3 and a trusted read-only upstream checkout.
@@ -158,7 +161,7 @@ leaves an inconsistent test contract.
 ## Package rehearsal
 
 Export the complete renderer directory outside the checkout. Include SDK
-and build settings, fixtures, resources and notices. Exclude Git metadata,
+and build settings (including `Directory.Build.rsp`), fixtures, resources and notices. Exclude Git metadata,
 build outputs, caches and evidence. Compare file names and hashes before
 building. Set `$revision` to the clean source revision or the base revision
 plus the export digest. From the export, run:

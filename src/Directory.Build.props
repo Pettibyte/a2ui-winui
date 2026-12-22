@@ -1,6 +1,7 @@
 <Project>
   <PropertyGroup>
     <Version>0.8.0-preview.1</Version>
+    <JsonEverythingRoot Condition="'$(JsonEverythingRoot)' == ''">$(MSBuildThisFileDirectory)../../json-everything</JsonEverythingRoot>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>

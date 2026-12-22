@@ -3,10 +3,15 @@
     <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
     <UseWinUI>true</UseWinUI>
     <IsPackable>true</IsPackable>
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);PackJsonEverything</TargetsForTfmSpecificBuildOutput>
     <Description>Native WinUI 3 renderer for A2UI v0.8 with an opt-in 1.0 Text preview.</Description>
     <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;Sample/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="$(JsonEverythingRoot)/src/JsonSchema/JsonSchema.csproj" PrivateAssets="all" />
+    <!-- Public runtime dependency of the source-built JsonPointer project. -->
+    <PackageReference Include="Humanizer.Core" Version="3.0.10" />
+    <None Include="$(JsonEverythingRoot)/LICENSE" Pack="true" PackagePath="licenses/json-everything/" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="$(WindowsAppSDKVersion)" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="$(BuildToolsVersion)" PrivateAssets="all" />
     <InternalsVisibleTo Include="Contract.Tests" />
@@ -19,4 +24,10 @@
     <EmbeddedResource Include="Strings/*/Renderer.resw" WithCulture="false"
                       LogicalName="A2UI.$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName('%(Identity)')))).resw" />
   </ItemGroup>
+  <!-- Do not let a package consumer resolve prebuilt json-everything packages from NuGet. -->
+  <Target Name="PackJsonEverything">
+    <ItemGroup>
+      <BuildOutputInPackage Include="$(TargetDir)JsonSchema.Net.dll;$(TargetDir)JsonPointer.Net.dll;$(TargetDir)Json.More.dll" />
+    </ItemGroup>
+  </Target>
 </Project>
