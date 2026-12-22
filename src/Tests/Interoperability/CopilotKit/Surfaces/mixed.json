@@ -1,0 +1,40 @@
+[
+  {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "mixed",
+      "catalogId": "copilotkit/standard@1"
+    }
+  },
+  {
+    "version": "1.0",
+    "updateComponents": {
+      "surfaceId": "mixed",
+      "components": [
+        {
+          "id": "root",
+          "component": "Column",
+          "children": [
+            "before",
+            "chart",
+            "after"
+          ]
+        },
+        {
+          "id": "before",
+          "component": "Text",
+          "text": "Before"
+        },
+        {
+          "id": "chart",
+          "component": "Chart"
+        },
+        {
+          "id": "after",
+          "component": "Text",
+          "text": "After"
+        }
+      ]
+    }
+  }
+]

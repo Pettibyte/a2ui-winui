@@ -24,7 +24,7 @@ internal sealed class ActionTests : IVersionOnePeer
             var key = $"{row["suite"]} {test["name"]}";
             try { await new ActionTests().ReplayAsync(test); }
             catch (Exception ex) { throw new InvalidOperationException(key, ex); }
-            Console.WriteLine("PASS: " + key);
+            NativeEvidence.Emit(new Receipt.Passed((string)row["suite"]!, (string)test["name"]!));
         }
     }
 
@@ -33,8 +33,8 @@ internal sealed class ActionTests : IVersionOnePeer
         if (!ok) throw new InvalidOperationException(label);
     }
 
-    internal static void RegisterCounter(NativeCatalog catalog) =>
-        catalog.RegisterAction(NativeCatalog.Basic, "incrementCounter", (data, args) =>
+    internal static void RegisterCounter(NativeCatalog catalog, string id = NativeCatalog.Basic) =>
+        catalog.RegisterAction(id, "incrementCounter", (data, args) =>
         {
             var path = (string)args["path"]!;
             Check(data.Write(path, (int)data.Read(path)! + (int)args["step"]!), "counter write");
@@ -43,7 +43,7 @@ internal sealed class ActionTests : IVersionOnePeer
 
     private async Task ReplayAsync(JsonNode test)
     {
-        var catalog = new NativeCatalog();
+        var catalog = NativeCatalog.Create(new(), [BasicCatalog.V1], null);
         RegisterCounter(catalog);
         catalog.RegisterAction(NativeCatalog.Basic, "failingAction", (_, _) => throw new InvalidOperationException("private"));
         using var surface = new SurfaceContext((string?)test["surfaceId"] ?? "surface", NativeCatalog.Basic, new(test["dataModel"] as JsonObject), false);

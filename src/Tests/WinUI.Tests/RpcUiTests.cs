@@ -20,7 +20,7 @@ internal sealed class RpcUiTests : IVersionOnePeer
             var key = $"{row["suite"]} {test["name"]}";
             try { await new RpcUiTests().ReplayAsync(panel, test); }
             catch (Exception ex) { throw new InvalidOperationException(key, ex); }
-            Console.WriteLine("PASS: " + key);
+            NativeEvidence.Emit(new Receipt.Passed((string)row["suite"]!, (string)test["name"]!));
         }
     }
 

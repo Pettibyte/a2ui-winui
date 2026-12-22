@@ -41,7 +41,7 @@ internal static class CheckBoxTests
             if (surface?.Id == id) { panel.Children.Remove(surface.Root); surface = null; }
         };
 
-        router.Push(card["createSurface"]!.ToJsonString());
+        router.PushFixture(card["createSurface"]!.ToJsonString());
         Check(errors.Count == 0 && surface != null, "surface created");
         var model = surface!.Data;
         var root = (StackPanel)((Border)surface.Root).Child;
@@ -63,7 +63,7 @@ internal static class CheckBoxTests
 
         // A model update applies to the native control and sends no edit back.
         var revision = model.Revision;
-        router.Push(card["agree"]!.ToJsonString());
+        router.PushFixture(card["agree"]!.ToJsonString());
         Check(agree.IsChecked == true && summary.Text == "agreed=true", "model update applied to view");
         Check(model.Revision == revision + 1, "model update sends no edit");
 

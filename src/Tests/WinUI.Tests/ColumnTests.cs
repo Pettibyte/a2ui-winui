@@ -52,7 +52,7 @@ internal static class ColumnTests
         var fixture = JsonNode.Parse(File.ReadAllText(
             Path.Combine(AppContext.BaseDirectory, "Fixtures", "Column", "column_surface.json")))!;
         Check((string?)fixture["version"] == "1.0", "fixture protocol");
-        router.Push(fixture.ToJsonString());
+        router.PushFixture(fixture.ToJsonString());
         var surface = current ?? throw new InvalidOperationException("fixture surface");
         Check(errors.Count == 0, "fixture errors");
         var grid = (Grid)surface.Tree!.View;
@@ -94,7 +94,7 @@ internal static class ColumnTests
         Reset();
 
         // Phase 2: weight divides the height left after natural sizing at two heights.
-        router.Push("""{"version":"1.0","createSurface":{"surfaceId":"weights","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Column","children":["top","middle","note"]},{"id":"top","component":"Text","text":"Top","weight":1},{"id":"middle","component":"Text","text":"Middle","weight":3},{"id":"note","component":"Text","text":"Note"}]}}""");
+        router.PushFixture("""{"version":"1.0","createSurface":{"surfaceId":"weights","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Column","children":["top","middle","note"]},{"id":"top","component":"Text","text":"Top","weight":1},{"id":"middle","component":"Text","text":"Middle","weight":3},{"id":"note","component":"Text","text":"Note"}]}}""");
         Check(errors.Count == 0, "weights surface");
         var weighted = (Grid)current!.Tree!.View;
         Check(weighted.RowDefinitions.Count == 3 &&
@@ -116,7 +116,7 @@ internal static class ColumnTests
         Reset();
 
         // Phase 3: main-axis distribution at a fixed 300px viewport.
-        router.Push("""{"version":"1.0","createSurface":{"surfaceId":"justify","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Column","children":["first","second"]},{"id":"first","component":"Text","text":"First"},{"id":"second","component":"Text","text":"Second"}]}}""");
+        router.PushFixture("""{"version":"1.0","createSurface":{"surfaceId":"justify","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Column","children":["first","second"]},{"id":"first","component":"Text","text":"First"},{"id":"second","component":"Text","text":"Second"}]}}""");
         Check(errors.Count == 0, "justify surface");
         Check(((Grid)current!.Tree!.View).RowDefinitions.Count == 2, "default start has no spacers");
         async Task<double[]> RowsAsync(string justify)
@@ -136,7 +136,7 @@ internal static class ColumnTests
                     }),
                 },
             };
-            router.Push(message.ToJsonString());
+            router.PushFixture(message.ToJsonString());
             Check(errors.Count == 0, justify + " accepted");
             var layout = (Grid)current!.Tree!.View;
             layout.Width = 200;
@@ -167,7 +167,7 @@ internal static class ColumnTests
         Reset();
 
         // Phase 4: template children, declared order, growth and release.
-        router.Push("""{"version":"1.0","createSurface":{"surfaceId":"rows","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","dataModel":{"rows":[{"text":"Alpha"},{"text":"Beta"}]},"components":[{"id":"root","component":"Column","children":{"componentId":"rowText","path":"/rows"}},{"id":"rowText","component":"Text","text":{"@path":"text"}}]}}""");
+        router.PushFixture("""{"version":"1.0","createSurface":{"surfaceId":"rows","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","dataModel":{"rows":[{"text":"Alpha"},{"text":"Beta"}]},"components":[{"id":"root","component":"Column","children":{"componentId":"rowText","path":"/rows"}},{"id":"rowText","component":"Text","text":{"@path":"text"}}]}}""");
         Check(errors.Count == 0, "template surface");
         var rows = (Grid)current!.Tree!.View;
         Check(rows.RowDefinitions.Count == 2, "two occurrences");
@@ -184,7 +184,7 @@ internal static class ColumnTests
         Reset();
 
         // Phase 5: accessibility plumbing on the real Column view.
-        router.Push("""{"version":"1.0","createSurface":{"surfaceId":"a11y","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Column","children":["note"],"@accessibility":{"label":"Main column","description":"Vertical layout","live":"polite"}},{"id":"note","component":"Text","text":"Status","@accessibility":{"label":"Status note"}}]}}""");
+        router.PushFixture("""{"version":"1.0","createSurface":{"surfaceId":"a11y","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Column","children":["note"],"@accessibility":{"label":"Main column","description":"Vertical layout","live":"polite"}},{"id":"note","component":"Text","text":"Status","@accessibility":{"label":"Status note"}}]}}""");
         Check(errors.Count == 0, "accessibility surface");
         var a11y = (Grid)current!.Tree!.View;
         Check(AutomationProperties.GetName(a11y) == "Main column" &&
@@ -200,18 +200,18 @@ internal static class ColumnTests
         Reset();
 
         // Phase 6: malformed child lists and cycles are rejected without changing state.
-        router.Push("""{"version":"1.0","createSurface":{"surfaceId":"guard","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Column","children":["body"]},{"id":"body","component":"Text","text":"Body"}]}}""");
+        router.PushFixture("""{"version":"1.0","createSurface":{"surfaceId":"guard","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Column","children":["body"]},{"id":"body","component":"Text","text":"Body"}]}}""");
         Check(errors.Count == 0 && current!.Tree!.View is Grid, "guard surface");
         var guardView = current.Tree!.View;
         router.Push("""{"version":"1.0","updateComponents":{"surfaceId":"guard","components":[{"id":"root","component":"Column","children":"oops"}]}}""");
         Check(errors.SequenceEqual(["VALIDATION_FAILED"]) && ReferenceEquals(current.Tree!.View, guardView), "malformed children rejected");
         errors.Clear();
-        router.Push("""{"version":"1.0","createSurface":{"surfaceId":"cycle","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Column","children":["root"]}]}}""");
+        router.PushFixture("""{"version":"1.0","createSurface":{"surfaceId":"cycle","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Column","children":["root"]}]}}""");
         Check(errors.SequenceEqual(["INTEGRITY_ERROR"]) && current!.Id == "guard" && panel.Children.Count == 1, "cycle rejected");
         Reset();
 
         // Phase 7: deletion releases the mounted tree and every subscription.
-        router.Push("""{"version":"1.0","createSurface":{"surfaceId":"final","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","dataModel":{"body":"Body"},"components":[{"id":"root","component":"Column","children":["body"]},{"id":"body","component":"Text","text":{"@path":"/body"},"weight":2}]}}""");
+        router.PushFixture("""{"version":"1.0","createSurface":{"surfaceId":"final","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","dataModel":{"body":"Body"},"components":[{"id":"root","component":"Column","children":["body"]},{"id":"body","component":"Text","text":{"@path":"/body"},"weight":2}]}}""");
         Check(errors.Count == 0, "final surface");
         var final = current!;
         var finalTree = final.Tree!;
@@ -284,7 +284,7 @@ internal static class ColumnTests
     }
 
     // Waits for the next composition frame (bounded), so a resized visual commits.
-    private static Task WaitForFrameAsync()
+    internal static Task WaitForFrameAsync()
     {
         var frame = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         void Handler(object? sender, object e)

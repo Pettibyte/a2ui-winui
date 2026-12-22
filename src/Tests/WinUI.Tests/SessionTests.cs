@@ -92,7 +92,7 @@ internal sealed class SessionTests : IVersionOnePeer
                 error["message"] = failure["message"]!.DeepClone();
             }
             Check(JsonNode.DeepEquals(expected, actual), key + " " + actual);
-            Console.WriteLine("PASS: " + key);
+            NativeEvidence.Emit(new Receipt.Passed((string)row["suite"]!, (string)test["name"]!));
         }
     }
 
@@ -157,7 +157,7 @@ internal sealed class SessionTests : IVersionOnePeer
                 Check((bool?)expected?["lateResponseIgnored"] == true && await pending == result && result.Value == null, key);
             }
             Check(session.PendingCount == 0 && peer._messages.Count == (listening ? 1 : 0), key);
-            Console.WriteLine("PASS: " + key);
+            NativeEvidence.Emit(new Receipt.Passed((string)row["suite"]!, (string)test["name"]!));
         }
     }
 
@@ -195,7 +195,7 @@ internal sealed class SessionTests : IVersionOnePeer
             }
         }
         Replay(null);
-        Console.WriteLine("PASS: missing surface decoded wire, no view, one INTEGRITY_ERROR, no replay");
+        NativeEvidence.Emit(new Receipt.Check("missing-surface"));
         if (Environment.GetEnvironmentVariable("A2UI_CORPUS") is { Length: > 0 } corpus &&
             File.Exists(Path.Combine(corpus, "agent-wire.json")))
         {
@@ -207,8 +207,8 @@ internal sealed class SessionTests : IVersionOnePeer
                 Check(transcript.Count == turns.Count, "missing agent turn");
                 Replay(transcript);
             }
-            Console.WriteLine("AGENT-WIRE: " + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)));
-            Console.WriteLine("PASS: e2e/missing_surface_error.yaml missing_surface_error");
+            NativeEvidence.Emit(new Receipt.AgentWire(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes))));
+            NativeEvidence.Emit(new Receipt.Passed("e2e/missing_surface_error.yaml", "missing_surface_error"));
         }
         foreach (var suite in new[] { "core/error_responses.yaml", "core/rpc_functions.yaml" })
         foreach (var test in smoke[suite]!.AsArray())
@@ -283,7 +283,7 @@ internal sealed class SessionTests : IVersionOnePeer
                 }
                 else Check(_messages.Count == 0 && router.Session!.PendingCount == 0, name);
             }
-            Console.WriteLine($"PASS: {suite} {name}");
+            NativeEvidence.Emit(new Receipt.Passed(suite, name));
         }
         _messages.Clear();
     }
@@ -325,7 +325,7 @@ internal sealed class SessionTests : IVersionOnePeer
             Check(cancelled == before + 1 && panel.Children.Count == 0 && surface.Data.SubscriptionCount == 0 &&
                 !surface.Data.Write("/name", "late"), operation + " after throwing callback");
         }
-        Console.WriteLine("PASS: cancellation cleanup, surface reuse and disposal despite host callback failure");
+        NativeEvidence.Emit(new Receipt.Check("session-cancellation"));
         return Task.CompletedTask;
     }
 
@@ -386,7 +386,7 @@ internal sealed class SessionTests : IVersionOnePeer
         router.ResetAll();
         router.Push(Reply(late, "late"));
         Check(panel.Children.Count == 0 && text.Text == "Hello Lin", "reset fence");
-        Console.WriteLine("PASS: recording peer, reactive RPC correlation, stream order, void response, reset fence");
+        NativeEvidence.Emit(new Receipt.Check("rpc-stream"));
 
         router.Push("""{"version":"1.0","createSurface":{"surfaceId":"s","catalogId":"test","dataModel":{"name":"Ada","other":"sensitive","check":{"valid":false,"severity":"warning"}},"components":[{"component":"Probe","id":"root","@checks":[{"condition":{"@path":"/check"},"message":"Fallback"}]}]}}""");
         var probe = source!;
@@ -414,7 +414,7 @@ internal sealed class SessionTests : IVersionOnePeer
         Check(await dispatch.WaitAsync(Deadline) && _messages.Count == start + 4 &&
             JsonNode.DeepEquals(_messages.Last()["action"]!["context"], JsonNode.Parse("""{"first":"one","second":"two","literal":{"@path":"/other"}}""")),
             "ordered context and escaped data");
-        Console.WriteLine("PASS: nested remote event context, declared order and escaped literal");
+        NativeEvidence.Emit(new Receipt.Check("nested-event"));
         var action = JsonNode.Parse("""{"event":{"name":"save","context":{"name":{"@path":"/name"}}}}""")!.AsObject();
         Check(probe.Write("name", "Sam") && await probe.InvokeAsync(action), "scoped write and event");
         var evt = _messages.Last()["action"]!;
@@ -430,11 +430,11 @@ internal sealed class SessionTests : IVersionOnePeer
         Check(probe.Write("check", true) && await probe.InvokeAsync(open) && opened!.AbsoluteUri == "https://example.org/help/guide", "authorized relative link");
         open["functionCall"]!["args"]!["url"] = "javascript:alert(1)";
         Check(!await probe.InvokeAsync(open), "unsafe link");
-        Console.WriteLine("SHARED: local-activation source=Probe");
+        NativeEvidence.Emit(new Receipt.Probe("local-activation", "Probe", "none"));
         router.ResetAll();
         Check(!probe.Write("name", "obsolete") && !await probe.InvokeAsync(action), "inactive source");
         router.Push(Remote.Replace("\"dataModel\":", "\"sendDataModel\":true,\"dataModel\":"));
         Check(panel.Children.Count == 0 && _messages.Last()["error"]!["code"]!.GetValue<string>() == "INTEGRITY_ERROR", "unapproved sync refused");
-        Console.WriteLine("PASS: mounted test source, validation, writeback, scoped action, disclosure, simulated activation gate");
+        NativeEvidence.Emit(new Receipt.Check("scoped-action"));
     }
 }

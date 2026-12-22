@@ -4,7 +4,7 @@ using A2UI.WinUI.DataModel;
 using A2UI.WinUI.Protocol;
 using Xunit;
 
-public sealed class SurfaceDataTests
+public sealed class SurfaceDataTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     public static IEnumerable<object[]> ModelCases()
     {
@@ -22,6 +22,7 @@ public sealed class SurfaceDataTests
     [MemberData(nameof(ModelCases))]
     public void PinnedModelSteps(string suite, string name, string json)
     {
+        output.WriteLine(new Receipt.ContractCase(suite, name).Json());
         var fixture = JsonNode.Parse(json)!;
         Assert.Equal(name, fixture["name"]!.GetValue<string>());
         Assert.Equal("validate", fixture["action"]!.GetValue<string>());

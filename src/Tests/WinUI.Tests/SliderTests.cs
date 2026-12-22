@@ -53,7 +53,7 @@ internal static class SliderTests
         router.VersionedCreated += surface => { created = surface; panel.Children.Add(surface.Root); };
         router.SurfaceDeleted += (_, _) => { created = null; panel.Children.Clear(); };
 
-        router.Push(bound["create"]!["message"]!.GetValue<string>());
+        router.PushFixture(bound["create"]!["message"]!.GetValue<string>());
         var surface = created ?? throw new InvalidOperationException("No surface created");
         Check(errors.Count == 0, "create errors: " + string.Join(',', errors));
         var slider = (Slider)surface.Tree!.Children[0].View;
@@ -85,7 +85,7 @@ internal static class SliderTests
         await CaptureAsync(surface.Root, "after.png");
 
         // Model updates refresh the view and must never echo an action or a write.
-        router.Push(bound["modelUpdate"]!["message"]!.GetValue<string>());
+        router.PushFixture(bound["modelUpdate"]!["message"]!.GetValue<string>());
         Check(slider.Value == expect["afterModelUpdate"]!.GetValue<double>(), "model update to 30 reaches the view");
         Check(surface.Data.Read("/level")!.GetValue<double>() == expect["afterModelUpdate"]!.GetValue<double>(), "model holds 30");
         Check(writes == expect["writesAfterModelUpdate"]!.GetValue<int>(), "model update to 30 sends no action");
@@ -93,13 +93,13 @@ internal static class SliderTests
 
         Console.WriteLine($"SLIDER: expected model=30 observed={slider.Value} writes={writes} (one edit, one model update)");
         // Out-of-range model values clamp in the view without writing back.
-        router.Push(bound["outOfRange"]!["message"]!.GetValue<string>());
+        router.PushFixture(bound["outOfRange"]!["message"]!.GetValue<string>());
         Check(slider.Value == expect["clampedView"]!.GetValue<double>(), "out-of-range clamps in the view");
         Check(surface.Data.Read("/level")!.GetValue<double>() == expect["outOfRangeModel"]!.GetValue<double>(), "model keeps the raw value");
         Check(writes == expect["writesAfterClamp"]!.GetValue<int>(), "clamped refresh sends no action");
         Console.WriteLine($"SLIDER: raw model {expect["outOfRangeModel"]!.GetValue<double>()} clamped to view {slider.Value}; expected writes {expect["writesAfterClamp"]!.GetValue<int>()} observed {writes}");
 
-        router.Push(bound["create"]!["delete"]!["message"]!.GetValue<string>());
+        router.PushFixture(bound["create"]!["delete"]!["message"]!.GetValue<string>());
         Check(created == null && panel.Children.Count == 0, "delete detaches the view");
         Check(surface.Data.SubscriptionCount == 0, "delete releases subscriptions");
         slider.Value = 20; // The owned lease detached the handler; nothing throws or writes.
@@ -121,7 +121,7 @@ internal static class SliderTests
             router.SurfaceDeleted += (_, _) => { surface = null; panel.Children.Clear(); };
             var definition = new JsonObject { ["id"] = "root", ["component"] = "Slider" };
             foreach (var (key, value) in variant["slider"]!.AsObject()) definition[key] = value!.DeepClone();
-            router.Push(new JsonObject
+            router.PushFixture(new JsonObject
             {
                 ["version"] = "1.0",
                 ["createSurface"] = new JsonObject
@@ -164,21 +164,21 @@ internal static class SliderTests
         router.VersionedCreated += surface => { created = surface; panel.Children.Add(surface.Root); };
         router.SurfaceDeleted += (_, _) => { created = null; panel.Children.Clear(); };
 
-        router.Push(rejection["inverted"]!["message"]!.GetValue<string>());
+        router.PushFixture(rejection["inverted"]!["message"]!.GetValue<string>());
         Check(created == null && errors.SequenceEqual([rejection["inverted"]!["error"]!.GetValue<string>()]),
             "inverted range rejected by the card factory");
-        router.Push(rejection["missingValue"]!["message"]!.GetValue<string>());
+        router.PushFixture(rejection["missingValue"]!["message"]!.GetValue<string>());
         Check(created == null && errors.SequenceEqual(["VALIDATION_FAILED", rejection["missingValue"]!["error"]!.GetValue<string>()]),
             "missing required value rejected by the schema");
         Check(faults.Count == 2 && faults.All(fault => fault.Code == "VALIDATION_FAILED"), "rejection details");
 
         // The rejected IDs stay reusable: the reservation is released with the failed create.
-        router.Push(rejection["recovery"]!["message"]!.GetValue<string>());
+        router.PushFixture(rejection["recovery"]!["message"]!.GetValue<string>());
         Check(created != null && errors.Count == 2, "recovery after rejection");
         var slider = (Slider)created!.Tree!.View;
         Check(slider.StepFrequency == rejection["recovery"]!["expectStepFrequency"]!.GetValue<double>() &&
             slider.Value == rejection["recovery"]!["expectValue"]!.GetValue<double>(), "recovered definition");
-        router.Push(rejection["delete"]!["message"]!.GetValue<string>());
+        router.PushFixture(rejection["delete"]!["message"]!.GetValue<string>());
         Check(created == null && panel.Children.Count == 0, "rejection teardown");
         Console.WriteLine("PASS: rejection, schema-required fields and recovery");
     }

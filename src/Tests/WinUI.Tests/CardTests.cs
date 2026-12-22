@@ -48,7 +48,7 @@ internal static class CardTests
             {
                 if (Surface?.Id == id) { _panel.Children.Remove(Surface.Root); Surface = null; }
             };
-            Check(Router.Catalog!.Resolve(new JsonObject { ["component"] = "Card", ["child"] = "x" }, NativeCatalog.Basic)
+            Check(Router.Catalog!.Resolve(new JsonObject { ["component"] = "Card", ["child"] = "x" }, CardHarness.FixtureId)
                 == A2UI.WinUI.Rendering.Renderers.Card.Factory, "the subject factory is registered for this router only");
         }
 
@@ -61,7 +61,7 @@ internal static class CardTests
                 var body = line.Single(pair => pair.Key != "version").Value!.AsObject();
                 if (line.ContainsKey("createSurface"))
                     Check((string?)body["catalogId"] == _catalog, "the fixture names the pinned Basic catalog");
-                Router.Push(message.ToJsonString());
+                Router.PushFixture(message.ToJsonString());
             }
             _panel.UpdateLayout();
         }
@@ -110,7 +110,7 @@ internal static class CardTests
             var pending = steps[0]!["expectViewTree"]!;
             Check(root.DefinitionId == (string?)pending["id"]!, "the pinned root is the Card");
             card = root.View as Border ?? throw new InvalidOperationException("Card must be a native Border");
-            Check(catalogOwner.Resolve(mounted.Definitions["root"], NativeCatalog.Basic)
+            Check(catalogOwner.Resolve(mounted.Definitions["root"], CardHarness.FixtureId)
                 == A2UI.WinUI.Rendering.Renderers.Card.Factory, "the real Card factory mounted the subject");
             // Pinned expectation: one child in the pending state, with no definition staged yet.
             var expected = pending["children"]!.AsArray().Single()!;
@@ -139,7 +139,7 @@ internal static class CardTests
                 ReferenceEquals(mounted.Tree, root) && ReferenceEquals(((Border)mounted.Root).Child, card) &&
                 ReferenceEquals(card.Child, placeholder) && ReferenceEquals(placeholder.Child, late),
                 "the late child upgrades inside the retained host");
-            Check(catalogOwner.Resolve(mounted.Definitions["deferred_text"], NativeCatalog.Basic)
+            Check(catalogOwner.Resolve(mounted.Definitions["deferred_text"], CardHarness.FixtureId)
                 == A2UI.WinUI.Rendering.Renderers.Text.Factory, "the child is production Text, not a substitute");
             // Exactly one occurrence, and every element has exactly one parent.
             var text = Descendants<TextBlock>(panel);

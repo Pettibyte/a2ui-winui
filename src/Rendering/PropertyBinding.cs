@@ -48,8 +48,8 @@ internal sealed class PropertyBinding(SurfaceContext surface, BindingScope scope
                 if (_disposed || revision != _revision) throw new OperationCanceledException();
                 if (!_watches.ContainsKey(key)) _watches.Add(key, surface.Data.Watch(key, () => Refresh(false), () => _cancelled));
             },
-            TemplateFailure = session == null ? null : name => session.LocalError("EXPRESSION_ERROR", name),
-            Remote = session == null ? null : (id, name, args) => Remote(catalog.RemoteCall(id, name, args), revision),
+            TemplateFailure = session == null ? null : name => session.LocalError(FaultCode.ExpressionError, name),
+            Remote = session == null ? null : (id, name, args, _) => Remote(catalog.RemoteCall(id, name, args), revision),
         };
         var pending = evaluation.ResolveAsync(value);
         _failed.IntersectWith(_requested);
@@ -62,11 +62,11 @@ internal sealed class PropertyBinding(SurfaceContext surface, BindingScope scope
         JsonNode? result;
         try { result = pending.GetAwaiter().GetResult(); }
         catch (AgentCallException error) { session?.ReportFailure(surface.Id, error.Result); result = null; }
-        catch (SurfaceFault error) { session?.LocalError(error.Code, error.Message); result = null; }
+        catch (SurfaceFault error) { session?.LocalError(error.Kind, error.Message); result = null; }
         catch (OperationCanceledException) { _cancelled = true; return; }
         catch (FormatException) when (!initial || _active)
         {
-            session?.LocalError("EXPRESSION_ERROR", "Invalid expression.");
+            session?.LocalError(FaultCode.ExpressionError, "Invalid expression.");
             result = null;
         }
         apply(result, false);
@@ -85,7 +85,7 @@ internal sealed class PropertyBinding(SurfaceContext surface, BindingScope scope
             if (result.LocallyCancelled) throw new OperationCanceledException();
             if (result.Error == null) return result.Value;
             if (!_disposed && revision == _revision) _failed.Add(key);
-            throw new AgentCallException(result with { Detail = result.Detail ?? call["@call"]?.GetValue<string>() });
+            throw new AgentCallException(result with { Detail = result.Detail ?? call[EnvelopeKeys.Call]?.GetValue<string>() });
         }
         if (_active) return new(ReadAsync());
         // A rejected candidate tree must not emit RPCs. Invoke synchronously on activation
@@ -112,12 +112,12 @@ internal sealed class PropertyBinding(SurfaceContext surface, BindingScope scope
             session!.Post(() =>
             {
                 if (_disposed || revision != _revision) return;
-                session.LocalError(fault.Code, fault.Message);
+                session.LocalError(fault.Kind, fault.Message);
                 apply(null, false);
             });
             return;
         }
-        catch (Exception) { failure = new(null, "EXPRESSION_ERROR"); }
+        catch (Exception) { failure = new(null, FaultCode.ExpressionError.Wire()); }
         session!.Post(() =>
         {
             if (_disposed || revision != _revision) return;

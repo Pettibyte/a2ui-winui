@@ -77,7 +77,7 @@ internal static class VideoTests
 
         // Pinned composition: the real Video mounts between the named sibling substitutes,
         // in the pinned order, and binds /media/videoUrl through the media policy.
-        router.Push(Fixture("adapter_surface.jsonl"));
+        router.PushFixture(Fixture("adapter_surface.jsonl"));
         panel.UpdateLayout();
         Check(surfaces.TryGetValue("adapter_surface", out var adapter) && errors.Count == 0, "adapter surface created");
         var column = (StackPanel)((Border)adapter!.Root).Child!;
@@ -99,7 +99,7 @@ internal static class VideoTests
         var previous = player.Source;
         for (var i = 0; i < steps.Length; i++)
         {
-            router.Push(steps[i]);
+            router.PushFixture(steps[i]);
             Check((string?)adapter.Data.Read("/media/videoUrl") == expected[i], $"step {i} model");
             if (i == 1) Check(player.Source == null, "step 1 blocked url leaves the player empty");
             else
@@ -117,7 +117,7 @@ internal static class VideoTests
         // has a source, returns when the source clears, and fences stale loads. The two
         // captures share one layout state (poster shown over empty playback) so the only
         // visible change is the reactive poster itself.
-        router.Push(Fixture("poster_surface.jsonl"));
+        router.PushFixture(Fixture("poster_surface.jsonl"));
         panel.UpdateLayout();
         Check(surfaces.TryGetValue("poster_surface", out var clip) && errors.Count == 0, "poster surface created");
         var posterView = (Grid)((Border)clip!.Root).Child!;
@@ -136,7 +136,7 @@ internal static class VideoTests
         await CaptureAsync(posterView, "before.png", "red poster over empty playback");
 
         var posterSteps = FixtureSteps("poster_updates.jsonl");
-        router.Push(posterSteps[2]);
+        router.PushFixture(posterSteps[2]);
         Check(posterImage.Visibility == Visibility.Collapsed, "a pending poster clears the old image");
         handler.Complete(1, FixtureBytes("poster-green.png"));
         await WaitForAsync(() => posterImage.Source != null, "poster replacement load applies");
@@ -146,19 +146,19 @@ internal static class VideoTests
             "the reactive poster replacement is visible");
         await CaptureAsync(posterView, "after.png", "green poster over empty playback");
 
-        router.Push(posterSteps[0]);
+        router.PushFixture(posterSteps[0]);
         Check((string?)clip.Data.Read("/media/videoUrl") == "https://media.example/clip.mp4" &&
             posterPlayer.Source != null && posterImage.Visibility == Visibility.Collapsed,
             "poster step 0: source attaches and the poster hides");
 
-        router.Push(posterSteps[1]);
+        router.PushFixture(posterSteps[1]);
         panel.UpdateLayout();
         Check((string?)clip.Data.Read("/media/videoUrl") == "https://blocked.example/clip.mp4" &&
             posterPlayer.Source == null && posterImage.Visibility == Visibility.Visible &&
             await CenterPixelAsync(panel, posterView) == GreenPixel, "poster step 1: cleared source returns the poster");
 
-        router.Push(posterSteps[3]);
-        router.Push(posterSteps[4]);
+        router.PushFixture(posterSteps[3]);
+        router.PushFixture(posterSteps[4]);
         Check(handler.Tokens.Count == 4 && handler.Tokens[2].IsCancellationRequested && !handler.Tokens[3].IsCancellationRequested,
             "poster step 4: the superseded request is cancelled");
         handler.Complete(3, FixtureBytes("poster-green.png"));
@@ -167,7 +167,7 @@ internal static class VideoTests
         Check(posterImage.Visibility == Visibility.Visible && await CenterPixelAsync(panel, posterView) == GreenPixel,
             "poster step 4: the latest request wins");
 
-        router.Push(posterSteps[5]);
+        router.PushFixture(posterSteps[5]);
         Check((string?)clip.Data.Read("/media/posterUrl") == "https://blocked.example/p.png" &&
             posterImage.Visibility == Visibility.Collapsed, "poster step 5: a blocked poster never shows");
 

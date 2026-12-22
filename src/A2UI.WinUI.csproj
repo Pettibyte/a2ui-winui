@@ -4,7 +4,7 @@
     <UseWinUI>true</UseWinUI>
     <IsPackable>true</IsPackable>
     <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);PackJsonEverything</TargetsForTfmSpecificBuildOutput>
-    <Description>Native WinUI 3 renderer for A2UI v0.8 with an opt-in 1.0 Text preview.</Description>
+    <Description>Native WinUI 3 renderer for A2UI v0.8 with an opt-in 1.0 Basic catalog preview.</Description>
     <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;Sample/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>

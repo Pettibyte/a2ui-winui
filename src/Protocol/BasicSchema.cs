@@ -7,14 +7,15 @@ using A2UI.WinUI.Expressions;
 namespace A2UI.WinUI.Protocol;
 
 /// <summary>Checks the vocabulary used by the embedded Basic projection, not arbitrary JSON Schema.</summary>
-internal sealed class BasicSchema(string? surfaceCatalog, Func<string, string, bool>? external = null)
+internal sealed class BasicSchema(string? surfaceCatalog, Func<string, string, bool>? external = null,
+    bool validateChildIds = false, JsonObject? localFunctions = null)
 {
     private static readonly JsonNode Catalog = Load();
     private static JsonNode Load()
     {
         using var stream = typeof(BasicSchema).Assembly.GetManifestResourceStream("A2UI.Basic.schema.json")!;
         var catalog = JsonNode.Parse(stream)!;
-        if (catalog["catalogId"]!.GetValue<string>() != PureFunctions.Basic || catalog["protocolVersion"]!.GetValue<string>() != "1.0")
+        if (catalog["catalogId"]!.GetValue<string>() != PureFunctions.Basic || catalog["protocolVersion"]!.GetValue<string>() != ProtocolVersions.V1)
             throw new InvalidDataException("Invalid Basic catalog.");
         return catalog;
     }
@@ -43,16 +44,23 @@ internal sealed class BasicSchema(string? surfaceCatalog, Func<string, string, b
             _ => false,
         }),
         "FunctionResponse" => value is JsonObject response && VersionedEnvelope.Response(response),
-        "FunctionCall" => Callable(value),
+        "DataBinding" => value is JsonObject { Count: 1 } binding &&
+            binding[EnvelopeKeys.Path] is JsonValue path && path.TryGetValue<string>(out var key) &&
+            JsonPointer.IsValid(key.StartsWith('/') ? key : "/" + key),
+        "FunctionCall" => Function(value),
+        "ComponentId" when validateChildIds => ValidComponentId(value),
         _ => Catalog["types"]![name] is { } type && Matches(type, value),
     };
 
+    private static bool ValidComponentId(JsonNode? value) =>
+        value is JsonValue atom && atom.TryGetValue<string>(out var id) && Identifier.Valid(id);
+
     private static bool Callable(JsonNode? value) => value is JsonObject obj &&
-        obj["@call"] is JsonValue fn && fn.TryGetValue<string>(out var name) &&
-        (name == "@index" || Identifier.Valid(name)) &&
+        obj[EnvelopeKeys.Call] is JsonValue fn && fn.TryGetValue<string>(out var name) &&
+        (name == EnvelopeKeys.Index || Identifier.Valid(name)) &&
         obj.All(p => p.Key switch
         {
-            "@call" => true,
+            EnvelopeKeys.Call => true,
             "catalogId" => p.Value?.GetValueKind() == JsonValueKind.String,
             "args" => p.Value is JsonObject args && args.All(arg => Identifier.Valid(arg.Key)),
             _ => false,
@@ -113,17 +121,19 @@ internal sealed class BasicSchema(string? surfaceCatalog, Func<string, string, b
     {
         if (!Callable(value)) return false;
         var call = value!.AsObject();
-        var name = call["@call"]!.GetValue<string>();
-        if (name == "@index") return !call.ContainsKey("catalogId") && Matches(Type("IndexSystemFunction"), call);
+        var name = call[EnvelopeKeys.Call]!.GetValue<string>();
+        if (name == EnvelopeKeys.Index) return !call.ContainsKey("catalogId") && Matches(Type("IndexSystemFunction"), call);
         if (!ExpressionTemplate.Identifier(name)) return false;
         var catalog = call["catalogId"]?.GetValue<string>() ?? surfaceCatalog;
-        if (catalog == PureFunctions.Basic && Catalog["functions"]![name] is { } schema) return Matches(schema, call);
+        if (localFunctions != null && catalog == surfaceCatalog)
+            return localFunctions[name] is { } declaration && Matches(declaration, call);
+        if (external == null && catalog == PureFunctions.Basic && Catalog["functions"]![name] is { } schema) return Matches(schema, call);
         return catalog != null && external?.Invoke(catalog, name) == true && NestedCalls(call["args"]);
     }
 
     private bool NestedCalls(JsonNode? node) => node switch
     {
-        JsonObject obj when obj.ContainsKey("@call") => Function(obj),
+        JsonObject obj when obj.ContainsKey(EnvelopeKeys.Call) => Function(obj),
         JsonObject obj => obj.All(pair => NestedCalls(pair.Value)),
         JsonArray array => array.All(NestedCalls),
         _ => true,
@@ -141,9 +151,8 @@ internal sealed class BasicSchema(string? surfaceCatalog, Func<string, string, b
             var name = Reference(schema);
             if (name == "Extensions") return value is JsonObject ext && ext.All(p => ExpressionTemplate.Identifier(p.Key));
             if (name == "FunctionCall") return Function(value);
-            if (name == "DataBinding") return value is JsonObject { Count: 1 } binding &&
-                binding["@path"] is JsonValue path && path.TryGetValue<string>(out var key) &&
-                JsonPointer.IsValid(key.StartsWith('/') ? key : "/" + key);
+            if (validateChildIds && name == "ComponentId") return ValidComponentId(value);
+            if (name == "DataBinding") return Common(name, value);
             return Matches(Type(name), value);
         }
         if (schema["const"] is { } constant && !JsonNode.DeepEquals(constant, value)) return false;
@@ -172,7 +181,7 @@ internal sealed class BasicSchema(string? surfaceCatalog, Func<string, string, b
 
     private bool FieldsMatch(JsonNode schema, JsonObject obj)
     {
-        if (schema["propertyNames"] != null && obj.Any(p => p.Key.StartsWith('@') && !p.Key.StartsWith("@@", StringComparison.Ordinal))) return false;
+        if (schema["propertyNames"] != null && obj.Any(p => EnvelopeKeys.Reserved(p.Key) && !EnvelopeKeys.Escaped(p.Key))) return false;
         if (schema["required"] is JsonArray keys && keys.Any(k => !obj.ContainsKey(k!.GetValue<string>()))) return false;
         var additional = schema["additionalProperties"] ?? schema["unevaluatedProperties"];
         foreach (var (key, value) in obj)

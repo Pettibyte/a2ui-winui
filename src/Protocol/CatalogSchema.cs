@@ -1,5 +1,6 @@
 // Local catalog declarations. Load once with CatalogSchema.Read; take a snapshot before mounting.
 // Catalog IDs are opaque. References never trigger filesystem or network requests.
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -185,9 +186,36 @@ internal sealed class CatalogSchema
         };
     }
 
+    // Native adapters consume a fixed property set. Imported JSON alone stays open
+    // unless its schema explicitly closes it. Processor-only schemas use closed validation.
+    internal Func<string, bool>? FixedProperties { get; set; }
+
+    // Graph and mount share successful annotations by definition identity. Failed alternatives
+    // contribute neither edges nor subscriptions. Retired definitions can be collected.
+    internal sealed record FieldsForMount(string[] Children, (string Name, bool Boolean)[] Properties);
+    private readonly ConditionalWeakTable<JsonObject, FieldsForMount> _fields = new();
+
+    internal IReadOnlySet<string> ChildFields(JsonObject normalized) => OrderedChildren(normalized).ToHashSet(StringComparer.Ordinal);
+
+    internal IReadOnlyList<string> OrderedChildren(JsonObject normalized) => ForMount(normalized).Children;
+
+    internal FieldsForMount ForMount(JsonObject normalized) =>
+        _fields.TryGetValue(normalized, out var fields) ? fields :
+            throw new SurfaceFault(FaultCode.ValidationFailed, "Expected a validated host definition.");
+
     internal bool MatchHostCall(JsonNode declaration, JsonObject call, BasicSchema common) =>
         common.Function(call) && (!call.ContainsKey("args") || declaration["properties"]?["args"] != null) &&
         Matches(declaration, call, common);
+
+    internal bool MatchComponent(JsonNode schema, JsonObject authored, BasicSchema common, JsonObject normalized)
+    {
+        if (!HostOwned) return Matches(schema, authored, common);
+        var slots = new List<string>();
+        var properties = new List<(string Name, bool Boolean)>();
+        if (!Matches(schema, authored, common, slots, properties)) return false;
+        _fields.Add(normalized, new(slots.Distinct(StringComparer.Ordinal).ToArray(), properties.Distinct().ToArray()));
+        return true;
+    }
 
     internal const int MatchLimit = 8192;
 

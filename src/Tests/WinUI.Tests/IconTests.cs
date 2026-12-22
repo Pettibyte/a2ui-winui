@@ -61,7 +61,7 @@ internal static class IconTests
         foreach (var name in fixture["updates"]!.AsArray())
         {
             var expected = name!.GetValue<string>();
-            router.Push(Update("glyph", expected));
+            router.PushFixture(Update("glyph", expected));
             Expect(fixture, Icon(glyph), expected);
             Check(ReferenceEquals(bound, Icon(glyph)), "model update reuses the native instance");
             Console.WriteLine($"OBSERVED: /icon={expected} glyph={Code(Icon(glyph))} events=none");
@@ -69,12 +69,12 @@ internal static class IconTests
         await CaptureAsync(icon, "glyph-after");
         router.Push("""{"version":"1.0","updateDataModel":{"surfaceId":"glyph","path":"/icon","value":{"svgPath":"M0 0H16L8 16Z"}}}""");
         Check(Descendants<PathIcon>(glyph.Root).Single().Data is PathGeometry, "bound object switches to geometry");
-        router.Push(Update("glyph", "check"));
+        router.PushFixture(Update("glyph", "check"));
         Check(ReferenceEquals(icon, Icon(glyph)), "return to the same FontIcon");
         Expect(fixture, icon, "check");
-        router.Push(Update("glyph", "notAnIconName"));
+        router.PushFixture(Update("glyph", "notAnIconName"));
         Expect(fixture, Icon(glyph), "fallback");
-        router.Push(Update("glyph", "   "));
+        router.PushFixture(Update("glyph", "   "));
         Expect(fixture, Icon(glyph), "fallback");
         router.Push("""{"version":"1.0","updateComponents":{"surfaceId":"glyph","components":[{"id":"glyph_icon","component":"Icon","name":{"svgPath":"M0 0 L8 8 Z"}}]}}""");
         Expect(fixture, Icon(glyph), "fallback");
@@ -89,14 +89,14 @@ internal static class IconTests
             Check(glyph.Data.Write("/icon", invalid), "invalid path update");
             Expect(fixture, Icon(glyph), "fallback");
         }
-        router.Push(Update("glyph", "M0 0A8 8 0 0 0 16 0Z"));
+        router.PushFixture(Update("glyph", "M0 0A8 8 0 0 0 16 0Z"));
         Check(host.Child is PathIcon { Data: PathGeometry }, "native arc after invalid inputs");
-        router.Push(Update("glyph", "M0 0H16L8 16Z"));
+        router.PushFixture(Update("glyph", "M0 0H16L8 16Z"));
         var triangle = Descendants<PathIcon>(host).Single();
         Check(FrameworkElementAutomationPeer.CreatePeerForElement(host).GetName() == "Direction" &&
             AutomationProperties.GetAccessibilityView(triangle) == AccessibilityView.Raw, "one accessible vector label");
         await CaptureAsync(host, "before");
-        router.Push(Update("glyph", "M0 8L8 0 16 8 8 16Z"));
+        router.PushFixture(Update("glyph", "M0 8L8 0 16 8 8 16Z"));
         Check(!ReferenceEquals(triangle, Descendants<PathIcon>(host).Single()), "reactive diamond replaces triangle");
         await CaptureAsync(host, "after");
         Console.WriteLine($"ICON: native=PathIcon name={AutomationProperties.GetName(host)} theme={host.ActualTheme} scale={host.XamlRoot.RasterizationScale} expected triangle to diamond, observed geometry replaced; events=none");
@@ -123,7 +123,7 @@ internal static class IconTests
         Check(!IconAdapter.Factory.Validate(JsonNode.Parse("""{"component":"Icon"}""")!.AsObject()), "missing name rejected");
         Check(!IconAdapter.Factory.Validate(JsonNode.Parse("""{"component":"Text","name":"check"}""")!.AsObject()), "wrong component rejected");
         Check(!IconAdapter.Factory.Children(valid).Any(), "Icon declares no children");
-        Check(router.Catalog!.Resolve(valid, NativeCatalog.Basic) == IconAdapter.Factory, "registered factory");
+        Check(router.Catalog!.Resolve(valid, CardHarness.FixtureId) == IconAdapter.Factory, "registered factory");
 
         Check(errors.Count == 0 && panel.Children.Count == 0, "unexpected errors or remaining views");
         Console.WriteLine($"TEARDOWN: surfaces=0 views=0 subscriptions=0 errors=0 total={surfaces.Count}");
@@ -142,7 +142,7 @@ internal static class IconTests
 
     private static void Push(A2UIRouter router, JsonNode messages)
     {
-        foreach (var message in messages!.AsArray()) router.Push(message!.GetValue<string>());
+        foreach (var message in messages!.AsArray()) router.PushFixture(message!.GetValue<string>());
     }
 
     private static string Update(string surface, string value) =>

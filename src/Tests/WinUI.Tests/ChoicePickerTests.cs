@@ -68,7 +68,7 @@ internal static class ChoicePickerTests
 
         internal VersionedSurface Push(JsonNode scenario, string? componentKey = null)
         {
-            Router.Push(Create(scenario, componentKey));
+            Router.PushFixture(Create(scenario, componentKey));
             Panel.UpdateLayout();
             return Surface ?? throw new InvalidOperationException("No surface created");
         }
@@ -148,12 +148,12 @@ internal static class ChoicePickerTests
             Check(summary.Text == expect["afterUserSummary"]!.GetValue<string>(), "dependent view updates");
 
             var revision = surface.Data.Revision;
-            run.Router.Push(Update("pick", "/form/choice", card["updates"]!["toA"]!));
+            run.Router.PushFixture(Update("pick", "/form/choice", card["updates"]!["toA"]!));
             panel.UpdateLayout();
             Check((combo.SelectedItem as ComboBoxItem)?.Tag as string == expect["initialTag"]!.GetValue<string>() &&
                 changes == 2 && surface.Data.Revision == revision + 1, "model update refreshes the view without a feedback write");
 
-            run.Router.Push(Update("pick", "/form/choice", card["updates"]!["empty"]!));
+            run.Router.PushFixture(Update("pick", "/form/choice", card["updates"]!["empty"]!));
             panel.UpdateLayout();
             Check(combo.SelectedItem == null && changes == 3, "empty selection is explicit");
 
@@ -165,7 +165,7 @@ internal static class ChoicePickerTests
                 $"expected={expect["afterUserSummary"]!} observed={surface.Data.Read("/form/choice")!.ToJsonString()} writes={changes}");
         }
         var current = surface;
-        run.Router.Push(Delete("pick"));
+        run.Router.PushFixture(Delete("pick"));
         Check(run.Surface == null && panel.Children.Count == 0 && current.Data.SubscriptionCount == 0, "delete detaches");
         combo.SelectedItem = null; // the disposed mount cannot write back and must not throw
         Check(current.Data.Read("/form/choice") == null, "teardown releases the surface data");
@@ -201,7 +201,7 @@ internal static class ChoicePickerTests
             Check(changes == 4 && JsonNode.DeepEquals(surface.Data.Read("/sel"), new JsonArray()), "empty selection is an explicit empty array");
 
             var revision = surface.Data.Revision;
-            run.Router.Push(Update("multi", card["update"]!["path"]!.GetValue<string>(), card["update"]!["value"]!));
+            run.Router.PushFixture(Update("multi", card["update"]!["path"]!.GetValue<string>(), card["update"]!["value"]!));
             panel.UpdateLayout();
             Check(Selected(list).SequenceEqual(["b"]) && changes == 5 && surface.Data.Revision == revision + 1,
                 "model update refreshes the view without a feedback write");
@@ -209,7 +209,7 @@ internal static class ChoicePickerTests
                 $"expected={expect["afterModel"]!} observed={surface.Data.Read("/sel")!.ToJsonString()} writes={changes}");
         }
         var current = surface;
-        run.Router.Push(Delete("multi"));
+        run.Router.PushFixture(Delete("multi"));
         Check(run.Surface == null && panel.Children.Count == 0 && current.Data.SubscriptionCount == 0, "delete detaches");
         run.Router.ResetAll();
         Check(run.Errors.Count == 0 && panel.Children.Count == 0, "no unexpected errors");
@@ -262,7 +262,7 @@ internal static class ChoicePickerTests
                 exclusive["expect"]!["afterTapR"]!.ToJsonString() + " observed=" + surface.Data.Read("/sel")!.ToJsonString() + " writes=" + changes);
         }
         var current = surface;
-        run.Router.Push(Delete(exclusive["surfaceId"]!.GetValue<string>()));
+        run.Router.PushFixture(Delete(exclusive["surfaceId"]!.GetValue<string>()));
         Check(run.Surface == null && panel.Children.Count == 0 && current.Data.SubscriptionCount == 0, "delete detaches");
         run.Router.ResetAll();
         Check(run.Errors.Count == 0 && panel.Children.Count == 0, "no unexpected errors");
@@ -288,7 +288,7 @@ internal static class ChoicePickerTests
         Check(Selected(list).Contains("r"), "filtering does not clear the bound selection");
         Console.WriteLine("CHOICEPICKER: filterable cases=" + card["cases"]!.AsArray().Count + " nativeType=" + list.GetType().FullName);
         var current = surface;
-        run.Router.Push(Delete(card["surfaceId"]!.GetValue<string>()));
+        run.Router.PushFixture(Delete(card["surfaceId"]!.GetValue<string>()));
         Check(run.Surface == null && panel.Children.Count == 0 && current.Data.SubscriptionCount == 0, "delete detaches");
         run.Router.ResetAll();
         Check(run.Errors.Count == 0 && panel.Children.Count == 0, "no unexpected errors");
@@ -302,12 +302,12 @@ internal static class ChoicePickerTests
         var combo = ((StackPanel)((Border)surface.Root).Child).Children.OfType<ComboBox>().Single();
         List<string> Labels() => combo.Items.OfType<ComboBoxItem>().Select(item => (string)item.Content!).ToList();
         Check(Labels().SequenceEqual(expect["initial"]!.AsArray().Select(label => label!.GetValue<string>())), "bound option labels");
-        run.Router.Push(Update("labels", card["update"]!["path"]!.GetValue<string>(), card["update"]!["value"]!));
+        run.Router.PushFixture(Update("labels", card["update"]!["path"]!.GetValue<string>(), card["update"]!["value"]!));
         panel.UpdateLayout();
         Check(Labels().SequenceEqual(expect["afterUpdate"]!.AsArray().Select(label => label!.GetValue<string>())), "reactive option label");
         Console.WriteLine("CHOICEPICKER: reactive labels observed=" + string.Join(',', Labels()));
         var current = surface;
-        run.Router.Push(Delete(card["surfaceId"]!.GetValue<string>()));
+        run.Router.PushFixture(Delete(card["surfaceId"]!.GetValue<string>()));
         Check(run.Surface == null && panel.Children.Count == 0 && current.Data.SubscriptionCount == 0, "delete detaches");
         run.Router.ResetAll();
         Check(run.Errors.Count == 0 && panel.Children.Count == 0, "no unexpected errors");
@@ -325,7 +325,7 @@ internal static class ChoicePickerTests
         Check((combo.SelectedItem as ComboBoxItem)?.Tag as string == expect["selectedTag"]!.GetValue<string>(), "literal value selects");
         Console.WriteLine($"CHOICEPICKER: accessibility automationName='{peer?.GetName()}' expected={expect["automationName"]!}");
         var current = surface;
-        run.Router.Push(Delete(card["surfaceId"]!.GetValue<string>()));
+        run.Router.PushFixture(Delete(card["surfaceId"]!.GetValue<string>()));
         Check(run.Surface == null && panel.Children.Count == 0 && current.Data.SubscriptionCount == 0, "delete detaches");
         run.Router.ResetAll();
         Check(run.Errors.Count == 0 && panel.Children.Count == 0, "no unexpected errors");
@@ -338,17 +338,17 @@ internal static class ChoicePickerTests
         int expected = 0;
         foreach (var key in new[] { "duplicate", "invalidVariant", "missingValue" })
         {
-            run.Router.Push(Create(card, key));
+            run.Router.PushFixture(Create(card, key));
             expected++;
             Check(run.Surface == null && run.Errors.Count == expected && run.Errors[^1] == "VALIDATION_FAILED",
                 key + " rejected, errors=" + run.Errors.Count);
         }
-        run.Router.Push(Create(card, "recovery"));
+        run.Router.PushFixture(Create(card, "recovery"));
         panel.UpdateLayout();
         var surface = run.Surface ?? throw new InvalidOperationException("No recovery surface");
         var combo = ((StackPanel)((Border)surface.Root).Child).Children.OfType<ComboBox>().Single();
         Check((combo.SelectedItem as ComboBoxItem)?.Tag as string == card["expectRecoveryTag"]!.GetValue<string>(), "recovery after rejection");
-        run.Router.Push(Delete(surfaceId));
+        run.Router.PushFixture(Delete(surfaceId));
         Check(run.Surface == null && panel.Children.Count == 0 && run.Errors.Count == expected, "rejection leaves no residue");
         run.Router.ResetAll();
         Check(run.Errors.Count == expected && panel.Children.Count == 0, "rejection teardown clean");
@@ -370,7 +370,7 @@ internal static class ChoicePickerTests
         var component = card["components"]![0]!;
         component["filterable"] = true;
         component["@accessibility"] = new JsonObject { ["label"] = "Colors" };
-        router.Push(Create(card));
+        router.PushFixture(Create(card));
         var current = surface ?? throw new InvalidOperationException("No capture surface");
         // One fixed viewport so before.png and after.png share one size and one subject.
         host = new Border { Width = 360, Height = 240, Padding = new Thickness(16) };
@@ -424,7 +424,7 @@ internal static class ChoicePickerTests
         Console.WriteLine($"CHOICEPICKER: capture theme={panel.ActualTheme} scale={panel.XamlRoot?.RasterizationScale} " +
             $"nativeType={wrap.GetType().FullName} automationName='{peer?.GetName()}' interaction=tap Red chip " +
             $"expected={expect["afterTapRed"]!.ToJsonString()} observed={current.Data.Read("/sel")!.ToJsonString()}");
-        router.Push(Delete(card["surfaceId"]!.GetValue<string>()));
+        router.PushFixture(Delete(card["surfaceId"]!.GetValue<string>()));
         Check(surface == null && panel.Children.Count == 0 && current.Data.SubscriptionCount == 0, "capture teardown");
         Console.WriteLine("TEARDOWN: views=0 subscriptions=0");
     }

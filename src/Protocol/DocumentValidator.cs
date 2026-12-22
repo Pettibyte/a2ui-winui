@@ -37,7 +37,7 @@ internal sealed class DocumentValidator(IEnumerable<CatalogSchema> catalogs)
                             if (item[key] is JsonValue identifier && identifier.TryGetValue<string>(out var name) && !Identifier.Valid(name))
                             {
                                 var label = name.Length <= 96 && !name.Any(char.IsControl) ? name : "[identifier]";
-                                throw new SurfaceFault(FaultCode.ValidationFailed, $"Component {key} '{label}' must be a valid identifier", $"/components/{i}/{key}");
+                                throw new SurfaceFault(FaultCode.ValidationFailed, $"Component {key} '{label}' must be a valid identifier", JsonPointer.Components.Append(i).Append(key).Value);
                             }
                     }
                 }
@@ -52,7 +52,7 @@ internal sealed class DocumentValidator(IEnumerable<CatalogSchema> catalogs)
                 string[] Children(JsonObject definition, int index)
                 {
                     var normalized = lookup.Normalize(definition, index, true);
-                    var selected = (string?)normalized["@catalogId"] ?? catalog;
+                    var selected = (string?)normalized[EnvelopeKeys.CatalogId] ?? catalog;
                     if (selected == PureFunctions.Basic) return BasicSchema.Children(normalized).ToArray();
                     var schema = _schemas[selected!]!.Components[(string)normalized["component"]!]!;
                     var edges = new List<string>();
@@ -70,17 +70,15 @@ internal sealed class DocumentValidator(IEnumerable<CatalogSchema> catalogs)
                     }
                     return edges.ToArray();
                 }
-                try { _graph.AcceptDocument(envelope, Children); }
-                catch (FormatException ex) when (strict && ex.Message.StartsWith("Dangling reference:", StringComparison.Ordinal))
+                string Describe(GraphDiagnostic problem) => problem.Issue switch
                 {
-                    var missing = ex.Message.Split('\'')[1];
-                    if (fields.TryGetValue(missing, out var location)) throw new FormatException($"{ex.Message} in field '{location}'");
-                    throw;
-                }
-                catch (FormatException ex) when (ex.Message == "Circular component reference")
-                {
-                    throw new FormatException("Circular reference detected");
-                }
+                    // Historical field annotations use only the ID before the first apostrophe.
+                    GraphIssue.Dangling when strict && fields.TryGetValue(problem.ComponentId.Split('\'', 2)[0], out var location)
+                        => $"{problem.Message} in field '{location}'",
+                    GraphIssue.Cycle => "Circular reference detected",
+                    _ => problem.Message,
+                };
+                _graph.AcceptDocument(envelope, Children, Describe);
                 if (envelope.Operation == EnvelopeOperation.CreateSurface) _defaults.Add(SurfaceId, catalog);
                 if (envelope.Operation == EnvelopeOperation.DeleteSurface) _defaults.Remove(SurfaceId);
             }

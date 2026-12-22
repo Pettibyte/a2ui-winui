@@ -25,7 +25,7 @@ internal sealed class ProcessorTests : IVersionOnePeer
             try
             {
                 new ProcessorTests().Replay(panel, corpus, test);
-                Console.WriteLine("PASS: " + key);
+                NativeEvidence.Emit(new Receipt.Passed((string)row["suite"]!, (string)test["name"]!));
             }
             catch (Exception ex)
             {
@@ -110,9 +110,9 @@ internal sealed class ProcessorTests : IVersionOnePeer
                     break;
                 default: throw new InvalidOperationException(name);
             }
-            Console.WriteLine("BOUNDARY ONLY: " + name);
+            NativeEvidence.Emit(new Receipt.Boundary(name));
         }
-        Console.WriteLine("PASS: safety only: capacity recovery, version isolation and two activation denials");
+        NativeEvidence.Emit(new Receipt.Check("safety"));
     }
 
     private static string BuildStream(JsonNode test, int count)
@@ -131,16 +131,16 @@ internal sealed class ProcessorTests : IVersionOnePeer
             var test = row!["case"]!;
             Check((string?)test["operation"] == "process_messages", "timing operation");
             var sizes = test["sizes"]!.AsArray().Select(n => (int)n!).ToArray();
-            var streams = sizes.Select(n => BuildStream(test, n)).ToArray();
+            var streams = sizes.Select(n => CardHarness.SelectFixture(BuildStream(test, n))).ToArray();
             double Time(int index)
             {
                 var fixture = new ProcessorTests();
-                var native = new NativeCatalog(textFactory: fixture.Stub(null));
-                native.Register(NativeCatalog.Basic, "Column", fixture.Stub(BasicSchema.Builtin["components"]!["Column"]));
+                var timing = Catalog.Compose(CardHarness.FixtureId, [BasicComponents.Text, BasicComponents.Column]);
+                timing.Factories["Text"] = fixture.Stub(null);
+                timing.Factories["Column"] = fixture.Stub(BasicSchema.Builtin["components"]!["Column"]);
                 var start = System.Diagnostics.Stopwatch.GetTimestamp();
                 using var router = A2UIRouter.Create(panel.DispatcherQueue);
-                router.EnableVersionOne(new());
-                router.Catalog = native;
+                router.EnableVersionOne(new() { Catalogs = [timing] });
                 if ((string?)test["args"]!["validation_config"] == "relaxed")
                     router.Validation = new(Strict: false, AllowOrphans: true, AllowDangling: true);
                 VersionedSurface? surface = null;
@@ -162,7 +162,7 @@ internal sealed class ProcessorTests : IVersionOnePeer
             var ratio = samples[1].Order().ElementAt(2) / samples[0].Order().ElementAt(2);
             Console.WriteLine($"TIMING: {test["name"]} ms={System.Text.Json.JsonSerializer.Serialize(samples)} ratio={ratio:F3}");
             Check(ratio <= (double)test["max_ratio"]!, "processor growth");
-            Console.WriteLine($"PASS: {row["suite"]} {test["name"]}");
+            NativeEvidence.Emit(new Receipt.Passed((string)row["suite"]!, (string)test["name"]!));
         }
     }
 
@@ -207,14 +207,15 @@ internal sealed class ProcessorTests : IVersionOnePeer
     {
         using var router = A2UIRouter.Create(panel.DispatcherQueue);
         router.EnableVersionOne(new() { Peer = this, AllowModelSync = _ => true, AllowDisclosure = (_, _) => true });
-        var native = new NativeCatalog(textFactory: Stub(null));
-        router.Catalog = native;
+        // Processor cases validate messages without running property bindings or peer calls.
+        var probes = BasicCatalog.V1.Derive(CardHarness.FixtureId);
+        foreach (var (name, entry) in probes.Components) probes.Factories[name] = Stub(entry.Schema);
+        router.AddCatalog(probes);
+        var native = router.Catalog!;
         router.Rejected += _errors.Add;
         router.VersionedCreated += view => _live.Add(view.Id, view);
         router.SurfaceDeleted += (_, id) => _live.Remove(id);
         var builtin = BasicSchema.Builtin;
-        foreach (var (name, entry) in builtin["components"]!.AsObject())
-            if (name != "Text") native.Register(NativeCatalog.Basic, name, Stub(entry));
         // Upstream processor fixtures bind these IDs to Basic. Do not alias them in production.
         foreach (var id in new[] { "basic", "test-catalog-v10", "https://a2ui.org/catalogs/basic/v1/catalog.json" })
             Add(native, CatalogSchema.Read(builtin, id));
@@ -261,7 +262,7 @@ internal sealed class ProcessorTests : IVersionOnePeer
                 foreach (var line in batch)
                 {
                     var before = Snapshot();
-                    router.Push(line!.ToJsonString(new() { MaxDepth = 128 }));
+                    router.PushFixture(line!.ToJsonString(new() { MaxDepth = 128 }));
                     if (_errors.Count == 0) continue;
                     Equal(before, Snapshot(), "rejected message mutated state");
                     break;
@@ -290,7 +291,10 @@ internal sealed class ProcessorTests : IVersionOnePeer
     {
         Check(_errors.Count == 1, $"expected one rejection, got {_errors.Count}");
         var fault = _errors.Single();
-        var category = fault.Message == "Global recursion limit exceeded" ? "RecursionError" : fault.Category;
+        // Envelope depth failures arrive through the separate wire parser.
+        var category = fault.GraphIssue == GraphIssue.DepthLimit ||
+            (fault.Code == "VALIDATION_FAILED" && fault.Message == "Global recursion limit exceeded")
+            ? "RecursionError" : fault.Category;
         if (expected["category"] is { } kind) Equal(kind, category, fault.Message);
         if (expected["message"] is { } detail) Check(fault.Message.Contains(detail.GetValue<string>(), StringComparison.Ordinal), $"{fault.Message} lacks {detail}");
         if (expected["path"] is { } path) Equal(path, fault.Path, "path");

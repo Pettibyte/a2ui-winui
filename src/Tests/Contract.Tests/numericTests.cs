@@ -12,7 +12,7 @@ using A2UI.WinUI.Expressions;
 using A2UI.WinUI.Expressions.Functions;
 using Xunit;
 
-public sealed class numericTests
+public sealed class numericTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private static PureFunctions Registry(CultureInfo? locale = null)
     {
@@ -57,6 +57,9 @@ public sealed class numericTests
             Assert.Equal(valid, ValidationResult.Boolean(result));
             Assert.True(JsonNode.DeepEquals(Pinned(valid), result), $"{id}: {result}");
         }
+        Assert.Equal(id, (string?)row["id"]);
+        Assert.True(JsonNode.DeepEquals(row["expect"], expect));
+        CardInput.Record(output, "numeric", "cases.json", row);
     }
 
     [Theory]

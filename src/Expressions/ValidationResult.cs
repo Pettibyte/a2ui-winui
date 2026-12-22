@@ -1,4 +1,4 @@
-// Check owners consume CheckState.From(values); warning and info results never block an action.
+// Normalize resolved checks without editing a shared function result or model value.
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -16,15 +16,18 @@ internal sealed record ValidationResult(bool Valid, string Severity, string? Mes
         _ => false,
     };
 
-    internal static ValidationResult From(JsonNode? value, string? fallback)
+    internal static ValidationResult From(JsonNode? value, string? ruleMessage, bool isFunctionCall = false)
     {
         var details = value is JsonObject obj && obj["valid"]?.GetValueKind() is JsonValueKind.True or JsonValueKind.False
             ? obj.DeepClone().AsObject() : new JsonObject { ["valid"] = value?.GetValueKind() == JsonValueKind.True };
         var valid = details["valid"]!.GetValue<bool>();
         var severity = details["severity"] is JsonValue level && level.TryGetValue<string>(out var s) && s is "warning" or "info" ? s : "error";
-        var message = details["message"] is JsonValue text && text.TryGetValue<string>(out var m) ? m : valid ? null : fallback;
+        var message = details["message"] is JsonValue text && text.TryGetValue<string>(out var m) ? m : null;
         if (!valid)
         {
+            // Rule text overrides an @call default but only fills a missing @path message.
+            // Upstream clarified this after our original pin: https://github.com/a2ui-project/a2ui/issues/4779
+            message = isFunctionCall ? ruleMessage ?? message : message ?? ruleMessage;
             details["severity"] = severity;
             if (message != null) details["message"] = message;
         }

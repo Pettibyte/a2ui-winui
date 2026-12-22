@@ -12,13 +12,33 @@ internal static class CardKeyboard
     [DllImport("user32.dll")] private static extern bool PostMessageW(nint window, uint message, uint key, nint data);
     [DllImport("user32.dll")] private static extern uint MapVirtualKeyW(uint key, uint map);
 
-    internal static async Task PressAsync(FrameworkElement target, VirtualKey key)
+    internal static void ReplaceText(FrameworkElement target, string text)
+    {
+        if (!target.Focus(FocusState.Keyboard)) throw new InvalidOperationException("Input is not focusable.");
+        switch (target)
+        {
+            case Microsoft.UI.Xaml.Controls.TextBox field: field.SelectAll(); break;
+            case Microsoft.UI.Xaml.Controls.PasswordBox secret: secret.SelectAll(); break;
+            default: throw new ArgumentException(nameof(target));
+        }
+        foreach (var character in text)
+            if (!PostMessageW(OwnedFocus(target), 0x102, character, 1))
+                throw new InvalidOperationException("Could not send scoped text input.");
+    }
+
+    private static nint OwnedFocus(FrameworkElement target)
     {
         var window = GetFocus();
         if (window == 0 || GetWindowThreadProcessId(window, out var process) == 0 ||
             process != Environment.ProcessId || !ReferenceEquals(FocusManager.GetFocusedElement(target.XamlRoot), target))
             throw new InvalidOperationException("The standalone target does not own keyboard focus.");
 
+        return window;
+    }
+
+    internal static async Task PressAsync(FrameworkElement target, VirtualKey key)
+    {
+        var window = OwnedFocus(target);
         var received = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         KeyEventHandler handler = (_, args) => { if (args.Key == key) received.TrySetResult(); };
         target.AddHandler(UIElement.PreviewKeyDownEvent, handler, true);

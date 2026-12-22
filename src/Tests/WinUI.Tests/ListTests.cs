@@ -42,7 +42,7 @@ internal static class ListTests
         // surviving row's native instance.
         var repeater = fixture["repeater"]!;
         var surfaceId = repeater["surfaceId"]!.GetValue<string>();
-        router.Push(Create(surfaceId, catalogId, repeater["dataModel"], repeater["components"]!));
+        router.PushFixture(Create(surfaceId, catalogId, repeater["dataModel"], repeater["components"]!));
         var surface = current ?? throw new InvalidOperationException("List surface missing");
         var list = (ScrollViewer)surface.Tree!.View;
         Check(list.Content is StackPanel { Orientation: Orientation.Vertical } &&
@@ -61,7 +61,7 @@ internal static class ListTests
         foreach (var step in repeater["steps"]!.AsArray())
         {
             var path = step!["path"]!.GetValue<string>();
-            router.Push(Update(surfaceId, path, step["value"]!));
+            router.PushFixture(Update(surfaceId, path, step["value"]!));
             var observed = surface.Data.Read(path);
             Check(JsonNode.DeepEquals(observed, step["value"]), "model " + path);
             Console.WriteLine($"MODEL: {surfaceId} {path} expected={step["value"]!.ToJsonString()} observed={observed!.ToJsonString()}");
@@ -77,7 +77,7 @@ internal static class ListTests
         list.Height = double.NaN;
         var mounted = surface.Data.SubscriptionCount;
         Check(mounted > 0, "live subscriptions while mounted");
-        router.Push(Delete(surfaceId));
+        router.PushFixture(Delete(surfaceId));
         Check(current == null && panel.Children.Count == 0 && surface.Data.SubscriptionCount == 0, "delete teardown");
         Check(!surface.Data.Write("/items", new JsonArray()), "stale write after delete");
         Console.WriteLine($"TEARDOWN: subscriptions {mounted} -> {surface.Data.SubscriptionCount}, panel empty, stale write refused");
@@ -105,7 +105,7 @@ internal static class ListTests
         }, AllowedParents: new HashSet<string> { "Column" }));
         router.Catalog.Register("test", "Column", SlotTests.Repeater);
         var editId = edit["surfaceId"]!.GetValue<string>();
-        router.Push(Create(editId, "test", edit["dataModel"], edit["components"]!));
+        router.PushFixture(Create(editId, "test", edit["dataModel"], edit["components"]!));
         var editSurface = current ?? throw new InvalidOperationException("edit surface missing");
         var editList = (ScrollViewer)editSurface.Tree!.View;
         var boxes = Realized<TextBox>(editList);
@@ -137,7 +137,7 @@ internal static class ListTests
         Check(fields[0].WriteProperty("value", JsonValue.Create("Sam")), "live occurrence writes");
         Check(editSurface.Data.Read("/rows/0/name")!.GetValue<string>() == "Sam", "write lands in item scope");
         var editSubscriptions = editSurface.Data.SubscriptionCount;
-        router.Push(Delete(editId));
+        router.PushFixture(Delete(editId));
         Check(current == null && panel.Children.Count == 0 && editSurface.Data.SubscriptionCount == 0, "edit delete teardown");
         Check(fields.All(field => !field.WriteProperty("value", JsonValue.Create("x"))), "disposed occurrences cannot write");
         Console.WriteLine($"TEARDOWN: edit subscriptions {editSubscriptions} -> {editSurface.Data.SubscriptionCount}, panel empty");
@@ -146,7 +146,7 @@ internal static class ListTests
         foreach (var entry in fixture["static"]!.AsArray())
         {
             var staticId = entry!["surfaceId"]!.GetValue<string>();
-            router.Push(Create(staticId, catalogId, null, entry["components"]!));
+            router.PushFixture(Create(staticId, catalogId, null, entry["components"]!));
             var staticSurface = current ?? throw new InvalidOperationException("static surface missing");
             var staticList = (ScrollViewer)staticSurface.Tree!.View;
             var expect = Texts(entry["expect"]!);
@@ -158,7 +158,7 @@ internal static class ListTests
                 : staticList.HorizontalAlignment.ToString();
             Check(alignment == expect[3], "cross-axis alignment");
             Check(Realized<TextBlock>(staticList).Select(text => text.Text).SequenceEqual(["A", "B"]), "static rows");
-            router.Push(Delete(staticId));
+            router.PushFixture(Delete(staticId));
             Check(current == null && panel.Children.Count == 0 && staticSurface.Data.SubscriptionCount == 0, "static teardown");
         }
 

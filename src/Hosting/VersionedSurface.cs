@@ -22,6 +22,52 @@ internal sealed class VersionedSurface : IDisposable
     internal MountedComponent? Tree => _tree;
     internal IReadOnlyDictionary<string, JsonObject> Definitions => _definitions;
     private bool _disposed;
+    private readonly Dictionary<(ErrorInfo Info, JsonPointer Scope), int> _reported = [];
+
+    private void Present(MountedComponent instance, string? parentType, JsonObject? definition, OccurrenceState state, JsonPointer position)
+    {
+        var callbacks = Session?.Host.Fallbacks;
+        ErrorInfo? info = null;
+        if (state == OccurrenceState.Pending) instance.MarkPending();
+        else
+        {
+            var reason = state switch
+            {
+                OccurrenceState.UnknownType => FallbackReason.UnknownType,
+                OccurrenceState.MissingImplementation => FallbackReason.MissingImplementation,
+                OccurrenceState.Cyclic => FallbackReason.Cyclic,
+                _ => throw new InvalidOperationException(),
+            };
+            info = new(Id, instance.DefinitionId, parentType, reason, (string)definition!["component"]!,
+                (string?)definition[EnvelopeKeys.CatalogId] ?? _defaultCatalog);
+            var key = (info, position);
+            // A staged replacement overlaps the old tree. Transfer the diagnostic until retirement.
+            var prior = _reported.GetValueOrDefault(key);
+            _reported[key] = prior + 1;
+            if (prior == 0) instance.OnPresentation = () => Session?.LocalError(reason switch
+            {
+                FallbackReason.UnknownType => FaultCode.UnknownType,
+                FallbackReason.MissingImplementation => FaultCode.MissingImplementation,
+                FallbackReason.Cyclic => FaultCode.Cyclic,
+                _ => throw new InvalidOperationException(),
+            }, "Component unavailable.");
+            instance.OnRetire = () => { if (--_reported[key] == 0) _reported.Remove(key); };
+        }
+        try
+        {
+            var view = info == null ? callbacks?.Pending?.Invoke(new(Id, instance.DefinitionId, parentType))
+                : callbacks?.Error?.Invoke(info);
+            if (view != null)
+            {
+                if (!_catalog.ClaimFallback(view)) throw new InvalidOperationException();
+                instance.View = view;
+                return;
+            }
+        }
+        catch (Exception) { Session?.LocalError(FaultCode.FallbackFailed, "Fallback requires a fresh view."); }
+        instance.Omitted = true;
+        instance.View.Visibility = Visibility.Collapsed;
+    }
 
     internal VersionedSurface(NativeCatalog catalog, JsonObject create, VersionOneSession? session)
     {
@@ -38,6 +84,7 @@ internal sealed class VersionedSurface : IDisposable
     internal string Id { get; }
     internal FrameworkElement Root => _root;
     internal SurfaceContext Context { get; }
+    internal NativeCatalog Catalog => _catalog;
     internal VersionOneSession? Session { get; }
     internal SurfaceData Data => Context.Data;
 
@@ -45,72 +92,105 @@ internal sealed class VersionedSurface : IDisposable
     internal void Activate()
     {
         _active = true;
-        _tree?.Activate();
+        if (_definitions.Count != 0) _tree?.Activate();
     }
 
-    internal FaultCode? Update(JsonArray? components, ValidationPolicy policy)
+    // Only recoverable initial cycles return a diagnostic. Throw before staging any live changes.
+    internal static SurfaceFault GraphFallback(GraphDiagnostic problem, bool strict, bool allowFallback, bool replacing)
+    {
+        if (strict && problem.IsCycle)
+            throw new SurfaceFault(FaultCode.RecursionLimitExceeded, "Circular reference detected at root")
+            {
+                RejectedReplacement = replacing,
+            };
+        if (allowFallback && problem.IsCycle)
+            return new(FaultCode.CyclicReference, "Circular component reference.");
+        throw new SurfaceFault(FaultCode.IntegrityError, problem.Message) { GraphIssue = problem.Issue };
+    }
+
+    internal FaultCode? Update(JsonArray? components, ValidationPolicy policy, List<SurfaceFault>? initialDiagnostics = null)
     {
         if (_disposed) return FaultCode.IntegrityError;
         _catalogs.ValidateDefault();
         if (components is null) return null;
-        if (components.Count == 1 && _holes.Count > 0 && !policy.Strict && policy.AllowDangling && policy.AllowOrphans &&
-            components[0] is JsonObject input && _holes.TryGetValue((string)input["id"]!, out var slots) &&
-            TryFillLeaf(input, slots, out var failure)) return failure;
-        var staged = new Dictionary<string, JsonObject>(_definitions, StringComparer.Ordinal);
+        var allowFallback = initialDiagnostics != null && !_active && !policy.Strict &&
+            policy.AllowOrphans && policy.AllowDangling && _defaultCatalog == NativeCatalog.Basic;
+        // A streamed leaf can fill an indexed hole without copying the whole growing graph.
+        Dictionary<string, JsonObject>? candidate = null;
+        Dictionary<string, JsonObject> Stage() => candidate ??= new(_definitions, StringComparer.Ordinal);
         var changed = new HashSet<string>(StringComparer.Ordinal);
         var batch = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int i = 0; i < components.Count; i++)
         {
-            var definition = _catalogs.Normalize(components[i]!.AsObject(), i, policy.Strict);
-            var id = definition["id"]!.GetValue<string>();
+            var inputDefinition = components[i]!.AsObject();
+            var id = inputDefinition["id"]!.GetValue<string>();
             if (!batch.TryAdd(id, i))
                 throw new SurfaceFault(FaultCode.IntegrityError, $"Duplicate component '{SurfaceCatalogs.SafeId(id)}'");
-            if (staged.TryGetValue(id, out var previous) && JsonNode.DeepEquals(previous, definition)) continue;
-            if (_catalog.Resolve(definition, _defaultCatalog) is not { } factory) return FaultCode.CatalogNotFound;
+            if (batch.Count > SurfaceHost.MaxComponentsPerSurface) return FaultCode.IntegrityError;
+            JsonObject definition;
+            try { definition = _catalogs.Normalize(inputDefinition, i, policy.Strict, allowFallback); }
+            catch (SurfaceFault fault) when (allowFallback && fault.Kind == FaultCode.UnknownComponentType)
+            {
+                if (initialDiagnostics!.Count == 0) initialDiagnostics.Add(fault);
+                continue;
+            }
+            if (_definitions.TryGetValue(id, out var previous) && JsonNode.DeepEquals(previous, definition)) continue;
+            if (_catalog.Resolve(definition, _defaultCatalog) is not { } factory)
+            {
+                var resolution = _catalog.Occurrence(definition, _defaultCatalog);
+                if (resolution.State == OccurrenceState.UnknownType && Session?.Host.AllowUnknownComponents != true)
+                    return FaultCode.CatalogNotFound;
+                Stage()[id] = definition;
+                changed.Add(id);
+                continue;
+            }
             if (!factory.Validate(definition)) return FaultCode.ValidationFailed;
-            staged[id] = definition;
+            if (components.Count == 1 && !policy.Strict && policy.AllowDangling && policy.AllowOrphans &&
+                _holes.TryGetValue(id, out var slots) && TryFillLeaf(definition, factory, slots, out var failure))
+                return failure;
+            Stage()[id] = definition;
             changed.Add(id);
         }
+        var staged = candidate ?? _definitions;
         if (staged.Count > SurfaceHost.MaxComponentsPerSurface) return FaultCode.IntegrityError;
-        ComponentFactory Factory(JsonObject definition) => _catalog.Resolve(definition, _defaultCatalog)!;
+        ComponentFactory? Factory(JsonObject definition) => _catalog.Resolve(definition, _defaultCatalog);
+        IEnumerable<string> References(JsonObject definition) =>
+            Factory(definition)?.References(definition) ?? _catalog.UnboundReferences(definition, _defaultCatalog);
         foreach (var (id, def) in staged)
         {
             var parent = Factory(def);
             static string Allowed(IEnumerable<string> names) => "[" + string.Join(", ", names.Select(name => $"'{SurfaceCatalogs.SafeId(name)}'")) + "]";
-            string Location(string key) => batch.TryGetValue(key, out var index) ? $"/components/{index}" : "/components";
+            JsonPointer Location(string key) => batch.TryGetValue(key, out var index) ? JsonPointer.Components.Append(index) : JsonPointer.Components;
             void CheckParent(string childId, JsonObject child, string parentId, string type)
             {
-                if (Factory(child).AllowedParents is not { } allowed || allowed.Contains(type)) return;
+                if ((Factory(child)?.AllowedParents ?? _catalog.Constraint(child, _defaultCatalog, "allowedParents")) is not { } allowed || allowed.Contains(type)) return;
                 throw new SurfaceFault(FaultCode.UnallowedParent,
                     $"Component '{childId}' ({child["component"]}) cannot be placed under parent '{parentId}' ({type}). Allowed parents: {Allowed(allowed)}.",
-                    Location(childId));
+                    Location(childId).Value);
             }
             if (id == "root") CheckParent(id, def, "Surface", "Surface");
             int position = -1;
-            foreach (var reference in parent.References(def))
+            foreach (var reference in References(def))
             {
                 position++;
                 if (!staged.TryGetValue(reference, out var child)) continue;
-                if (parent.AllowedChildren is { } allowed && !allowed.Contains(child["component"]!.GetValue<string>()))
+                if ((parent?.AllowedChildren ?? _catalog.Constraint(def, _defaultCatalog, "allowedChildren")) is { } allowed && !allowed.Contains(child["component"]!.GetValue<string>()))
                     throw new SurfaceFault(FaultCode.UnallowedChild,
                         $"Container '{id}' ({def["component"]}) cannot contain child '{reference}' ({child["component"]}). Allowed children: {Allowed(allowed)}.",
-                        Location(id) + $"/children/{position}");
+                        Location(id).Append("children").Append(position).Value);
                 CheckParent(reference, child, id, def["component"]!.GetValue<string>());
             }
         }
 
-        var edges = staged.ToDictionary(pair => pair.Key, pair => Factory(pair.Value).References(pair.Value).ToArray(),
+        var edges = staged.ToDictionary(pair => pair.Key, pair => References(pair.Value).ToArray(),
             StringComparer.Ordinal);
         if (ComponentGraph.Check(edges, "root", SurfaceHost.MaxRenderDepth - 1,
             complete: !policy.AllowDangling, allowOrphans: policy.AllowOrphans) is { } problem)
         {
-            if (policy.Strict && (problem.StartsWith("Circular", StringComparison.Ordinal) || problem.StartsWith("Self-", StringComparison.Ordinal)))
-                throw new SurfaceFault(FaultCode.RecursionLimitExceeded, "Circular reference detected at root")
-                {
-                    RejectedReplacement = _tree != null,
-                };
-            throw new SurfaceFault(FaultCode.IntegrityError, problem);
+            var fallback = GraphFallback(problem, policy.Strict, allowFallback, _tree != null);
+            initialDiagnostics!.Add(fallback);
         }
+        if (initialDiagnostics is { Count: > 0 }) return ShowInertLayout(staged);
         if (changed.Count == 0) return null;
         if (!Fits(staged, Data.Read("/")!)) return FaultCode.IntegrityError;
         if (_tree != null && !_tree.DependsOn(changed))
@@ -126,20 +206,32 @@ internal sealed class VersionedSurface : IDisposable
         }
         catch (FormatException) { return FaultCode.ValidationFailed; }
 
+        var mediaBudget = new MediaLoadBudget();
         bool committed = false;
-        MountedComponent Mount(string id, BindingScope scope, Func<bool>? retained = null)
+        MountedComponent Mount(string id, BindingScope scope, Func<bool>? retained = null, string? parentType = null, JsonPointer position = default)
         {
             // Once committed, an initially empty template must see later streamed definitions.
-            var instance = new MountedComponent(id, Context, scope, _catalog, Session);
+            var instance = new MountedComponent(id, Context, scope, _catalog, Session) { MediaBudget = mediaBudget };
             try
             {
-                if ((committed ? _definitions : staged).TryGetValue(id, out var def))
+                var def = (committed ? _definitions : staged).GetValueOrDefault(id);
+                if (def != null && _catalog.Resolve(def, _defaultCatalog) is { } factory)
                 {
-                    var factory = _catalog.Resolve(def, _defaultCatalog)!;
-                    if (factory.Template?.Invoke(def) is { } template) instance.Repeat(template, Mount, retained);
-                    else foreach (var child in factory.Children(def)) instance.Add(Mount(child, scope, retained));
+                    MountedComponent Child(string child, BindingScope childScope, Func<bool>? keep, int slot) =>
+                        Mount(child, childScope, keep, (string?)def["component"], position.Append(FormattableString.Invariant($"{slot}:{childScope.Index}")));
+                    if (factory.Plan is { } plan)
+                    {
+                        var entries = plan(def);
+                        instance.SetPlan(entries, Child, retained);
+                        instance.MaterializePlan();
+                        instance.WatchTemplates();
+                    }
+                    else if (factory.Template?.Invoke(def) is { } template) instance.Repeat(template,
+                        (child, row, keep) => Child(child, row, keep, 0), retained);
+                    else foreach (var child in factory.Children(def)) instance.Add(Child(child, scope, retained, instance.Children.Count));
                     Configure(instance, def, factory);
                 }
+                else Present(instance, parentType, def, _catalog.Occurrence(def, _defaultCatalog).State, position);
                 return instance;
             }
             catch { instance.Dispose(); throw; }
@@ -153,7 +245,7 @@ internal sealed class VersionedSurface : IDisposable
             throw new SurfaceFault(FaultCode.ValidationFailed, error.Message);
         }
         catch (FormatException) { return FaultCode.ValidationFailed; }
-        _root.Child = next.View;
+        _root.Child = next.Omitted ? null : next.View;
         _tree?.Dispose();
         _tree = next;
         _definitions = staged;
@@ -161,6 +253,50 @@ internal sealed class VersionedSurface : IDisposable
         committed = true;
         Data.Admit = model => Fits(_definitions, model);
         if (_active) next.Activate();
+        return null;
+    }
+
+    // An invalid initial graph has no authoritative definitions. Only static layout factories
+    // can run here: no actions, bindings, templates, media, custom catalogs or checks.
+    private static bool IsBasicLayout(string? name) =>
+        name == BasicDefinitions.Components.Card.Name || name == BasicDefinitions.Components.Row.Name ||
+        name == BasicDefinitions.Components.Column.Name || name == BasicDefinitions.Components.List.Name;
+
+    private FaultCode? ShowInertLayout(Dictionary<string, JsonObject> staged)
+    {
+        var remaining = SurfaceHost.MaxComponentsPerSurface;
+        var ancestors = new HashSet<string>(StringComparer.Ordinal);
+        MountedComponent Layout(string id, string? parentType = null, JsonPointer position = default)
+        {
+            if (--remaining < 0 || ancestors.Count >= SurfaceHost.MaxRenderDepth)
+                throw new SurfaceFault(FaultCode.IntegrityError, "Layout budget exceeded.");
+            var slot = new MountedComponent(id, Context, new("/"), _catalog, null);
+            if (ancestors.Contains(id))
+            {
+                Present(slot, parentType, staged[id], OccurrenceState.Cyclic, position);
+                return slot;
+            }
+            if (!staged.TryGetValue(id, out var def) ||
+                ((string?)def[EnvelopeKeys.CatalogId] ?? _defaultCatalog) != NativeCatalog.Basic ||
+                !IsBasicLayout((string?)def["component"]) ||
+                def["children"] is JsonObject || !ancestors.Add(id))
+            {
+                slot.View.Visibility = Visibility.Collapsed;
+                return slot;
+            }
+            try
+            {
+                var factory = _catalog.Resolve(def, _defaultCatalog)!;
+                foreach (var child in factory.Children(def))
+                    slot.Add(Layout(child, (string?)def["component"], position.Append(slot.Children.Count)));
+                slot.View = factory.Create(def, slot);
+                return slot;
+            }
+            catch { slot.Dispose(); throw; }
+            finally { ancestors.Remove(id); }
+        }
+        _tree = Layout("root");
+        _root.Child = _tree.View;
         return null;
     }
 
@@ -175,7 +311,14 @@ internal sealed class VersionedSurface : IDisposable
         {
             if (!_definitions.TryGetValue(parent.DefinitionId, out var definition)) return false;
             live.Add(parent.DefinitionId);
-            if (_catalog.Resolve(definition, _defaultCatalog)!.Template?.Invoke(definition) != null) return false;
+            if (_catalog.Resolve(definition, _defaultCatalog) is not { } factory) return false;
+            if (factory.Template?.Invoke(definition) != null) return false;
+            // A template slot set can change with the model, so indexed pending positions
+            // would go stale. Only fully static graphs admit late fills.
+            if (factory.Plan is { } plan && plan(definition).Any(entry => entry.IsTemplate)) return false;
+            // A layout may skip collapsed placeholders. Index attached slots once rather
+            // than scanning a large Grid again for every pending child.
+            HashSet<UIElement>? attached = null;
             for (int i = 0; i < parent.Children.Count; i++)
             {
                 var child = parent.Children[i];
@@ -184,6 +327,8 @@ internal sealed class VersionedSurface : IDisposable
                     if (!Visit(child)) return false;
                     continue;
                 }
+                if (child.View is not Border { Child: null } || !child.Omitted ||
+                    parent.View is Grid grid && !(attached ??= grid.Children.ToHashSet()).Contains(child.View)) return false;
                 if (!_holes.TryGetValue(child.DefinitionId, out var group)) _holes.Add(child.DefinitionId, group = []);
                 group.Add(new(parent, i));
             }
@@ -192,13 +337,11 @@ internal sealed class VersionedSurface : IDisposable
         if (!Visit(root) || live.Count != _definitions.Count) _holes.Clear();
     }
 
-    private bool TryFillLeaf(JsonObject input, List<PendingSlot> slots, out FaultCode? failure)
+    private bool TryFillLeaf(JsonObject definition, ComponentFactory factory, List<PendingSlot> slots, out FaultCode? failure)
     {
         failure = null;
-        var definition = _catalogs.Normalize(input, 0, false);
         var id = (string)definition["id"]!;
-        var factory = _catalog.Resolve(definition, _defaultCatalog);
-        if (factory == null || !factory.Validate(definition) || factory.References(definition).Any() ||
+        if (factory.References(definition).Any() ||
             _definitions.Count >= SurfaceHost.MaxComponentsPerSurface) return false;
         foreach (var slot in slots)
         {
@@ -215,7 +358,7 @@ internal sealed class VersionedSurface : IDisposable
         {
             foreach (var slot in slots)
             {
-                var instance = new MountedComponent(id, Context, slot.Parent.Scope, _catalog, Session);
+                var instance = new MountedComponent(id, Context, slot.Parent.Scope, _catalog, Session) { MediaBudget = slot.Parent.MediaBudget };
                 replacements.Add(instance);
                 Configure(instance, definition, factory);
             }
@@ -251,10 +394,11 @@ internal sealed class VersionedSurface : IDisposable
     private static void Configure(MountedComponent instance, JsonObject def, ComponentFactory factory)
     {
         instance.SetWeight(def["weight"]);
-        instance.SetMetadata(def["@metadata"] as JsonObject);
+        instance.SetMetadata(def[EnvelopeKeys.Metadata] as JsonObject);
+        // Checks are resolved before the factory runs so ObserveChecks sees a truthful initial state.
+        instance.ApplyChecks(def[EnvelopeKeys.Checks] as JsonArray);
         instance.View = factory.Create(def, instance);
-        instance.ApplyAccessibility(def["@accessibility"] as JsonObject);
-        instance.ApplyChecks(def["@checks"] as JsonArray);
+        instance.ApplyAccessibility(def[EnvelopeKeys.Accessibility] as JsonObject);
     }
 
     private bool TryPatch(Dictionary<string, JsonObject> staged, HashSet<string> changed)
@@ -264,8 +408,13 @@ internal sealed class VersionedSurface : IDisposable
         {
             if (!_definitions.TryGetValue(id, out var old)) return false;
             var next = staged[id];
+            if (_catalog.Resolve(next, _defaultCatalog) == null || _catalog.Resolve(old, _defaultCatalog) == null) return false;
+            // Host factories receive metadata in the definition, not via MetadataChanged.
+            // Stage a fresh occurrence instead of silently patching only the internal copy.
+            if (!JsonNode.DeepEquals(old[EnvelopeKeys.Metadata], next[EnvelopeKeys.Metadata]) &&
+                _catalog.Resolve(next, _defaultCatalog)!.Plan != null) return false;
             var keys = old.Select(p => p.Key).Union(next.Select(p => p.Key))
-                .Where(key => key != "@metadata" && (!old.ContainsKey(key) || !next.ContainsKey(key) ||
+                .Where(key => key != EnvelopeKeys.Metadata && (!old.ContainsKey(key) || !next.ContainsKey(key) ||
                     !JsonNode.DeepEquals(old[key], next[key]))).ToArray();
             if (keys.Any(key => old[key] is not JsonValue || next[key] is not JsonValue)) return false;
             edits.Add(id, keys);
@@ -288,8 +437,8 @@ internal sealed class VersionedSurface : IDisposable
             {
                 var definition = staged[mount.DefinitionId];
                 var old = _definitions[mount.DefinitionId];
-                undo.Push(() => mount.SetMetadata(old["@metadata"] as JsonObject));
-                mount.SetMetadata(definition["@metadata"] as JsonObject);
+                undo.Push(() => mount.SetMetadata(old[EnvelopeKeys.Metadata] as JsonObject));
+                mount.SetMetadata(definition[EnvelopeKeys.Metadata] as JsonObject);
                 foreach (var key in edits[mount.DefinitionId])
                 {
                     undo.Push(() => mount.Patch(key, old[key]!));
@@ -326,7 +475,23 @@ internal sealed class VersionedSurface : IDisposable
         {
             if (--remaining < 0) return false;
             if (!definitions.TryGetValue(id, out var def)) return true;
-            var factory = _catalog.Resolve(def, _defaultCatalog)!;
+            if (_catalog.Resolve(def, _defaultCatalog) is not { } factory) return true;
+            if (factory.Plan is { } plan)
+            {
+                foreach (var entry in plan(def))
+                {
+                    if (!entry.IsTemplate)
+                    {
+                        if (!Visit(entry.ComponentId, scope)) return false;
+                        continue;
+                    }
+                    var rows = SurfaceData.ListCount(model, scope.Resolve(entry.ModelPath!));
+                    if (rows > remaining) return false;
+                    for (int i = 0; i < rows; i++)
+                        if (!Visit(entry.ComponentId, scope.Item(entry.ModelPath!, i))) return false;
+                }
+                return true;
+            }
             if (factory.Template?.Invoke(def) is not { } template)
                 return factory.Children(def).All(child => Visit(child, scope));
             var count = SurfaceData.ListCount(model, scope.Resolve(template.Path));

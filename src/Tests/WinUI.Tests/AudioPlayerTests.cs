@@ -36,7 +36,7 @@ internal static class AudioPlayerTests
             if (current?.Id == id) { panel.Children.Remove(current.Root); current = null; }
         };
 
-        router.Push(lines[0]);
+        router.PushFixture(lines[0]);
         var first = current ?? throw new InvalidOperationException("No surface");
         var model = first.Data;
         Check(errors.Count == 0 && first.Id == SurfaceId, "create");
@@ -54,7 +54,7 @@ internal static class AudioPlayerTests
             $"native={player.GetType().FullName} minHeight={player.MinHeight} controls={player.AreTransportControlsEnabled}");
 
 
-        router.Push(lines[1]);
+        router.PushFixture(lines[1]);
         Check(errors.Count == 0 && model.Read("/media/audioUrl")!.GetValue<string>() == UpdatedUrl &&
             mount.ResolvePlayback(UpdatedUrl) == new Uri(UpdatedUrl) && player.Source != null, "reactive url update");
         foreach (var blocked in new[] { "http://example.com/x.mp3", "https://blocked.example/x.mp3", "file:///C:/x.mp3", "not-a-url" })
@@ -65,7 +65,7 @@ internal static class AudioPlayerTests
         Check(model.Write("/media/audioUrl", PinnedUrl) && player.Source != null, "allowed url restored");
 
         var replaced = player;
-        router.Push(lines[2]);
+        router.PushFixture(lines[2]);
         Check(errors.Count == 0 && !ReferenceEquals(first.Tree!.View, stack), "definition replacement remounts");
         stack = (StackPanel)first.Tree!.View;
         Check(stack.Children.Count == 1 && stack.Children[0] is MediaPlayerElement, "empty bound caption stays absent");
@@ -80,13 +80,13 @@ internal static class AudioPlayerTests
         Check(model.Write("/media/caption", "Episode 1") && stack.Children[0] is TextBlock { Text: "Episode 1" },
             "bound caption appears on an initially empty mount");
         await CaptureAsync(panel, "before.png");
-        router.Push(lines[3]);
+        router.PushFixture(lines[3]);
         Check(errors.Count == 0 && stack.Children.Count == 2 && ((TextBlock)stack.Children[0]).Text == ReactiveCaption,
             "reactive caption appears");
         await CaptureAsync(panel, "after.png");
 
         Check(model.Write("/media/audioUrl", UpdatedUrl) && player.Source != null, "live source before deletion");
-        router.Push(lines[4]);
+        router.PushFixture(lines[4]);
         Check(current == null && panel.Children.Count == 0, "surface deleted");
         Check(player.Source == null && mount.ResolvePlayback(PinnedUrl) == null, "no playback after deletion");
         Check(model.SubscriptionCount == 0 && !model.Write("/media/audioUrl", UpdatedUrl), "stale write fenced");

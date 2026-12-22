@@ -3,6 +3,7 @@
 #Requires -Version 7.4
 param(
     [Parameter(Mandatory)][string] $Revision,
+    [switch] $DistributionOnly,
     [string] $Destination = (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid()))
 )
 
@@ -29,9 +30,15 @@ $config = "$root/NuGet.Config"
 
 Push-Location $PSScriptRoot
 try {
-    dotnet restore A2UI.slnx --configfile $config
-    dotnet build A2UI.slnx -c Release --no-restore
-    dotnet test Tests/Contract.Tests -c Release --no-build --logger 'trx;LogFileName=contracts.trx' --results-directory $root
+    if ($DistributionOnly -and (Test-Path Tests/Interoperability/CopilotKit)) {
+        throw 'Distribution proof requires a clean export without the interoperability fixture.'
+    }
+    $target = if ($DistributionOnly) { 'A2UI.WinUI.csproj' } else { 'A2UI.slnx' }
+    dotnet restore $target --configfile $config --packages "$root/build-packages" --no-http-cache
+    dotnet build $target -c Release --no-restore -p:EmitCompilerGeneratedFiles=true
+    if (!$DistributionOnly) {
+        dotnet test Tests/Contract.Tests -c Release --no-build --logger 'trx;LogFileName=contracts.trx' --results-directory $root
+    }
     dotnet pack A2UI.WinUI.csproj -c Release --no-build -o $feed "-p:RepositoryCommit=$Revision"
     $id = 'A2UI.WinUI'
     $archive = [IO.Compression.ZipFile]::OpenRead("$feed/$id.$version.nupkg")
@@ -54,24 +61,74 @@ try {
         }
     }
     finally { $archive.Dispose() }
+    $forbidden = 'CopilotKit|standard-catalog|generate_basic|export\.mjs|package-lock\.json|BasicDefinitions\.g\.cs'
+    foreach ($extension in 'nupkg', 'snupkg') {
+        # Compare uncompressed bytes, not ZIP timestamps.
+        $zip = [IO.Compression.ZipFile]::OpenRead("$feed/$id.$version.$extension")
+        try {
+            $zip.Entries | Sort-Object FullName | ForEach-Object {
+                # WinRT emits equivalent type checks in nondeterministic order. Compare
+                # the normalized generated input, resources and API separately for these.
+                if ($_.Name -in "$id.dll", "$id.pdb") {
+                    $_.FullName
+                    return
+                }
+                $stream = $_.Open()
+                try { "$([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream)))  $($_.FullName)" }
+                finally { $stream.Dispose() }
+            } | Set-Content "$root/$extension.txt"
+            if ($zip.Entries.FullName -match $forbidden) { throw "Unexpected test or generator file in $extension" }
+        } finally { $zip.Dispose() }
+    }
+    $assembly = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes(
+        (Resolve-Path "bin/Release/*/$id.dll").Path))
+    $names = @($assembly.GetManifestResourceNames()) + @($assembly.GetReferencedAssemblies().FullName)
+    $resources = foreach ($name in $assembly.GetManifestResourceNames()) {
+        $stream = $assembly.GetManifestResourceStream($name)
+        try { "$([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream)))  $name" }
+        finally { $stream.Dispose() }
+    }
+    $generated = @(Get-ChildItem obj/Release -Recurse -Filter WinRTGlobalVtableLookup.g.cs)
+    if ($generated.Count -ne 1) { throw 'Expected the generated WinRT type lookup' }
+    $lookup = Get-Content $generated[0].FullName -Raw
+    # Normalize only adjacent disjuncts in the same equality check.
+    $lookup = [regex]::Replace($lookup, 'if \(typeName == "[^"]+"(?:\s+\|\| typeName == "[^"]+")+', {
+        param($match)
+        $types = [regex]::Matches($match.Value, '"[^"]+"').Value | Sort-Object -CaseSensitive
+        'if (typeName == ' + ($types -join ' || typeName == ')
+    })
+    $lookup | Set-Content "$root/lookup.txt"
+    ($names + $resources) | Sort-Object | Set-Content "$root/assembly.txt"
+    if ($names -match $forbidden) { throw 'Unexpected assembly resource or reference' }
     Get-FileHash "$feed/*" | Select-Object Hash, Path | Export-Csv "$root/checksums.csv"
-    Copy-Item Sample/Fixtures, Sample/Program.cs -Destination $consumer -Recurse
-    $project = [xml](Get-Content Sample/Sample.csproj -Raw)
-    $reference = $project.Project.ItemGroup.ProjectReference
-    $package = $project.CreateElement('PackageReference')
-    $package.SetAttribute('Include', $id)
-    $package.SetAttribute('Version', "[$version]")
-    $null = $reference.ParentNode.ReplaceChild($package, $reference)
-    $project.Project.PropertyGroup.AppendChild($project.CreateElement('ImplicitUsings')).InnerText = 'enable'
-    $project.Project.PropertyGroup.AppendChild($project.CreateElement('Nullable')).InnerText = 'enable'
-    $project.Save("$consumer/Consumer.csproj")
+    Copy-Item Sample/Fixtures, Sample/Program.cs, Sample/app.manifest -Destination $consumer -Recurse
+    $null = New-Item -ItemType Directory -Path "$consumer/Controls"
+    Copy-Item Sample/Controls/*.cs -Destination "$consumer/Controls"
+    # Both the application and its independently compiled control library consume the local package.
+    foreach ($pair in @(
+        @{ Source = 'Sample/Sample.csproj'; Target = 'Consumer.csproj' },
+        @{ Source = 'Sample/Controls/Controls.csproj'; Target = 'Controls/Controls.csproj' }
+    )) {
+        $project = [xml](Get-Content $pair.Source -Raw)
+        $reference = $project.SelectSingleNode("//ProjectReference[contains(@Include,'A2UI.WinUI.csproj')]")
+        $package = $project.CreateElement('PackageReference')
+        $package.SetAttribute('Include', $id)
+        $package.SetAttribute('Version', "[$version]")
+        $null = $reference.ParentNode.ReplaceChild($package, $reference)
+        $project.Project.PropertyGroup.AppendChild($project.CreateElement('ImplicitUsings')).InnerText = 'enable'
+        $project.Project.PropertyGroup.AppendChild($project.CreateElement('Nullable')).InnerText = 'enable'
+        $project.Save((Join-Path $consumer $pair.Target))
+    }
     Set-Location $consumer
     dotnet restore --packages "$root/packages" --configfile $config --no-http-cache
     dotnet build --no-restore -c Release
     dotnet list package --no-restore --include-transitive | Tee-Object "$root/dependencies.txt"
-    $assets = Get-Content obj/project.assets.json -Raw | ConvertFrom-Json -AsHashtable
-    if ($assets.libraries.Keys -match 'OpenClaw|Reactor') { throw 'Unexpected host dependency' }
-    if ($assets.libraries["$id/$version"].type -ne 'package') { throw "Expected package $id" }
+    foreach ($project in '.', 'Controls') {
+        $assets = Get-Content "$project/obj/project.assets.json" -Raw | ConvertFrom-Json -AsHashtable
+        if ($assets.libraries.Keys -match "OpenClaw|Reactor|$forbidden") { throw 'Unexpected dependency' }
+        if ($assets.libraries["$id/$version"].type -ne 'package') { throw "Expected package $id in $project" }
+    }
+    if ((Get-ChildItem bin -File -Recurse).Name -match $forbidden) { throw 'Unexpected consumer asset' }
     $local = (Get-FileHash "$feed/$id.$version.nupkg").Hash
     $restored = (Get-FileHash "$root/packages/$id/$version/$id.$version.nupkg").Hash
     if ($local -ne $restored) { throw "Wrong package restored for $id" }

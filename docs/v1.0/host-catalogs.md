@@ -185,6 +185,51 @@ name, and assembly fails unless the generated names, the declared names and
 the bound names are the same set. Hosts reference `BasicCatalog.V1` or these
 accessors; they never restate the Basic schema.
 
+## Registering a catalog
+
+Opt-in is configured on the host. `EnableVersionOne` builds and validates the
+complete catalog set before it publishes anything, so invalid input fails
+synchronously and leaves the router unconfigured for a corrected attempt.
+`VersionOneHost.Catalogs` is the complete 1.0 set; omit it for Basic only and
+include `BasicCatalog.V1` explicitly in a mixed set. Components mount by
+declared name, and the registry binds one native factory per name.
+
+```csharp
+var router = new A2UIRouter();
+router.EnableVersionOne(new VersionOneHost
+{
+    Catalogs = [BasicCatalog.V1, partner],
+    Peer = peer,
+});
+```
+
+`AddCatalog` installs a catalog for future surfaces; existing surfaces keep
+their snapshot, and a second catalog with the same ID is rejected. `Catalogs`
+reports the registered set in registration order, independent of peer
+capabilities. `GetRendererCapabilities` returns detached capabilities, and a
+catalog whose declarations lack native bindings is never advertised.
+
+### Partial catalogs and fallbacks
+
+`PartialCatalogIds` admits missing native bindings for the listed IDs; it does
+not register any catalog. Partial rendering cannot bypass schema validation:
+documents are still validated, and only the missing builder is tolerated.
+`AllowUnknownComponents` admits unknown component types in relaxed validation
+only; strict validation and live updates always reject atomically.
+`Fallbacks` renders accepted but unavailable occurrences in slot order with one
+diagnostic each, and `ShowInitialFallbacks` shows an inert layout for unknown
+Basic types or cycles on initial creation. No rejected definition is retained.
+
+### Function routing
+
+Renderer-initiated calls follow `AgentRoutingMode`. The default
+`ProtocolFallback` admits unknown or schema-only calls in a resolved catalog on
+a connected host; `ExplicitOnly` requires an explicit route or a per-catalog
+grant. `DeclareAgentFunction` admits an agent function after checking its
+resolved arguments, and a denial never falls through. No routing mode
+authorizes disclosure: the host's `AllowDisclosure` policy still approves every
+outbound envelope, and route choice never changes that.
+
 ## Porting a catalog
 
 A developer who ports a catalog keeps its ID, schemas, component names,

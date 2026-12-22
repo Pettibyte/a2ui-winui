@@ -2,26 +2,39 @@
   <PropertyGroup>
     <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
   </PropertyGroup>
-  <!-- The upstream suite lives outside the source export. -->
-  <ItemGroup Condition="'$(SchemaSuite)' != ''">
-    <ProjectReference Include="$(JsonEverythingRoot)/src/JsonSchema/JsonSchema.csproj" />
-    <Compile Include="../Conformance/SchemaCandidate.cs" Link="SchemaCandidate.cs" />
-    <AssemblyMetadata Include="SchemaSuite" Value="$(SchemaSuite)" />
-  </ItemGroup>
   <PropertyGroup Condition="'$(A2UICorpus)' != ''">
     <DefineConstants>$(DefineConstants);A2UI_CORPUS</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(A2UICorpus)' != ''">
     <AssemblyMetadata Include="A2UICorpus" Value="$(A2UICorpus)" />
+    <None Include="../Conformance/acceptance.lock.json" Link="acceptance.lock.json" CopyToOutputDirectory="Always" />
     <None Include="../Conformance/upstream.lock.json" Link="upstream.lock.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="$(BuildToolsVersion)" PrivateAssets="all" />
+    <None Include="../Interoperability/CopilotKit/source.lock.json;../Interoperability/CopilotKit/standard-catalog.json" Link="CopilotKit/%(Filename)%(Extension)" CopyToOutputDirectory="Always" />
     <None Update="Fixtures/**/*" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../A2UI.WinUI.csproj" />
+    <Compile Include="../Receipt.cs" Link="Receipt.cs" />
+    <Compile Include="../IntegrationEvidence.cs" Link="IntegrationEvidence.cs" />
+    <None Include="../Conformance/catalog.json" Link="catalog.json" CopyToOutputDirectory="Always" />
+    <None Include="../Conformance/golden.jsonl" Link="golden.jsonl" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Conformance/smoke.json" Link="smoke.json" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
   </ItemGroup>
+  <Target Name="RecordValidationMode" AfterTargets="Build">
+    <WriteLinesToFile File="$(TargetDir)A2UI.mode" Lines="corpus=$(A2UICorpus)" Overwrite="true" />
+  </Target>
+  <Target Name="CheckValidationMode" BeforeTargets="VSTest" Condition="'$(VSTestNoBuild)' == 'true'">
+    <ReadLinesFromFile File="$(TargetDir)A2UI.mode">
+      <Output TaskParameter="Lines" PropertyName="BuiltMode" />
+    </ReadLinesFromFile>
+    <Error Condition="'$(BuiltMode)' != 'corpus=$(A2UICorpus)'" Text="A2UI validation mode changed. Rebuild without --no-build." />
+  </Target>
+  <Target Name="VerifyExpandedCorpus" BeforeTargets="CoreCompile;CheckValidationMode" Condition="'$(A2UICorpus)' != ''">
+    <Error Condition="!Exists('$(A2UICorpus)/case-index.json')" Text="Expanded A2UI corpus missing or incomplete: $(A2UICorpus)" />
+    <Exec Command="python -B -X utf8 &quot;$(MSBuildProjectDirectory)/../Conformance/baseline.py&quot; verify &quot;$(A2UICorpus)&quot;" />
+  </Target>
 </Project>

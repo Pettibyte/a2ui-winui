@@ -15,12 +15,12 @@ internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingS
     internal async Task<bool> InvokeAsync(JsonObject action, FrameworkElement source, CancellationToken cancellation, JsonObject? metadata = null, Action<JsonNode?>? completed = null)
     {
         if (cancellation.IsCancellationRequested) return false;
-        bool Reject(string message)
+        bool Reject(string message, FaultCode outboundCode = FaultCode.InvalidAction)
         {
             if (!cancellation.IsCancellationRequested)
             {
-                session.LocalError("INVALID_ACTION", message);
-                session.Report(surface.Id, "INVALID_ACTION", message);
+                session.LocalError(FaultCode.InvalidAction, message);
+                session.Report(surface.Id, outboundCode, message);
             }
             return false;
         }
@@ -29,20 +29,23 @@ internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingS
         {
             if (metadata != null && !VersionedEnvelope.Metadata(metadata))
             {
-                session.LocalError("ValidationError", "Invalid dispatch metadata.");
+                session.LocalError(FaultCode.ValidationError, "Invalid dispatch metadata.");
                 return false;
             }
-            ValueTask<JsonNode?> Dispatch(string catalogId, string name, JsonObject args)
+            ValueTask<JsonNode?> Dispatch(string catalogId, string name, JsonObject args, Func<bool>? activation)
             {
                 cancellation.ThrowIfCancellationRequested();
                 if (action.ContainsKey("functionCall") && catalog.ActionFor(catalogId, name) is { } execute)
                     return ValueTask.FromResult(execute(surface.Data, args)?.DeepClone());
                 return session.ResolveAgentAsync(surface,
-                    catalog.RemoteCall(catalogId, name, args, () => session.Host.HasUserActivation?.Invoke(source) == true), cancellation);
+                    catalog.RemoteCall(catalogId, name, args, activation), cancellation);
             }
             var evaluator = new Evaluation(surface.Data, scope, surface.Catalog, catalog.Functions)
             {
                 Remote = Dispatch, SequentialArguments = true,
+                ActionActivation = action.ContainsKey("functionCall")
+                    ? () => !cancellation.IsCancellationRequested && session.Host.HasUserActivation?.Invoke(source) == true
+                    : null,
             };
             if (action["event"] is JsonObject evt)
             {
@@ -58,7 +61,7 @@ internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingS
                         try { context.Add(field.Key, await evaluator.ResolveAsync(field.Value)); }
                         catch (FormatException)
                         {
-                            session.LocalError("EXPRESSION_ERROR", $"Action event context entry '{field.Key}' is invalid");
+                            session.LocalError(FaultCode.ExpressionError, $"Action event context entry '{field.Key}' is invalid");
                             return false;
                         }
                     }
@@ -78,23 +81,25 @@ internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingS
                         return Reject("userMessage must be a string.");
                     }
                 }
-                return !cancellation.IsCancellationRequested && session.Send("action", body);
+                return !cancellation.IsCancellationRequested && session.Send("action", body, surface, cancellation);
             }
-            if (action["functionCall"] is not JsonObject call || call["@call"] is not JsonValue function ||
+            if (action["functionCall"] is not JsonObject call || call[EnvelopeKeys.Call] is not JsonValue function ||
                 !function.TryGetValue<string>(out var fn) || call.ContainsKey("args") && call["args"] is not JsonObject ||
                 call.ContainsKey("catalogId") && call["catalogId"]?.GetValueKind() != System.Text.Json.JsonValueKind.String ||
-                call.Any(p => p.Key is not ("@call" or "catalogId" or "args"))) return Reject("Invalid function call.");
+                call.Any(p => p.Key is not (EnvelopeKeys.Call or "catalogId" or "args"))) return Reject("Invalid function call.");
             if (fn == "openUrl" &&
-                (call["catalogId"]?.GetValue<string>() ?? surface.Catalog) == NativeCatalog.Basic)
+                (call["catalogId"]?.GetValue<string>() ?? surface.Catalog) is string selected &&
+                catalog.Functions.IsBuiltin(selected, fn))
             {
                 if (call["args"] is not JsonObject { Count: 1 } args ||
                     await evaluator.ResolveAsync(args["url"]) is not JsonValue url || !url.TryGetValue<string>(out var address) ||
                     !TryLink(session.Host.LinkBase, address, out var link))
                 {
-                    session.LocalError("EXPRESSION_ERROR", "Invalid openUrl argument.");
+                    session.LocalError(FaultCode.ExpressionError, "Invalid openUrl argument.");
                     return false;
                 }
-                if (session.Host.HasUserActivation?.Invoke(source) != true) return Reject("openUrl requires user activation.");
+                if (session.Host.HasUserActivation?.Invoke(source) != true)
+                    return Reject("openUrl requires user activation.", FaultCode.ExpressionError);
                 return !cancellation.IsCancellationRequested && session.Host.OpenUrl?.Invoke(link!) == true;
             }
             var answer = await evaluator.ResolveAsync(call);
@@ -110,17 +115,17 @@ internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingS
         catch (OperationCanceledException) { return false; }
         catch (SurfaceFault fault)
         {
-            if (!cancellation.IsCancellationRequested) session.LocalError(fault.Code, fault.Message);
+            if (!cancellation.IsCancellationRequested) session.LocalError(fault.Kind, fault.Message);
             return false;
         }
         catch (FormatException)
         {
-            if (!cancellation.IsCancellationRequested) session.LocalError("EXPRESSION_ERROR", "Invalid expression.");
+            if (!cancellation.IsCancellationRequested) session.LocalError(FaultCode.ExpressionError, "Invalid expression.");
             return false;
         }
         catch (Exception)
         {
-            if (!cancellation.IsCancellationRequested) session.Report(surface.Id, "EXECUTION_ERROR");
+            if (!cancellation.IsCancellationRequested) session.Report(surface.Id, FaultCode.ExecutionError);
             return false;
         }
     }

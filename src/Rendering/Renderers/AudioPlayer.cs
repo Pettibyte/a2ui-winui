@@ -1,6 +1,7 @@
 // Basic 1.0 AudioPlayer factory: a caption plus a transport-control player.
 // Usage: NativeCatalog registers AudioPlayer.Factory; the surface media policy
 // gates every URL and mount disposal releases playback.
+using A2UI.WinUI.Protocol;
 using System.Text.Json.Nodes;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -26,7 +27,7 @@ internal static class AudioPlayer
     private static bool Dynamic(JsonNode? value) => value switch
     {
         JsonValue => true,
-        JsonObject binding => binding["@path"] is JsonValue || binding["@call"] is JsonValue,
+        JsonObject binding => binding[EnvelopeKeys.Path] is JsonValue || binding[EnvelopeKeys.Call] is JsonValue,
         _ => false,
     };
 
@@ -37,7 +38,7 @@ internal static class AudioPlayer
         AudioPlayerRenderer.StyleCaption(caption);
         var player = NativePlayback.Create(audio: true);
         mount.Own(NativePlayback.Release(player));
-        mount.BindProperty("url", definition["url"], value =>
+        mount.BindMedia("url", definition["url"], value =>
             NativePlayback.SetSource(player, MountedComponent.Display(value), mount.ResolvePlayback));
         mount.BindProperty("description", definition["description"], value =>
         {

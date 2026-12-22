@@ -94,6 +94,22 @@ public sealed class EvaluationTests
     }
 
     [Fact]
+    public void RegexChecksBeforeInitialModelStayInvalidAndRecover()
+    {
+        using var data = new SurfaceData(new());
+        var call = JsonNode.Parse("""{"@call":"regex","args":{"pattern":"^[0-9]{5}$","value":{"@path":"/zip"}}}""")!;
+        JsonNode? Read() => new Evaluation(data, new("/"), PureFunctions.Basic, Functions()).Resolve(call);
+        Assert.False((bool)Read()!["valid"]!);
+        Assert.True(data.Write("/zip", "98101"));
+        Assert.True((bool)Read()!["valid"]!);
+        Assert.True(data.Write("/zip", null));
+        call["args"]!["pattern"] = "(?<=a)b";
+        Assert.Throws<FormatException>(Read);
+        call["args"]!.AsObject().Remove("value");
+        Assert.Throws<FormatException>(Read);
+    }
+
+    [Fact]
     public void RegexLimitsCountScalarsAndBoundWorkPerMatch()
     {
         var scalar = char.ConvertFromUtf32(0x1F600);

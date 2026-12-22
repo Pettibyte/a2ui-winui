@@ -56,7 +56,7 @@ internal static class SlotTests
         }
         router.ResetAll();
         Check(panel.Children.Count == 0, "sizing harness detached");
-        Console.WriteLine("PASS: weighted and natural slots, late fill and resize");
+        NativeEvidence.Emit(new Receipt.Check("weighted-slots"));
     }
 
     private static void DepthRecovery(StackPanel panel)
@@ -100,7 +100,7 @@ internal static class SlotTests
             "depth recovery");
         router.ResetAll();
         Check(panel.Children.Count == 0, "depth teardown");
-        Console.WriteLine("PASS: native depth 64, overflow rollback and recovery");
+        NativeEvidence.Emit(new Receipt.Check("depth"));
     }
 
     internal static ComponentFactory Repeater { get; } = new(def => def["children"] != null,
@@ -201,7 +201,7 @@ internal static class SlotTests
         router.ResetAll();
         Check(panel.Children.Count == 0, "slots detached");
         Check(detached == inputs.Count, "all editor leases released");
-        Console.WriteLine("PASS: guarded scoped edit and owned cleanup");
-        Console.WriteLine("PASS: late template, scoped occurrences, selection and focus, limits, topology rollback, type replacement");
+        NativeEvidence.Emit(new Receipt.Check("guarded-edit"));
+        NativeEvidence.Emit(new Receipt.Check("template-slots"));
     }
 }

@@ -22,7 +22,7 @@ internal static class MutationTests
             finally { panel.Children.Clear(); }
         }
         if (failures.Count > 0) throw new AggregateException(failures);
-        Console.WriteLine("PASS: template growth and repeated slot, property and metadata rollback with retry");
+        NativeEvidence.Emit(new Receipt.Check("mutation-rollback"));
     }
 
     private static void RemovingOuterRowsSkipsInnerGrowth(StackPanel panel)

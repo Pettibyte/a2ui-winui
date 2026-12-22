@@ -16,6 +16,27 @@ public interface IVersionOnePeer
 /// <summary>Host authority for a single session. No data leaves the renderer by default.</summary>
 public sealed class VersionOneHost
 {
+    /// <summary>Complete 1.0 catalog set. Omit for Basic only. Include BasicCatalog.V1 explicitly in a mixed set.</summary>
+    public IReadOnlyList<Catalog> Catalogs
+    {
+        get => field ??= Array.AsReadOnly<Catalog>([BasicCatalog.V1]);
+        init => field = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    /// <summary>Catalog IDs allowed to omit native bindings. Does not register any catalog.</summary>
+    public IReadOnlyList<string> PartialCatalogIds { get; init; } = [];
+    /// <summary>Admit unknown component types in resolved catalogs in relaxed validation only.</summary>
+    public bool AllowUnknownComponents { get; init; }
+    /// <summary>Optional presentation of accepted but unavailable occurrences.</summary>
+    public A2UIFallbacks? Fallbacks { get; init; }
+
+    /// <summary>Show an inert layout for unknown Basic types or cycles on initial creation.
+    /// No rejected definitions are retained. Strict validation and live updates always reject atomically.</summary>
+    public bool ShowInitialFallbacks { get; init; }
+
+    /// <summary>Connected hosts default to protocol fallback. Use ExplicitOnly for an allowlist.</summary>
+    public AgentRoutingMode AgentRouting { get; init; } = AgentRoutingMode.ProtocolFallback;
+
     /// <summary>Omit for local rendering without RPC or action delivery.</summary>
     public IVersionOnePeer? Peer { get; init; }
     /// <summary>Approve the complete outbound envelope and metadata. Deny rather than partially synchronize.</summary>

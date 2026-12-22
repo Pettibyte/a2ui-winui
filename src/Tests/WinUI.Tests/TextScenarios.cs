@@ -92,7 +92,7 @@ internal static class TextScenarios
             }
             router.ResetAll();
             Check(panel.Children.Count == 0 && (mounted == null || mounted.Data.SubscriptionCount == 0));
-            Console.WriteLine("PASS: " + key);
+            NativeEvidence.Emit(new Receipt.Passed((string)row["suite"]!, (string)test["name"]!));
         }
     }
 }

@@ -21,13 +21,14 @@ internal sealed class RestrictedRegex(int[] source)
     }
     private int Next() => Current < 0 ? throw Unsupported() : source[_cursor++];
 
-    internal static bool Matches(string pattern, string value)
+    internal static bool Matches(string pattern, string? value)
     {
         var scalars = pattern.EnumerateRunes().Take(MaxPattern + 1).Select(r => r.Value).ToArray();
         if (scalars.Length > MaxPattern) throw new FormatException("PATTERN_TOO_LONG");
         var parser = new RestrictedRegex(scalars);
         var expression = parser.Alternatives(0);
         if (parser.Current != -1) throw Unsupported();
+        if (value == null) return false;
         var input = value.EnumerateRunes().Take(MaxValue + 1).Select(r => r.Value).ToArray();
         if (input.Length > MaxValue) return false;
         var starts = Enumerable.Range(0, input.Length + 1).ToHashSet();

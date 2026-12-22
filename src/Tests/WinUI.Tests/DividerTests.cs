@@ -17,7 +17,7 @@ using Windows.Graphics.Imaging;
 
 internal static class DividerTests
 {
-    private const string Basic = NativeCatalog.Basic;
+    private const string Basic = CardHarness.FixtureId;
 
     [CardTest("Divider")]
     internal static async Task RunAsync(StackPanel panel)
@@ -56,7 +56,7 @@ internal static class DividerTests
             {
                 if (current?.Id == id) { panel.Children.Remove(current.Root); current = null; }
             };
-            router.Push(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Divider", "pinned-divider.jsonl")).Trim());
+            router.PushFixture(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Divider", "pinned-divider.jsonl")).Trim());
             var surface = current ?? throw new InvalidOperationException("Pinned surface did not mount.");
             Check(errors.Count == 0, "pinned create errors: " + string.Join(',', errors));
             var root = (Grid)((Border)surface.Root).Child;
@@ -89,7 +89,7 @@ internal static class DividerTests
             {
                 if (current?.Id == id) { panel.Children.Remove(current.Root); current = null; }
             };
-            router.Push("""{"version":"1.0","createSurface":{"surfaceId":"lines","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Divider","@accessibility":{"label":"Section break"}}]}}""");
+            router.PushFixture("""{"version":"1.0","createSurface":{"surfaceId":"lines","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Divider","@accessibility":{"label":"Section break"}}]}}""");
             var lines = current ?? throw new InvalidOperationException("Divider surface did not mount.");
             var host = (Border)lines.Root;
             host.Width = 320;
@@ -129,7 +129,7 @@ internal static class DividerTests
                          """{"id":"root","component":"Divider","axis":5}""",
                          """{"id":"root","component":"Divider","weight":"two"}""",
                      })
-                router.Push($"{{\"version\":\"1.0\",\"createSurface\":{{\"surfaceId\":\"rejected\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"components\":[{component}]}}}}");
+                router.PushFixture($"{{\"version\":\"1.0\",\"createSurface\":{{\"surfaceId\":\"rejected\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"components\":[{component}]}}}}");
             Check(errors.Count == 3 && errors.All(code => code == "VALIDATION_FAILED"),
                 "invalid Divider definitions rejected: " + string.Join(',', errors));
             Check(lines.Id == current?.Id && ReferenceEquals(vertical, ((Border)current!.Root).Child),
@@ -159,7 +159,7 @@ internal static class DividerTests
             {
                 if (current?.Id == id) { panel.Children.Remove(current.Root); current = null; }
             };
-            router.Push("""{"version":"1.0","createSurface":{"surfaceId":"weighted","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Column","children":["above","line","below"]},{"id":"above","component":"Text","text":"Above"},{"id":"line","component":"Divider","weight":2},{"id":"below","component":"Text","text":"Below"}]}}""");
+            router.PushFixture("""{"version":"1.0","createSurface":{"surfaceId":"weighted","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Column","children":["above","line","below"]},{"id":"above","component":"Text","text":"Above"},{"id":"line","component":"Divider","weight":2},{"id":"below","component":"Text","text":"Below"}]}}""");
             var surface = current ?? throw new InvalidOperationException("Weighted surface did not mount.");
             Check(errors.Count == 0, "weighted create errors: " + string.Join(',', errors));
             var grid = (Grid)((Border)surface.Root).Child;

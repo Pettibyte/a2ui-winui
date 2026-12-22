@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -14,6 +15,32 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
 {
     // Without App.xaml, the XAML compiler does not generate the provider for Fluent resources.
     private readonly XamlControlsXamlMetaDataProvider _metadata = new();
+
+    // A host-owned catalog registered next to Basic. The catalogId is opaque; the
+    // surface selects it by this exact string. Frame borrows child views through
+    // ObserveChildren and Caption binds its text through the data model.
+    private const string HostCatalogId = "sample-host";
+    private static VersionOneHost BuildHostCatalog()
+    {
+        var caption = Controls.Captions.Caption;
+        var frame = new ComponentImplementation("Frame",
+            ComponentSchema.Object(required: [Property.Child("heading"), Property.ChildList("body")]), node =>
+            {
+                var panel = new StackPanel { Spacing = 8 };
+                node.ObserveChildren(children =>
+                {
+                    panel.Children.Clear();
+                    panel.Children.Add(children.Single("heading").View);
+                    foreach (var child in children.List("body")) panel.Children.Add(child.View);
+                });
+                return panel;
+            });
+        var example = new Catalog(HostCatalogId, [caption, frame]);
+        var combined = Catalog.Compose("sample-combined",
+            [BasicComponents.Text, BasicComponents.Column, Controls.Captions.Entry, example.Components["Frame"]],
+            [BasicFunctions.FormatNumber]);
+        return new VersionOneHost { Catalogs = [BasicCatalog.V1, example, combined] };
+    }
 
     public IXamlType GetXamlType(Type type) => _metadata.GetXamlType(type);
     public IXamlType GetXamlType(string fullName) => _metadata.GetXamlType(fullName);
@@ -44,13 +71,13 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
         page.Children.Add(commands);
         page.Children.Add(surfaces);
         page.Children.Add(_output);
-        _window = new Window { Title = "A2UI 0.8 and 1.0 Text", Content = new ScrollViewer { Content = page } };
+        _window = new Window { Title = "A2UI Renderer Sample", Content = new ScrollViewer { Content = page } };
         var record = new CheckBox { Content = "Record actions", IsChecked = true };
-        A2UIRouter CreateRouter()
+        A2UIRouter CreateRouter(VersionOneHost? host = null)
         {
             var router = A2UIRouter.Create(_window.DispatcherQueue, record.IsChecked == true ? this : null);
             var mounted = new Dictionary<string, FrameworkElement>();
-            router.EnableVersionOne(new VersionOneHost());
+            router.EnableVersionOne(host ?? new VersionOneHost());
             router.VersionOneCreated += view =>
             {
                 mounted.Add(view.SurfaceId, view.Root);
@@ -91,6 +118,41 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
         Command("1.0 Text", () => Load("greeting.jsonl"));
         Command("Update Text", () => Load("greeting-update.jsonl"));
         Command("Delete Text", () => Load("greeting-delete.jsonl"));
+        Command("Host catalog", () =>
+        {
+            renderer.Dispose();
+            renderer = CreateRouter(BuildHostCatalog());
+            _output.Text = string.Empty;
+            Load("host-catalog.jsonl");
+        });
+        Command("Partial catalog", () =>
+        {
+            renderer.Dispose();
+            var diagram = Catalog.FromJson(JsonNode.Parse("""
+                {"catalogId":"diagrams","protocolVersion":"1.0","components":{"Diagram":{"type":"object",
+                "properties":{"component":{"const":"Diagram"}},"required":["component"]}}}
+                """)!.AsObject());
+            var preview = Catalog.Compose("preview", [BasicComponents.Column, BasicComponents.Text, diagram.Components["Diagram"]]);
+            renderer = CreateRouter(new VersionOneHost
+            {
+                Catalogs = [preview], PartialCatalogIds = [preview.Id],
+                Fallbacks = new() { Error = info => new TextBlock { Text = $"Unavailable: {info.ComponentType}" } }
+            });
+            var root = new BasicShapes.ColumnProps { Children = CatalogChildren.Items("heading", "diagram") }.ToJson();
+            root["id"] = "root";
+            var heading = new BasicShapes.TextProps { Text = "Report" }.ToJson();
+            heading["id"] = "heading";
+            renderer.Push(new JsonObject
+            {
+                ["version"] = "1.0",
+                ["createSurface"] = new JsonObject
+                {
+                    ["surfaceId"] = "preview", ["catalogId"] = preview.Id,
+                    ["components"] = new JsonArray(root, heading,
+                        new JsonObject { ["id"] = "diagram", ["component"] = "Diagram" }),
+                },
+            }.ToJsonString());
+        });
         record.Click += (_, _) =>
         {
             renderer.Dispose();

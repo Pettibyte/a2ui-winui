@@ -1,5 +1,6 @@
 // Native implementations belong to libraries, not to a particular router.
 // Example: new ComponentImplementation("Caption", schema, node => new TextBlock()).
+using A2UI.WinUI.Protocol;
 using System.Text.Json.Nodes;
 using Microsoft.UI.Xaml;
 
@@ -138,12 +139,20 @@ public sealed class ComponentProps
 /// <summary>Children by property name or nested JSON Pointer, in schema and array order.</summary>
 public sealed class ComponentChildren
 {
-    internal ComponentChildren(IReadOnlyList<ChildView> children) => All = children;
+    private readonly IReadOnlyList<ChildView> _slots;
+    internal ComponentChildren(IReadOnlyList<ChildView> children)
+    {
+        _slots = children;
+        All = children.Where(child => !child.Omitted || child.Pending).ToArray();
+    }
     public IReadOnlyList<ChildView> All { get; }
-    public ChildView Single(string name) => List(name).Single();
+    /// <summary>Preserve the logical slot even when its borrowed view is collapsed.</summary>
+    public ChildView Single(string name) => _slots.Single(child => child.Slot == Pointer(name));
+    private static string Pointer(string name) =>
+        name.StartsWith('/') ? name : JsonPointer.Root.Append(name).Value;
     public IEnumerable<ChildView> List(string name)
     {
-        var path = name.StartsWith('/') ? name : "/" + name.Replace("~", "~0").Replace("/", "~1");
+        var path = Pointer(name);
         return All.Where(child => child.Slot == path);
     }
 }

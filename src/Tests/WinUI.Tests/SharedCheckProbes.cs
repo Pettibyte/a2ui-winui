@@ -31,7 +31,7 @@ internal sealed class SharedCheckProbes(string name, string digest) : IVersionOn
         var digest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes));
         var cases = JsonNode.Parse(bytes)!.AsArray()
             .Where(r => (string?)r!["suite"] is "core/expressions.yaml" or "core/validation_result.yaml").ToArray();
-        if (cases.Length != 6) throw new InvalidOperationException("Missing shared check inputs");
+        if (cases.Length != IntegrationEvidence.AcceptedRows("shared_checks")) throw new InvalidOperationException("Missing shared check inputs");
         foreach (var row in cases)
         {
             var test = row!["case"]!;
@@ -140,7 +140,7 @@ internal sealed class SharedCheckProbes(string name, string digest) : IVersionOn
         }
         router.ResetAll();
         Check(panel.Children.Count == 0 && surface!.Data.SubscriptionCount == 0, "teardown");
-        foreach (var assertion in assertions) Console.WriteLine($"SHARED: {name} {assertion} {digest}");
+        foreach (var assertion in assertions) NativeEvidence.Emit(new Receipt.Shared(name, assertion, digest));
     }
 
     private void VerifyRules(CheckState state, JsonNode expected)

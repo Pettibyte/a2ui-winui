@@ -82,17 +82,20 @@ internal static class Row
             }
             if (justify is "end" or "center" or "spaceEvenly") Spacer(1);
             if (justify == "spaceAround") Spacer(0.5);
+            bool hasChild = false;
             for (int i = 0; i < mount.Children.Count; i++)
             {
                 var child = mount.Children[i];
+                if (child.View.Visibility == Visibility.Collapsed &&
+                    (!child.Pending || justify is "spaceBetween" or "spaceAround" or "spaceEvenly")) continue;
+                if (hasChild && justify is "spaceBetween" or "spaceAround" or "spaceEvenly") Spacer(1);
+                hasChild = true;
                 columns[i] = column;
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = SlotWidth(i) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = child.Omitted ? new GridLength(0) : SlotWidth(i) });
                 child.View.VerticalAlignment = cross;
                 Grid.SetColumn(child.View, column);
                 grid.Children.Add(child.View);
                 column++;
-                if ((justify is "spaceBetween" or "spaceAround" or "spaceEvenly") && i < mount.Children.Count - 1)
-                    Spacer(1);
             }
             if (justify == "spaceAround") Spacer(0.5);
             if (justify is "center" or "spaceEvenly") Spacer(1);

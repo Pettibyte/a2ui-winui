@@ -62,16 +62,20 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
                 Environment.ExitCode = 0;
                 return;
             }
+            using var receipts = NativeEvidence.Open();
             await RunAsync(panel);
             await RunSeamChecksAsync(panel);
-            Console.WriteLine("PASS: mounted form, edit, scoped action, redaction, teardown, defaults, threading, drop counting, leak canary");
+            await ExternalCatalogTests.RunAsync(panel);
+            PartialCatalogTests.Run(panel);
+            NativeEvidence.Emit(new Receipt.Check("legacy-form"));
             panel.Children.Clear();
             await LegacyReuseTests.RunAsync(panel);
             await TextTests.RunAsync(panel);
-            Console.WriteLine("PASS: 1.0 Text, reactive data, ownership, teardown and adapter fixture with stub Card");
+            NativeEvidence.Emit(new Receipt.Check("text-adapter"));
             await new SessionTests().RunAsync(panel);
             SlotTests.Run(panel);
             MutationTests.Run(panel);
+            bool integrated = true;
             if (Environment.GetEnvironmentVariable("A2UI_CORPUS") is { Length: > 0 } corpus)
             {
                 AccessibilityProbes.Run(panel, corpus);
@@ -87,12 +91,16 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
                 await NodeTests.RunAsync(panel, corpus);
                 ProcessorTests.Boundaries(panel, corpus);
                 ProcessorTests.Timing(panel, corpus);
+                await IntegratedLifetime.RunAsync(panel);
+                integrated = IntegratedChecks.Run(panel, corpus);
+                integrated &= await IntegratedViews.RunAsync(panel, corpus);
+                NativeEvidence.Emit(new Receipt.Production(IntegrationEvidence.Source()));
             }
             using var smoke = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "smoke.json"));
-            Console.WriteLine("FIXTURES: " + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(smoke)));
+            NativeEvidence.Emit(new Receipt.Fixtures(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(smoke))));
             using var assembly = File.OpenRead(typeof(A2UIRouter).Assembly.Location);
-            Console.WriteLine("COMPLETED: " + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(assembly)));
-            Environment.ExitCode = 0;
+            NativeEvidence.Emit(new Receipt.Completed(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(assembly))));
+            Environment.ExitCode = integrated ? 0 : 1;
         }
         catch (Exception ex)
         {

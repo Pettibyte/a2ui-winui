@@ -54,7 +54,7 @@ internal sealed class RoutingTests : IVersionOnePeer
             try
             {
                 await new RoutingTests().ReplayAsync(test);
-                Console.WriteLine("PASS: " + key);
+                NativeEvidence.Emit(new Receipt.Passed((string)row["suite"]!, (string)test["name"]!));
             }
             catch (Exception ex)
             {

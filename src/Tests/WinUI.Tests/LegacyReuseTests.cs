@@ -96,7 +96,7 @@ internal static class LegacyReuseTests
         slider.Value = 14;
         Check((double?)router.DataModel.Read("legacy", "/n") == 14, "slider write");
         router.ResetAll();
-        Console.WriteLine("PASS: legacy native layout, display, guarded inputs and selection shapes");
+        NativeEvidence.Emit(new Receipt.Check("legacy-layout"));
         await ImageLifetimeAsync();
     }
 
@@ -134,7 +134,18 @@ internal static class LegacyReuseTests
             await update("detached");
             Check(tokens.Count == 3 && tokens[2].IsCancellationRequested && image.Source == null, "late after disposal");
         }
-        Console.WriteLine("PASS: image replacement, clear, cancellation and detached late result");
+        var budget = new MediaLoadBudget();
+        for (int i = 1; i < MediaLoadBudget.MaxImageLoadsPerRender; i++) Check(budget.TryReserveImageLoad(), "reserve");
+        var limited = ImageRenderer.BindSource(image, Load, budget, null, out var capped);
+        using (capped)
+        {
+            var last = limited("last allowed");
+            await limited("denied replacement");
+            pending.Dequeue().SetResult(new BitmapImage());
+            await last;
+            Check(tokens.Count == 4 && tokens.Last().IsCancellationRequested && image.Source == null, "late after exhaustion");
+        }
+        NativeEvidence.Emit(new Receipt.Check("legacy-image"));
     }
 
     private static void Check(bool condition, string operation)

@@ -20,7 +20,7 @@ internal static class TextTests
     internal static async Task RunAsync(StackPanel panel)
     {
         if (Environment.GetEnvironmentVariable("A2UI_CORPUS") is { Length: > 0 } corpus)
-            ReplayExamples(panel, corpus);
+            await ReplayExamplesAsync(panel, corpus);
         await ReferenceAsync(panel);
         await MediaPolicyAsync(panel);
     }
@@ -43,14 +43,14 @@ internal static class TextTests
         {
             if (current?.Id == id) { panel.Children.Remove(current.Root); current = null; }
         };
-        router.Push(LegacyData + "\n" + Greeting + "\n" + Delete);
+        router.PushFixture(LegacyData + "\n" + Greeting + "\n" + Delete);
         Check(current == null && router.DataModel.Read("greeting", "/name")!.GetValue<string>() == "legacy", "legacy reservation");
-        router.Push(LegacyDelete + "\n" + Greeting);
+        router.PushFixture(LegacyDelete + "\n" + Greeting);
         var original = current ?? throw new InvalidOperationException("No greeting surface");
         var root = (Border)original.Root;
         var text = (TextBlock)root.Child;
         await CheckRenderedAsync(text, "Ada");
-        router.Push(Greeting + "\n" + LegacyDelete + "\n" + LegacyData);
+        router.PushFixture(Greeting + "\n" + LegacyDelete + "\n" + LegacyData);
         Check(errors.SequenceEqual(Enumerable.Repeat("INTEGRITY_ERROR", 5)) && text.Text == "Ada", "cross-version protection");
         errors.Clear();
         router.Push("""{"version":"1.0","updateDataModel":{"surfaceId":"greeting","path":"/name","value":"Lin"}}""");
@@ -58,7 +58,7 @@ internal static class TextTests
         await CheckRenderedAsync(text, "Lin");
         router.Push(Delete);
         Check(current == null && panel.Children.Count == 0 && root.Child == null && original.Data.SubscriptionCount == 0, "delete");
-        router.Push(Greeting);
+        router.PushFixture(Greeting);
         Check(!original.Data.Write("/name", "stale") && ((TextBlock)((Border)current!.Root).Child).Text == "Ada", "generation fence");
         router.ResetAll();
 
@@ -66,16 +66,16 @@ internal static class TextTests
         var fixture = smoke["core/adapter_conformance.yaml"]!.AsArray().Single()!;
         Check(fixture["name"]!.GetValue<string>() == "single_message_v10_surface_render", "adapter fixture identity");
         var step = fixture["steps"]!.AsArray().Single()!;
-        router.Push(step["messages"]!.AsArray().Single()!.ToJsonString());
+        router.PushFixture(step["messages"]!.AsArray().Single()!.ToJsonString());
         var card = (Border)((Border)current!.Root).Child;
         await CheckRenderedAsync((TextBlock)card.Child, step["expectViewTree"]!["children"]![0]!["text"]!.GetValue<string>());
         Check(JsonNode.DeepEquals(current.Data.Read("/"), step["expectDataModel"]), "adapter data");
-        Check(catalog.Resolve(current.Definitions.Values.Single(d => (string?)d["component"] == "Text"), NativeCatalog.Basic)
+        Check(catalog.Resolve(current.Definitions.Values.Single(d => (string?)d["component"] == "Text"), CardHarness.FixtureId)
             == A2UI.WinUI.Rendering.Renderers.Text.Factory, "production Text required");
-        Console.WriteLine("SHARED: inline-text real=Text substitutes=Card");
+        NativeEvidence.Emit(new Receipt.Probe("inline-text", "Text", "Card"));
         router.ResetAll();
 
-        router.Push(Greeting);
+        router.PushFixture(Greeting);
         router.Push("""{"version":"1.0","updateComponents":{"surfaceId":"greeting","components":[{"id":"root","component":"Text","variant":"caption","text":{"@path":"/name"},"@accessibility":{"label":"Greeting"}}]}}""");
         var caption = (TextBlock)((Border)current!.Root).Child;
         Check(AutomationProperties.GetName(caption) == "Greeting" && caption.FontSize < text.FontSize, "caption and explicit name");
@@ -95,7 +95,7 @@ internal static class TextTests
                     "code" => runs.Any(run => run.FontFamily.Source == "Consolas"),
                     _ => false,
                 }, name);
-            Console.WriteLine("PASS: adapter/markdown_subset.yaml " + name);
+            NativeEvidence.Emit(new Receipt.Passed("adapter/markdown_subset.yaml", name));
         }
         router.Push("""{"version":"1.0","updateComponents":{"surfaceId":"greeting","components":[{"component":"Text","id":"root","text":{"@call":"formatString","args":{"value":{"@path":"/pattern"}}}}]}}""");
         Check(errors.SequenceEqual(["VALIDATION_FAILED"]) && current.Data.SubscriptionCount == 1, "failed staging cleanup");
@@ -127,7 +127,7 @@ internal static class TextTests
                 new Dictionary<string, ComponentFactory>(), new() { OpenUrl = _ => true }, policy);
             VersionedSurface? surface = null;
             router.VersionedCreated += s => surface = s;
-            router.Push(Greeting);
+            router.PushFixture(Greeting);
             var mount = surface!.Tree!;
             Check(mount.ResolvePlayback(url) == (policy == null ? null : new Uri(url)), "media host policy");
             Check(mount.ResolvePlayback("https://127.0.0.1/clip") == null &&
@@ -140,16 +140,35 @@ internal static class TextTests
             router.Push(Delete);
             Check(mount.ResolvePlayback(url) == null, "detached media");
         }
-        Console.WriteLine("SHARED: media-policy");
+        NativeEvidence.Emit(new Receipt.Probe("media-policy", "media", "none"));
     }
 
-    private static void ReplayExamples(StackPanel panel, string corpus)
+    private static async Task ReplayExamplesAsync(StackPanel panel, string corpus)
     {
         var files = Directory.GetFiles(Path.Combine(corpus, "catalogs/basic/v1/examples"), "*.json", SearchOption.AllDirectories);
-        Check(files.Length == 43, "Basic example discovery");
+        var pin = JsonNode.Parse(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "upstream.lock.json")))!;
+        var expected = pin["sha256"]!.AsObject().Select(p => p.Key)
+            .Where(p => p.StartsWith("catalogs/basic/v1/examples/", StringComparison.Ordinal)).Order(StringComparer.Ordinal);
+        Check(files.Select(file => Path.GetRelativePath(corpus, file).Replace('\\', '/')).Order(StringComparer.Ordinal)
+            .SequenceEqual(expected) && files.Length == pin["examples"]!.GetValue<int>(), "Basic example discovery");
+        var failures = new List<Exception>();
         foreach (var file in files.Order(StringComparer.Ordinal))
         {
-            using var router = A2UIRouter.Create(panel.DispatcherQueue);
+            try { await RenderExampleAsync(file); }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"GALLERY FAILURE: {Path.GetFileName(file)}: {ex.Message}");
+                failures.Add(ex);
+                panel.Children.Clear();
+            }
+        }
+        if (failures.Count != 0) throw new AggregateException(failures);
+
+        async Task RenderExampleAsync(string file)
+        {
+            using var server = new ImageTests.StubServer { Fallback = await ImageTests.PngAsync(40, 120, 180) };
+            using var media = new MediaResolver(null, server);
+            using var router = A2UIRouter.CreateWithResolver(panel.DispatcherQueue, media);
             // The pinned gallery requests model sync. Consent only for this
             // synthetic, in-process recording peer, never the production host.
             router.EnableVersionOne(new()
@@ -158,6 +177,7 @@ internal static class TextTests
             });
             var errors = new List<string>();
             router.VersionedError += errors.Add;
+            router.Rejected += fault => Console.WriteLine($"GALLERY FAULT: {Path.GetFileName(file)} {fault.Code} {fault.Path} {fault.Message}");
             VersionedSurface? current = null;
             router.VersionedCreated += view => { current = view; panel.Children.Add(view.Root); };
             router.SurfaceDeleted += (_, _) => panel.Children.Clear();
@@ -174,19 +194,36 @@ internal static class TextTests
                     var path = body["path"]?.GetValue<string>() ?? "/";
                     Check(errors.Count == before && JsonNode.DeepEquals(current!.Data.Read(path), body["value"]), file);
                 }
-                else if (operation.Key == "updateComponents" && errors.Count != before)
-                    Check(errors.Count == before + 1 && errors.Last() == "CATALOG_NOT_FOUND", file);
-                else Check(errors.Count == before, file);
+                else Check(errors.Count == before, file + ": " + string.Join(',', errors));
             }
             panel.UpdateLayout();
             var root = (Border)current!.Root;
             var mounted = root.Child is FrameworkElement { IsLoaded: true };
+            var tree = current.Tree ?? throw new InvalidOperationException("No rendered tree: " + file);
+            Check(errors.Count == 0 && mounted && tree.View == root.Child && tree.View.XamlRoot == panel.XamlRoot, file);
+            Check(current.Definitions["root"]["component"]!.GetValue<string>() switch
+            {
+                "Card" => tree.View is Border { Child: not null },
+                "Column" or "Row" => tree.View is Grid { Children.Count: > 0 },
+                "Text" => tree.View is TextBlock,
+                _ => false,
+            }, "unexpected gallery root: " + file);
+            var bitmap = new RenderTargetBitmap();
+            await bitmap.RenderAsync(tree.View);
+            var pixels = (await bitmap.GetPixelsAsync()).ToArray();
+            Check(bitmap.PixelWidth > 0 && bitmap.PixelHeight > 0 &&
+                Enumerable.Range(0, pixels.Length / 4).Any(i => pixels[4 * i + 3] != 0), "empty gallery frame: " + file);
+            if (Environment.GetEnvironmentVariable("A2UI_TEST_IMAGES") is { Length: > 0 } directory)
+                await SaveAsync(bitmap, Path.Combine(directory, Path.GetFileNameWithoutExtension(file) + ".png"));
+            Console.WriteLine($"GALLERY: {Path.GetFileName(file)} {tree.View.GetType().Name} {bitmap.PixelWidth}x{bitmap.PixelHeight} theme={tree.View.ActualTheme} scale={tree.View.XamlRoot.RasterizationScale}");
             if (Path.GetFileName(file) == "scaffold-simple-text.json")
                 Check(errors.Count == 0 && mounted && root.Child is TextBlock { Text: "Hello, Minimal Catalog!" },
                     "simple Text must mount, not just pass schema validation");
-            Console.WriteLine($"EXAMPLE: {Path.GetFileName(file)} state=created errors={string.Join(',', errors)} mounted={mounted}");
+            NativeEvidence.Emit(new Receipt.Example(Path.GetFileName(file), "created", errors.ToArray(), mounted));
             router.ResetAll();
             Check(root.Child == null && current.Data.SubscriptionCount == 0 && panel.Children.Count == 0, file);
+            var digest = System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file));
+            NativeEvidence.Emit(new Receipt.Rendered(Path.GetFileName(file), Convert.ToHexStringLower(digest)));
         }
     }
 
@@ -201,13 +238,18 @@ internal static class TextTests
             expected is "Ada" or "Lin" or "Hello Ada" or "Lin!" or "Hello Inline v1.0")
         {
             var file = Path.Combine(directory, expected.Replace(' ', '-').TrimEnd('!') + (expected.EndsWith('!') ? "-formatted" : "") + ".png");
-            using var stream = File.Create(file).AsRandomAccessStream();
-            var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
-            encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
-                (uint)bitmap.PixelWidth, (uint)bitmap.PixelHeight, 96, 96, (await bitmap.GetPixelsAsync()).ToArray());
-            await encoder.FlushAsync();
+            await SaveAsync(bitmap, file);
         }
-        Console.WriteLine("PASS: mounted " + expected);
+        NativeEvidence.Emit(new Receipt.Check("mounted-" + expected));
+    }
+
+    internal static async Task SaveAsync(RenderTargetBitmap bitmap, string file)
+    {
+        using var stream = File.Create(file).AsRandomAccessStream();
+        var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+        encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
+            (uint)bitmap.PixelWidth, (uint)bitmap.PixelHeight, 96, 96, (await bitmap.GetPixelsAsync()).ToArray());
+        await encoder.FlushAsync();
     }
 
     private static void Check(bool condition, string operation)

@@ -78,7 +78,7 @@ internal static class TextFieldTests
         foreach (var row in fixture["variants"]!.AsArray())
         {
             var name = (string)row!["name"]!;
-            router.Push(CreateMessage("variants", null, row["definition"]!.AsObject(), catalog));
+            router.PushFixture(CreateMessage("variants", null, row["definition"]!.AsObject(), catalog));
             var field = (FrameworkElement)surface!.Tree!.View;
             var expect = row["expect"]!;
             Check(field.GetType().Name == (string?)expect["native"], name + ": native type");
@@ -105,7 +105,7 @@ internal static class TextFieldTests
                 : placeholder == (string?)expect["placeholderText"], name + ": placeholder");
             Check(AutomationProperties.GetName(field) == (string?)expect["header"], name + ": automation name from label");
             Console.WriteLine($"PASS: variant {name} native={field.GetType().Name}");
-            router.Push(Delete("variants"));
+            router.PushFixture(Delete("variants"));
             Check(panel.Children.Count == 0, name + ": teardown");
         }
         router.ResetAll();
@@ -121,7 +121,7 @@ internal static class TextFieldTests
         router.SurfaceDeleted += (_, _) => panel.Children.Clear();
         var message = binding["messages"]!.AsArray().Single();
         var surfaceId = message!["createSurface"]!["surfaceId"]!.GetValue<string>();
-        router.Push(message.ToJsonString());
+        router.PushFixture(message.ToJsonString());
         var data = surface!.Data;
         var stack = (StackPanel)((Border)surface.Root).Child;
         var field = (TextBox)stack.Children[0];
@@ -142,7 +142,7 @@ internal static class TextFieldTests
         Console.WriteLine($"OBSERVE: model after update=[{data.Read("/username")}] field=[{field.Text}]");
         Check(field.Text == "Ada" && ReferenceEquals(field, stack.Children[0])
             && data.Revision == revision + 2, "model refresh reused the view without a feedback write");
-        router.Push(Delete(surfaceId));
+        router.PushFixture(Delete(surfaceId));
         Check(panel.Children.Count == 0 && data.SubscriptionCount == 0, "binding teardown");
         router.ResetAll();
     }
@@ -155,13 +155,13 @@ internal static class TextFieldTests
         router.VersionedCreated += s => { surface = s; panel.Children.Add(s.Root); };
         router.SurfaceDeleted += (_, _) => panel.Children.Clear();
         var catalog = (string)fixture["catalogId"]!;
-        router.Push(CreateMessage("snapshot", null, fixture["snapshot"]!["before"]!.AsObject(), catalog));
+        router.PushFixture(CreateMessage("snapshot", null, fixture["snapshot"]!["before"]!.AsObject(), catalog));
         var root = (FrameworkElement)surface!.Root;
         root.Width = 480;
         root.Height = 320;
         root.UpdateLayout();
         await CaptureAsync(root, "before.png");
-        router.Push(new JsonObject
+        router.PushFixture(new JsonObject
         {
             ["version"] = "1.0",
             ["updateComponents"] = new JsonObject
@@ -175,7 +175,7 @@ internal static class TextFieldTests
             "variant change remounts a new field");
         root.UpdateLayout();
         await CaptureAsync(root, "after.png");
-        router.Push(Delete("snapshot"));
+        router.PushFixture(Delete("snapshot"));
         Check(panel.Children.Count == 0, "snapshot teardown");
         router.ResetAll();
     }
@@ -210,7 +210,7 @@ internal static class TextFieldTests
         router.VersionedError += errors.Add;
         router.VersionedCreated += s => { surface = s; panel.Children.Add(s.Root); };
         router.SurfaceDeleted += (_, _) => panel.Children.Clear();
-        router.Push("""{"version":"1.0","createSurface":{"surfaceId":"checks","catalogId":"CATALOG","dataModel":{"typed":{"valid":false,"code":"INVALID_EMAIL","message":"Please enter a valid email address (e.g. user@example.com).","severity":"error"},"flag":false,"warn":{"valid":false,"code":"DOMAIN_WARNING","message":"External domain requires approval.","severity":"warning"},"r1":{"valid":false,"code":"INVALID_EMAIL"},"note":"synthetic"},"components":[{"id":"root","component":"Column","children":["typed_field","fallback_field","order_field","warn_field"]},{"id":"typed_field","component":"TextField","label":"Typed","value":"","@checks":[{"condition":{"@path":"/typed"}}]},{"id":"fallback_field","component":"TextField","label":"Fallback","value":"","@checks":[{"condition":{"@path":"/flag"},"message":"Must be 18 or older."}]},{"id":"order_field","component":"TextField","label":"Ordered","value":"","@checks":[{"condition":{"@path":"/r1"},"message":"Must be a valid email address."},{"condition":{"@path":"/warn"}},{"condition":{"@path":"/flag"},"message":"Email must be at least 10 characters."}]},{"id":"warn_field","component":"TextField","label":"Warned","value":"","@checks":[{"condition":{"@path":"/warn"}}]}]}}""".Replace("CATALOG", NativeCatalog.Basic));
+        router.PushFixture("""{"version":"1.0","createSurface":{"surfaceId":"checks","catalogId":"CATALOG","dataModel":{"typed":{"valid":false,"code":"INVALID_EMAIL","message":"Please enter a valid email address (e.g. user@example.com).","severity":"error"},"flag":false,"warn":{"valid":false,"code":"DOMAIN_WARNING","message":"External domain requires approval.","severity":"warning"},"r1":{"valid":false,"code":"INVALID_EMAIL"},"note":"synthetic"},"components":[{"id":"root","component":"Column","children":["typed_field","fallback_field","order_field","warn_field"]},{"id":"typed_field","component":"TextField","label":"Typed","value":"","@checks":[{"condition":{"@path":"/typed"},"message":"Use only if the model has no message."}]},{"id":"fallback_field","component":"TextField","label":"Fallback","value":"","@checks":[{"condition":{"@path":"/flag"},"message":"Must be 18 or older."}]},{"id":"order_field","component":"TextField","label":"Ordered","value":"","@checks":[{"condition":{"@path":"/r1"},"message":"Must be a valid email address."},{"condition":{"@path":"/warn"}},{"condition":{"@path":"/flag"},"message":"Email must be at least 10 characters."}]},{"id":"warn_field","component":"TextField","label":"Warned","value":"","@checks":[{"condition":{"@path":"/warn"}}]}]}}""".Replace("CATALOG", CardHarness.FixtureId));
         if (surface == null) throw new InvalidOperationException("checks surface not created: " + string.Join(',', errors));
         var mounts = surface!.Tree!.Children;
         Check(mounts.Count == 4, "four check owners");
@@ -250,7 +250,7 @@ internal static class TextFieldTests
         var sent = recorder.Sent.Single()["action"]!.AsObject();
         Check((string?)sent["name"] == "edit" && (string?)sent["sourceComponentId"] == "warn_field"
             && (string?)sent["context"]!["value"] == "synthetic", "event identity and scoped context");
-        router.Push(Delete("checks"));
+        router.PushFixture(Delete("checks"));
         Check(panel.Children.Count == 0 && surface.Data.SubscriptionCount == 0, "checks teardown");
         router.ResetAll();
     }
@@ -272,11 +272,11 @@ internal static class TextFieldTests
         using var router = CardHarness.Create(panel, "TextField", A2UI.WinUI.Rendering.Renderers.TextField.Factory, Siblings(),
             new VersionOneHost { Peer = recorder, AllowDisclosure = (_, _) => true });
         // Sentinel only: the real email/numeric/length cards own their predicates.
-        router.DeclareAgentFunction(NativeCatalog.Basic, "pendingCheck", args => args["value"] is JsonValue);
+        router.DeclareAgentFunction(CardHarness.FixtureId, "pendingCheck", args => args["value"] is JsonValue);
         VersionedSurface? surface = null;
         router.VersionedCreated += s => { surface = s; panel.Children.Add(s.Root); };
         router.SurfaceDeleted += (_, _) => panel.Children.Clear();
-        router.Push(CreateMessage("pending", JsonNode.Parse("""{"email":"not-an-email"}"""),
+        router.PushFixture(CreateMessage("pending", JsonNode.Parse("""{"email":"not-an-email"}"""),
             new JsonObject
             {
                 ["id"] = "root",
@@ -292,7 +292,7 @@ internal static class TextFieldTests
                     },
                     ["message"] = "Check failed.",
                 }),
-            }, NativeCatalog.Basic));
+            }, CardHarness.FixtureId));
         var mount = surface!.Tree!;
         Check(mount.Checks.Pending && !mount.Checks.IsValid, "pending is not a pass");
         var request = await WaitForCallAsync(recorder);
@@ -310,7 +310,7 @@ internal static class TextFieldTests
         Check(!mount.Checks.Pending && mount.Checks.IsValid && !mount.Checks.Errors.Any()
             && !mount.Checks.Results.Any(r => !r.Valid), "reactive recovery on data update");
         Check(((TextBox)mount.View).Text == "user@example.com", "value followed the model");
-        router.Push(Delete("pending"));
+        router.PushFixture(Delete("pending"));
         Check(panel.Children.Count == 0 && surface.Data.SubscriptionCount == 0, "pending teardown");
         router.ResetAll();
     }
@@ -349,7 +349,7 @@ internal static class TextFieldTests
         mount.ChecksChanged += Changed;
         try
         {
-            router.Push(new JsonObject
+            router.PushFixture(new JsonObject
             {
                 ["version"] = "1.0",
                 ["agentFunctionResponse"] = new JsonObject
@@ -370,7 +370,7 @@ internal static class TextFieldTests
         VersionedSurface? surface = null;
         router.VersionedCreated += s => { surface = s; panel.Children.Add(s.Root); };
         router.SurfaceDeleted += (_, _) => panel.Children.Clear();
-        router.Push(CreateMessage("secret", JsonNode.Parse("""{"pin":""}"""),
+        router.PushFixture(CreateMessage("secret", JsonNode.Parse("""{"pin":""}"""),
             new JsonObject
             {
                 ["id"] = "root",
@@ -379,7 +379,7 @@ internal static class TextFieldTests
                 ["placeholder"] = "Enter password",
                 ["variant"] = "obscured",
                 ["value"] = new JsonObject { ["@path"] = "/pin" },
-            }, NativeCatalog.Basic));
+            }, CardHarness.FixtureId));
         var field = (PasswordBox)surface!.Tree!.View;
         Console.WriteLine("OBSERVE: obscured field mounted");
         Check(AutomationProperties.GetName(field) == "Password"
@@ -397,7 +397,7 @@ internal static class TextFieldTests
         Check(surface.Data.Revision == revision + 2, "model refresh never writes the masked value back");
         Check(panel.Children.Count == 1 && Descendants(panel).OfType<PasswordBox>().Count(box => box == field) == 1,
             "one obscured field mounted");
-        router.Push(Delete("secret"));
+        router.PushFixture(Delete("secret"));
         Check(panel.Children.Count == 0 && surface.Data.SubscriptionCount == 0, "obscured teardown");
         router.ResetAll();
     }
@@ -409,7 +409,7 @@ internal static class TextFieldTests
         VersionedSurface? surface = null;
         router.VersionedCreated += s => { surface = s; panel.Children.Add(s.Root); };
         router.SurfaceDeleted += (_, _) => panel.Children.Clear();
-        router.Push(new JsonObject
+        router.PushFixture(new JsonObject
         {
             ["version"] = "1.0",
             ["createSurface"] = new JsonObject
@@ -436,7 +436,7 @@ internal static class TextFieldTests
         Check(!Descendants(panel).Contains(oldCard) && !Descendants(panel).Contains(oldField), "old views detached");
         Check((string?)surface.Data.Read("/note") == "Typed in TextField" && surface.Data.SubscriptionCount == 0,
             "model kept, stale subscriptions gone");
-        router.Push(Delete("replace"));
+        router.PushFixture(Delete("replace"));
         Check(panel.Children.Count == 0, "replace teardown");
         router.ResetAll();
     }

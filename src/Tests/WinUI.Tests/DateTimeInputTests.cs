@@ -44,7 +44,7 @@ internal static class DateTimeInputTests
         {
             if (current?.Id == id) { panel.Children.Remove(current.Root); current = null; }
         };
-        router.Push(fixture.ToJsonString());
+        router.PushFixture(fixture.ToJsonString());
         panel.UpdateLayout();
         await Task.Delay(200);
         panel.UpdateLayout();

@@ -99,7 +99,7 @@ internal static class ImageTests
         }
         async Task<MountedComponent> RedefineAsync(string url, string? variant, string? fit)
         {
-            router.Push(Redefine(url, variant, fit));
+            router.PushFixture(Redefine(url, variant, fit));
             Check(errors.Count == 0, "redefinition accepted");
             var mount = current!.Tree!.Children[0];
             Check(mount.View is XamlImage or Border, "image or wrapped image");
@@ -113,7 +113,7 @@ internal static class ImageTests
 
         // Phase 1: the pinned createSurface resolves the bound url through the single
         // resolver, applies the schema defaults and exposes description as the name.
-        router.Push(fixture["createSurface"]!.ToJsonString());
+        router.PushFixture(fixture["createSurface"]!.ToJsonString());
         Check(errors.Count == 0 && current is { Id: SurfaceId }, "create");
         var column = (StackPanel)((Border)current!.Root).Child;
         Check(column.Children.Count == 4, "pinned child count");
@@ -158,11 +158,11 @@ internal static class ImageTests
         // Phase 3: a slow load must not overwrite a newer URL result (stale fence).
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         server.Gate = gate;
-        router.Push(Update("https://example.com/slow.png"));
+        router.PushFixture(Update("https://example.com/slow.png"));
         await WaitUntilAsync(() => server.Requests.Contains("https://example.com/slow.png"), "slow load started");
         var slowToken = server.Tokens[^1];
         var beforeSwap = image.Source;
-        router.Push(Update("https://example.com/fast.png"));
+        router.PushFixture(Update("https://example.com/fast.png"));
         await WaitUntilAsync(() => !ReferenceEquals(beforeSwap, image.Source) && image.Source is not null, "fast load won");
         Check(slowToken.IsCancellationRequested && gate.Task.IsCanceled, "stale load cancelled and fenced");
         // The 1.0 mount seam exposes no diagnostic logger, so BindSource logs nothing;
@@ -180,18 +180,18 @@ internal static class ImageTests
         // Phase 5: policy safety. A blocked host and a non-https scheme render nothing
         // without reaching the server; an empty bound url clears the same instance.
         var requestCount = server.Requests.Count;
-        router.Push(Update("https://blocked.example/replacement.png"));
+        router.PushFixture(Update("https://blocked.example/replacement.png"));
         Check(image.Source == null && ReferenceEquals(hero.View, image), "blocked bound replacement clears stale pixels");
-        router.Push(Redefine("https://blocked.example/x.png", null, null));
+        router.PushFixture(Redefine("https://blocked.example/x.png", null, null));
         await WaitUntilAsync(() => diagnostics.Count(d => d.Message.Contains("Image blocked")) >= 2, "both blocked hosts warned");
         Check(((XamlImage)current.Tree.Children[0].View).Source is null, "blocked source renders nothing");
-        router.Push(Redefine("ftp://example.com/x.png", null, null));
+        router.PushFixture(Redefine("ftp://example.com/x.png", null, null));
         await WaitUntilAsync(() => diagnostics.Count(d => d.Message.Contains("Image blocked")) >= 3, "non-https scheme warned");
         Check(server.Requests.Count == requestCount, "blocked urls never reached the server");
-        router.Push(Redefine(null, null, null));
+        router.PushFixture(Redefine(null, null, null));
         var bound = (XamlImage)current.Tree.Children[0].View;
         Check(bound.Source == null && server.Requests.Count == requestCount, "blocked binding remains denied on remount");
-        router.Push(Update("https://example.com/fast.png"));
+        router.PushFixture(Update("https://example.com/fast.png"));
         await WaitUntilAsync(() => bound.Source is not null, "bound url reloaded");
         router.Push("""{"version":"1.0","updateDataModel":{"surfaceId":"adapter_surface","path":"/media/imageUrl","value":""}}""");
         await WaitUntilAsync(() => bound.Source is null, "cleared url removed the bitmap");
@@ -219,9 +219,9 @@ internal static class ImageTests
         // Phase 7: teardown. A pending load is cancelled on delete, subscriptions end
         // and a late model write or late response cannot touch the detached view.
         var finalGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        router.Push(Redefine(null, null, null)); // phase 6 left a literal url; rebind to the model path
+        router.PushFixture(Redefine(null, null, null)); // phase 6 left a literal url; rebind to the model path
         server.Gate = finalGate;
-        router.Push(Update("https://example.com/slow2.png"));
+        router.PushFixture(Update("https://example.com/slow2.png"));
         await WaitUntilAsync(() => server.Requests.Contains("https://example.com/slow2.png"), "pending load before delete");
         var pendingToken = server.Tokens[^1];
         var requestsBeforeDelete = server.Requests.Count;
@@ -251,7 +251,7 @@ internal static class ImageTests
     private static ComponentFactory LeafSubstitute(string name) => new(_ => true, _ => [],
         (_, _) => new Border { Child = new TextBlock { Text = name } });
 
-    private static async Task<byte[]> PngAsync(byte r, byte g, byte b)
+    internal static async Task<byte[]> PngAsync(byte r, byte g, byte b)
     {
         const int width = 64;
         const int height = 48;
@@ -304,7 +304,7 @@ internal static class ImageTests
         if (!condition) throw new InvalidOperationException(operation);
     }
 
-    private sealed class StubServer : HttpMessageHandler
+    internal sealed class StubServer : HttpMessageHandler
     {
         internal Dictionary<string, byte[]> Colors { get; } = new(StringComparer.Ordinal);
         internal byte[] Fallback { get; set; } = Array.Empty<byte>();

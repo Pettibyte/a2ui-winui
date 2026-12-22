@@ -1,4 +1,5 @@
 // Per-surface 1.0 model. A mount owns the lease returned by Watch and releases it on detach.
+using A2UI.WinUI.Protocol;
 using System.Globalization;
 using System.Text.Json.Nodes;
 
@@ -33,7 +34,7 @@ internal sealed class SurfaceData(JsonObject? seed) : IDisposable
     private static string[] Segments(string path)
     {
         if (!Protocol.JsonPointer.IsValid(path)) throw new FormatException("Invalid model pointer.");
-        return path is "" or "/" ? [] : path[1..].Split('/').Select(s => s.Replace("~1", "/").Replace("~0", "~")).ToArray();
+        return path is "" or "/" ? [] : path[1..].Split('/').Select(s => JsonPointer.Unescape(s)).ToArray();
     }
 
     private static int Index(string key) => (key.Length == 1 || !key.StartsWith('0')) &&

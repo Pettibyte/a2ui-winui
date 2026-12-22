@@ -65,7 +65,7 @@ internal static class RowTests
         void PushScenario(string scenario)
         {
             foreach (var message in messages[scenario]!.AsArray())
-                router.Push(message!.ToJsonString());
+                router.PushFixture(message!.ToJsonString());
             panel.UpdateLayout();
         }
 
@@ -79,7 +79,7 @@ internal static class RowTests
 
         async Task UnmountAsync(VersionedSurface surface)
         {
-            router.Push(new JsonObject
+            router.PushFixture(new JsonObject
             {
                 ["version"] = "1.0",
                 ["deleteSurface"] = new JsonObject { ["surfaceId"] = surface.Id },

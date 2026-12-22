@@ -7,7 +7,7 @@ using A2UI.WinUI.DataModel;
 using A2UI.WinUI.Expressions;
 using Xunit;
 
-public sealed class SharedCallTests
+public sealed class SharedCallTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     public static IEnumerable<object[]> Cases()
     {
@@ -27,6 +27,7 @@ public sealed class SharedCallTests
     [MemberData(nameof(Cases))]
     public void Arguments(string suffix, string checks, string json)
     {
+        output.WriteLine(new Receipt.Arguments(suffix, checks.Split(' ')).Json());
         var test = JsonNode.Parse(json)!;
         var name = (string)test["name"]!;
         Assert.EndsWith(suffix, name);

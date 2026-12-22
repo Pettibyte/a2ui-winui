@@ -35,12 +35,13 @@ internal sealed class TopologyValidator
         }
     }
 
-    internal void AcceptDocument(VersionedEnvelope envelope, Func<JsonObject, int, string[]> children)
+    internal void AcceptDocument(VersionedEnvelope envelope, Func<JsonObject, int, string[]> children, Func<GraphDiagnostic, string> describe)
     {
-        AcceptVersioned(envelope, children);
+        AcceptVersioned(envelope, children, describe);
     }
 
-    private void AcceptVersioned(VersionedEnvelope envelope, Func<JsonObject, int, string[]>? children = null)
+    private void AcceptVersioned(VersionedEnvelope envelope, Func<JsonObject, int, string[]>? children = null,
+        Func<GraphDiagnostic, string>? describe = null)
     {
         var body = envelope.Body;
         var id = body["surfaceId"]?.GetValue<string>() ?? throw new FormatException("Missing surface ID.");
@@ -56,7 +57,7 @@ internal sealed class TopologyValidator
                 if (children != null) return (definition["id"]!.GetValue<string>(), children(definition, index));
                 if (!schema.Component(definition)) throw new FormatException("Invalid Basic component.");
                 return (definition["id"]!.GetValue<string>(), BasicSchema.Children(definition).ToArray());
-            }));
+            }), describe);
         }
         catch
         {
@@ -77,7 +78,8 @@ internal sealed class TopologyValidator
         _surfaces.Remove(id);
     }
 
-    private void Replace(string id, bool legacy, IEnumerable<(string Id, string[] Children)> batch)
+    private void Replace(string id, bool legacy, IEnumerable<(string Id, string[] Children)> batch,
+        Func<GraphDiagnostic, string>? describe = null)
     {
         if (!_surfaces.TryGetValue(id, out var graph) || graph.Legacy != legacy) throw new FormatException("Unknown surface.");
         var staged = new Dictionary<string, string[]>(graph.Edges, StringComparer.Ordinal);
@@ -90,8 +92,9 @@ internal sealed class TopologyValidator
         }
         if (ComponentGraph.Check(staged, graph.Root, MaxDepth, true) is { } problem)
         {
-            if (graph.Edges.Count > 0 && problem == "Circular component reference") problem = "Circular reference detected in update";
-            throw new FormatException(problem);
+            if (graph.Edges.Count > 0 && problem.Issue == GraphIssue.Cycle)
+                throw new FormatException("Circular reference detected in update");
+            throw new FormatException(describe?.Invoke(problem) ?? problem.Message);
         }
         _surfaces[id] = graph with { Edges = staged };
     }

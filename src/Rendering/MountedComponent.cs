@@ -1,4 +1,5 @@
 // One subscription owner per occurrence, not per definition. Use Bind for model-backed properties.
+using A2UI.WinUI.Protocol;
 using A2UI.WinUI.Actions;
 using A2UI.WinUI.Hosting;
 using A2UI.WinUI.Expressions;
@@ -14,6 +15,15 @@ namespace A2UI.WinUI.Rendering;
 /// <summary>Manages one native view, its child slots and its lifetime-bound callbacks.</summary>
 internal sealed class MountedComponent(string id, SurfaceContext surface, BindingScope scope, NativeCatalog catalog, VersionOneSession? session) : IDisposable
 {
+    internal MediaLoadBudget MediaBudget { get; init; } = new();
+    internal SurfaceContext SurfaceContext => surface;
+    // A pending child occupies its position with an inert view until its definition arrives.
+    internal bool Omitted { get; set; }
+    internal Action? OnPresentation { get; set; }
+    internal Action? OnRetire { get; set; }
+    internal bool Pending { get; private set; }
+    internal void MarkPending() => Pending = true;
+    private Action? _activateMedia;
     private readonly List<IDisposable> _leases = [];
     private readonly List<MountedComponent> _children = [];
     private bool _disposed;
@@ -56,7 +66,7 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     // dependencies, checks, actions or slots must still stage a fresh candidate.
     internal void BindProperty(string name, JsonNode? input, Action<JsonNode?> apply, bool boolean = false)
     {
-        if (input is JsonObject { Count: 1 } binding && binding["@path"] is JsonValue path) _paths.Add(name, path.GetValue<string>());
+        if (input is JsonObject { Count: 1 } binding && binding[EnvelopeKeys.Path] is JsonValue path) _paths.Add(name, path.GetValue<string>());
         void Set(JsonNode? result)
         {
             if (boolean) result = JsonValue.Create(ValidationResult.Boolean(result));
@@ -73,21 +83,36 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
         else Bind(input, Set);
     }
 
+    // Resolve like any property during staging, but never initiate I/O before commit.
+    internal void BindMedia(string name, JsonNode? input, Action<JsonNode?> apply)
+    {
+        BindProperty(name, input, value => { if (_active) apply(value); });
+        _activateMedia += () => { if (_values.TryGetValue(name, out var value)) apply(value); };
+    }
+
     internal bool CanPatch(string key) => _literals.ContainsKey(key);
     internal void Patch(string key, JsonNode value) => _literals[key](value.DeepClone());
     internal FrameworkElement View { get; set; } = new Border();
+    // The stable view a parent arranged for this slot when a pending child was later filled.
+    // Presenting the container keeps borrowed views addable on every snapshot.
+    internal FrameworkElement? SlotContainer { get; set; }
     internal IReadOnlyList<MountedComponent> Children => _children;
     internal void Add(MountedComponent child) => _children.Add(child);
     internal void StageSlot(int position, MountedComponent replacement)
     {
-        ((Border)_children[position].View).Child = replacement.View;
+        var container = (Border)_children[position].View;
+        container.Visibility = Visibility.Visible;
+        container.Child = replacement.View;
+        replacement.SlotContainer = container;
         _children[position] = replacement;
+        replacement.InheritHidden(_hidden || _ancestorHidden);
         SlotFilled?.Invoke(position);
     }
 
     internal void RestoreSlot(int position, MountedComponent placeholder)
     {
         ((Border)placeholder.View).Child = null;
+        if (placeholder.Omitted) placeholder.View.Visibility = Visibility.Collapsed;
         _children[position] = placeholder;
         SlotFilled?.Invoke(position);
     }
@@ -133,6 +158,8 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
                     _children.RemoveAt(i);
                 }
                 _children.AddRange(additions);
+                if (_hidden || _ancestorHidden)
+                    foreach (var child in additions) child.InheritHidden(true);
                 ChildrenChanged?.Invoke();
                 if (_active) foreach (var child in additions) child.Activate();
             };
@@ -140,12 +167,162 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
         Own(surface.Data.WatchExpansion(absolute, Prepare));
         Prepare()?.Invoke(true);
     }
+
+    // Host plan expansion. Template slots track their row counts so sibling slots can
+    // compute positions. One reconciling commit per model revision keeps sibling slots
+    // from staging against a stale child list.
+    private IReadOnlyList<ChildPlanEntry>? _plan;
+    private Func<string, BindingScope, Func<bool>?, int, MountedComponent>? _expand;
+    private Func<bool>? _admitted;
+    private int[] _templateCounts = [];
+
+    internal void SetPlan(IReadOnlyList<ChildPlanEntry> plan,
+        Func<string, BindingScope, Func<bool>?, int, MountedComponent> create, Func<bool>? admitted)
+    {
+        _plan = plan;
+        _expand = create;
+        _admitted = admitted;
+        _templateCounts = new int[plan.Count];
+    }
+
+    internal int TemplateCount(int index) => index < _templateCounts.Length ? _templateCounts[index] : 0;
+
+    // Build the initial child list from the plan. A factory failure propagates so the
+    // caller disposes the partially built occurrence before anything is published.
+    internal void MaterializePlan()
+    {
+        if (_plan is not { } plan || _admitted?.Invoke() == false) return;
+        for (int i = 0; i < plan.Count; i++)
+        {
+            var entry = plan[i];
+            if (!entry.IsTemplate)
+            {
+                _children.Add(_expand!(entry.ComponentId, scope, _admitted, i));
+                continue;
+            }
+            var absolute = scope.Resolve(entry.ModelPath!);
+            var count = surface.Data.ListCount(absolute);
+            _templateCounts[i] = count;
+            for (int row = 0; row < count; row++)
+            {
+                int index = row;
+                _children.Add(_expand!(entry.ComponentId, scope.Item(entry.ModelPath!, index),
+                    () => _admitted?.Invoke() != false && index < surface.Data.ListCount(absolute), i));
+            }
+        }
+    }
+
+    // Expansion watches prepare on every write, unlike ordinary path-filtered
+    // bindings. One lease covers every slot, including a retry after rollback.
+    internal void WatchTemplates()
+    {
+        if (_plan?.Any(entry => entry.IsTemplate) == true)
+            Own(surface.Data.WatchExpansion("/", PrepareExpansion));
+    }
+
+    internal Action<bool>? PrepareExpansion()
+    {
+        if (_disposed || _plan is not { } plan) return null;
+        if (_admitted?.Invoke() == false) return null;
+        var changed = false;
+        for (int i = 0; i < plan.Count; i++)
+            if (plan[i].IsTemplate && _templateCounts[i] != surface.Data.ListCount(scope.Resolve(plan[i].ModelPath!)))
+            {
+                changed = true;
+                break;
+            }
+        if (!changed) return null;
+        return Stage(plan);
+    }
+
+    // Reconcile the child list against the plan in one pass. Existing occurrences keep
+    // their views; only genuinely new rows are created and only unmatched children are
+    // released. A creation failure disposes the staged rows and propagates, so the
+    // model write rolls back without publishing a partial surface.
+    private Action<bool> Stage(IReadOnlyList<ChildPlanEntry> plan)
+    {
+        var kept = new List<MountedComponent>();
+        var added = new List<MountedComponent>();
+        var matched = new HashSet<MountedComponent>();
+        var cursor = 0;
+        MountedComponent? Take(string id, BindingScope slotScope)
+        {
+            for (int i = cursor; i < _children.Count; i++)
+            {
+                if (!matched.Contains(_children[i]) && _children[i].DefinitionId == id && _children[i].Scope == slotScope)
+                {
+                    matched.Add(_children[i]);
+                    cursor = i + 1;
+                    return _children[i];
+                }
+            }
+            return null;
+        }
+        try
+        {
+            for (int i = 0; i < plan.Count; i++)
+            {
+                var entry = plan[i];
+                if (!entry.IsTemplate)
+                {
+                    var existing = Take(entry.ComponentId, scope);
+                    var occurrence = existing ?? _expand!(entry.ComponentId, scope, _admitted, i);
+                    kept.Add(occurrence);
+                    if (existing == null) added.Add(occurrence);
+                    continue;
+                }
+                var absolute = scope.Resolve(entry.ModelPath!);
+                var count = surface.Data.ListCount(absolute);
+                for (int row = 0; row < count; row++)
+                {
+                    int index = row;
+                    var rowScope = scope.Item(entry.ModelPath!, index);
+                    var existing = Take(entry.ComponentId, rowScope);
+                    if (existing != null)
+                    {
+                        kept.Add(existing);
+                        continue;
+                    }
+                    var occurrence = _expand!(entry.ComponentId, rowScope,
+                        () => _admitted?.Invoke() != false && index < surface.Data.ListCount(absolute), i);
+                    kept.Add(occurrence);
+                    added.Add(occurrence);
+                }
+            }
+        }
+        catch
+        {
+            foreach (var occurrence in added) occurrence.Dispose();
+            throw;
+        }
+        var removed = _children.Where(child => !matched.Contains(child)).ToList();
+        return commit =>
+        {
+            if (!commit || _disposed)
+            {
+                foreach (var occurrence in added) occurrence.Dispose();
+                return;
+            }
+            if (_hidden || _ancestorHidden)
+                foreach (var occurrence in added) occurrence.InheritHidden(true);
+            _children.Clear();
+            _children.AddRange(kept);
+            foreach (var child in removed) child.Dispose();
+            for (int i = 0; i < plan.Count; i++)
+                if (plan[i].IsTemplate) _templateCounts[i] = surface.Data.ListCount(scope.Resolve(plan[i].ModelPath!));
+            ChildrenChanged?.Invoke();
+            if (_active) foreach (var occurrence in added) occurrence.Activate();
+        };
+    }
     internal bool DependsOn(HashSet<string> changed) => changed.Contains(id) || _children.Any(c => c.DependsOn(changed));
     internal void Own(IDisposable lease) => _leases.Add(lease);
 
     private readonly List<PropertyBinding> _bindings = [];
     private readonly CancellationTokenSource _detached = new();
+    internal CancellationToken Lifetime => _detached.Token;
     private bool _active;
+    internal bool Active => _active && !_disposed;
+    internal void ReportCallbackFailure() => session?.LocalError(FaultCode.ValidationFailed, "Host component callback failed.");
     internal CheckState Checks { get; private set; } = new(false, []);
     internal event Action<CheckState>? ChecksChanged;
 
@@ -153,6 +330,10 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     {
         if (_active || _disposed) return;
         _active = true;
+        OnPresentation?.Invoke();
+        OnPresentation = null;
+        _activateMedia?.Invoke();
+        _activateMedia = null;
         foreach (var binding in _bindings) binding.Activate();
         foreach (var child in _children) child.Activate();
     }
@@ -181,9 +362,11 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
                 rule.Any(p => p.Key is not ("condition" or "message")) ||
                 rule.ContainsKey("message") && rule["message"]?.GetValueKind() != System.Text.Json.JsonValueKind.String)
                 throw new FormatException("Invalid check.");
+            var isFunctionCall = condition.ContainsKey(EnvelopeKeys.Call);
+            var ruleMessage = rule["message"]?.GetValue<string>();
             Observe(condition, (value, pending) =>
             {
-                results[index] = pending ? null : ValidationResult.From(value, rule["message"]?.GetValue<string>());
+                results[index] = pending ? null : ValidationResult.From(value, ruleMessage, isFunctionCall);
                 Checks = new(results.Any(r => r == null), results.OfType<ValidationResult>().ToArray());
                 ChecksChanged?.Invoke(Checks);
             });
@@ -201,14 +384,64 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
 
     internal static string Display(JsonNode? value) => Evaluation.Display(value);
 
+    // Raw excludes just one peer, not its descendants. Carry the effective hidden
+    // state through occurrence slots and restore each view's original focus policy.
+    private bool _hidden, _ancestorHidden, _effectiveHidden;
+    private readonly Dictionary<FrameworkElement, (AccessibilityView View, bool TabStop)> _visibleState = [];
+
+    private static IEnumerable<FrameworkElement> OwnedElements(FrameworkElement view, HashSet<FrameworkElement> slots)
+    {
+        // A Modal can reuse its trigger's native Button. Only its owning slot snapshots it.
+        if (slots.Contains(view)) yield break;
+        yield return view;
+        if (view is Panel panel)
+            foreach (var child in panel.Children.OfType<FrameworkElement>())
+                foreach (var element in OwnedElements(child, slots)) yield return element;
+    }
+
+    private void InheritHidden(bool hidden)
+    {
+        _ancestorHidden = hidden;
+        RefreshHidden();
+    }
+
+    private void RefreshHidden()
+    {
+        bool hidden = _hidden || _ancestorHidden;
+        if (hidden == _effectiveHidden) return;
+        _effectiveHidden = hidden;
+        if (hidden)
+        {
+            foreach (var element in OwnedElements(View, _children.Select(c => c.View).ToHashSet()))
+            {
+                _visibleState.Add(element, (AutomationProperties.GetAccessibilityView(element), element.IsTabStop));
+                AutomationProperties.SetAccessibilityView(element, AccessibilityView.Raw);
+                element.IsTabStop = false;
+            }
+        }
+        else
+        {
+            foreach (var (element, original) in _visibleState)
+            {
+                AutomationProperties.SetAccessibilityView(element, original.View);
+                element.IsTabStop = original.TabStop;
+            }
+            _visibleState.Clear();
+        }
+        foreach (var child in _children) child.InheritHidden(hidden);
+    }
+
     internal void ApplyAccessibility(JsonObject? attributes)
     {
         if (attributes is null) return;
         if (attributes["label"] is { } label) Bind(label, v => AutomationProperties.SetName(View, Display(v)));
         if (attributes["description"] is { } description) Bind(description, v => AutomationProperties.SetHelpText(View, Display(v)));
         if (attributes["hidden"] is { } hidden)
-            Bind(hidden, v => AutomationProperties.SetAccessibilityView(View,
-                ValidationResult.Boolean(v) ? AccessibilityView.Raw : AccessibilityView.Content));
+            Bind(hidden, v =>
+            {
+                _hidden = ValidationResult.Boolean(v);
+                RefreshHidden();
+            });
         AutomationProperties.SetLiveSetting(View, attributes["live"]?.GetValue<string>() switch
         {
             "polite" => AutomationLiveSetting.Polite,
@@ -221,8 +454,12 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     {
         if (_disposed) return;
         _disposed = true;
-        _detached.Cancel();
-        _detached.Dispose();
+        OnRetire?.Invoke();
+        OnRetire = null;
+        OnPresentation = null;
+        // Cancel without disposing: the token stays queryable for stale-callback checks afterwards.
+        try { _detached.Cancel(); }
+        catch (AggregateException) { ReportCallbackFailure(); }
         ChildrenChanged = null;
         SlotFilled = null;
         ChecksChanged = null;
@@ -236,6 +473,7 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
         foreach (var lease in _leases) lease.Dispose();
         foreach (var child in _children) child.Dispose();
         _leases.Clear();
+        _activateMedia = null;
         _children.Clear();
     }
 }

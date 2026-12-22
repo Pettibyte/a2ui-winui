@@ -35,7 +35,7 @@ internal sealed class SharedViewProbes(StackPanel panel, string name) : IVersion
         var bytes = File.ReadAllBytes(Path.Combine(corpus, "shared_views.json"));
         var digest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes));
         var rows = JsonNode.Parse(bytes)!.AsArray();
-        if (rows.Count != 24) throw new InvalidOperationException("Missing shared view inputs");
+        if (rows.Count != IntegrationEvidence.AcceptedRows("shared_views")) throw new InvalidOperationException("Missing shared view inputs");
         foreach (var row in rows)
         {
             var test = row!["case"]!;
@@ -88,8 +88,8 @@ internal sealed class SharedViewProbes(StackPanel panel, string name) : IVersion
             if (custom["components"] != null) catalog.Register(id, "StatusBadge", sink);
             else router.DeclareAgentFunction(id, "lookupAccount", args => (string?)args["accountId"] == "acc-123");
         }
-        ActionTests.RegisterCounter(catalog);
-        catalog.Functions.Register(NativeCatalog.Basic, "email", (_, _) => name == "newsletter_signup_round_trip");
+        ActionTests.RegisterCounter(catalog, CardHarness.FixtureId);
+        catalog.Functions.Register(CardHarness.FixtureId, "email", (_, _) => name == "newsletter_signup_round_trip");
         router.VersionedCreated += s => { _surface = s; panel.Children.Add(s.Root); };
         router.SurfaceDeleted += (_, id) => { if (_surface?.Id == id) { panel.Children.Remove(_surface.Root); _surface = null; } };
         router.Rejected += _faults.Add;
@@ -98,7 +98,7 @@ internal sealed class SharedViewProbes(StackPanel panel, string name) : IVersion
 
     private void Push(A2UIRouter router, JsonNode step)
     {
-        foreach (var message in step["messages"]!.AsArray()) router.Push(message!.ToJsonString());
+        foreach (var message in step["messages"]!.AsArray()) router.PushFixture(message!.ToJsonString());
         panel.UpdateLayout();
     }
 
@@ -165,7 +165,7 @@ internal sealed class SharedViewProbes(StackPanel panel, string name) : IVersion
         Check(_surface == null && panel.Children.Count == 0 && previous?.Tree == null &&
             (previous == null || previous.Data.SubscriptionCount == 0) && router.Session!.PendingCount == 0 && _faults.Count == 0,
             "teardown or unexpected rejection");
-        foreach (var assertion in assertions) Console.WriteLine($"SHARED: {name} {assertion} {digest}");
+        foreach (var assertion in assertions) NativeEvidence.Emit(new Receipt.Shared(name, assertion, digest));
     }
 
     private async Task<string[]> AdapterAsync(A2UIRouter router, JsonArray steps)
@@ -334,7 +334,7 @@ internal sealed class SharedViewProbes(StackPanel panel, string name) : IVersion
         Check(_surface == null && _faults.Single() is { Code: "VALIDATION_FAILED", Path: "/components/1/component" } faultUnknown &&
             faultUnknown.Message.Contains("Unrecognized component") && (string?)_sent.Single().Message["error"]?["surfaceId"] == "adapter_surface", "unknown type rejected");
         _faults.Clear();
-        router.Push("""{"version":"1.0","createSurface":{"surfaceId":"adapter_surface","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Text","text":"safe"}]}}""");
+        router.PushFixture("""{"version":"1.0","createSurface":{"surfaceId":"adapter_surface","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Text","text":"safe"}]}}""");
         var prior = Root;
         var definitions = first["messages"]![0]!["createSurface"]!["components"]!.DeepClone().AsArray();
         definitions.RemoveAt(1);

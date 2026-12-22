@@ -29,7 +29,7 @@ internal sealed class NodeTests : IVersionOnePeer
             var key = $"{row["suite"]} {test["name"]}";
             try { await new NodeTests().ReplayAsync(panel, corpus, test); }
             catch (Exception ex) { throw new InvalidOperationException(key, ex); }
-            Console.WriteLine("PASS: " + key);
+            NativeEvidence.Emit(new Receipt.Passed((string)row["suite"]!, (string)test["name"]!));
         }
     }
 
@@ -62,19 +62,28 @@ internal sealed class NodeTests : IVersionOnePeer
     {
         using var router = A2UIRouter.Create(panel.DispatcherQueue);
         router.EnableVersionOne(new() { Peer = this, AllowDisclosure = (_, _) => true });
-        var native = new NativeCatalog(textFactory: TextRenderer.Factory with { Create = (def, node) =>
+        var native = router.Catalog!;
+        var text = TextRenderer.Factory with { Create = (def, node) =>
         {
             Watch(node);
             return TextRenderer.Factory.Create(def, node);
-        } });
-        router.Catalog = native;
+        } };
         var fixture = test["_nodeFixture"]!;
         var path = (string)fixture["catalog"]!;
         var basic = path == "../catalogs/basic/v1/catalog.json";
         var schema = CatalogSchema.Read(basic ? BasicSchema.Builtin : JsonNode.Parse(File.ReadAllText(Path.Combine(corpus, "conformance", path)))!.AsObject());
-        if (!basic) native.AddSchema(schema);
-        foreach (var (name, spec) in schema.Components)
-            if (!basic || name is "Card" or "Button") native.Register(schema.Id, name, Probe(spec!));
+        if (basic)
+        {
+            var probes = Catalog.Compose(CardHarness.FixtureId, [BasicComponents.Text, BasicComponents.Button, BasicComponents.Card]);
+            probes.Factories["Text"] = text;
+            foreach (var name in new[] { "Card", "Button" }) probes.Factories[name] = Probe(schema.Components[name]!);
+            router.AddCatalog(probes);
+        }
+        else
+        {
+            native.AddSchema(schema);
+            foreach (var (name, spec) in schema.Components) native.Register(schema.Id, name, Probe(spec!));
+        }
         router.VersionedCreated += s => { _surface = s; panel.Children.Add(s.Root); };
         router.SurfaceDeleted += (_, _) => panel.Children.Clear();
         var errors = new List<SurfaceFault>();
@@ -82,7 +91,7 @@ internal sealed class NodeTests : IVersionOnePeer
         if ((bool?)fixture["surface"] != false)
             router.Push(new JsonObject { ["version"] = "1.0", ["createSurface"] = new JsonObject
             {
-                ["surfaceId"] = "s", ["catalogId"] = schema.Id, ["dataModel"] = fixture["data"]!.DeepClone(),
+                ["surfaceId"] = "s", ["catalogId"] = basic ? CardHarness.FixtureId : schema.Id, ["dataModel"] = fixture["data"]!.DeepClone(),
                 ["components"] = fixture["components"]!.DeepClone(),
             } }.ToJsonString());
         Check(errors.Count == 0, errors.FirstOrDefault()?.Message ?? "create");
@@ -93,7 +102,7 @@ internal sealed class NodeTests : IVersionOnePeer
             switch ((string?)step!["op"])
             {
                 case "process_messages":
-                    router.Push(string.Join('\n', step["messages"]!.AsArray().Select(m => m!.ToJsonString())));
+                    router.PushFixture(string.Join('\n', step["messages"]!.AsArray().Select(m => m!.ToJsonString())));
                     break;
                 case "update_components":
                     router.Push(new JsonObject { ["version"] = "1.0", ["updateComponents"] = new JsonObject

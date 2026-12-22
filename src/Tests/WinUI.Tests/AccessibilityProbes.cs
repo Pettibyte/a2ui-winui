@@ -36,7 +36,7 @@ internal static class AccessibilityProbes
             MountedComponent? initial = null;
             foreach (var step in steps.OfType<JsonObject>())
             {
-                foreach (var message in step["messages"]!.AsArray()) router.Push(message!.ToJsonString());
+                foreach (var message in step["messages"]!.AsArray()) router.PushFixture(message!.ToJsonString());
                 panel.UpdateLayout();
                 Check(errors.Count == 0 && surface?.Tree != null, "mount");
                 initial ??= surface!.Tree!;
@@ -61,9 +61,9 @@ internal static class AccessibilityProbes
             }
             router.ResetAll();
             Check(panel.Children.Count == 0 && surface!.Data.SubscriptionCount == 0, "teardown");
-            Console.WriteLine($"SHARED ONLY: {scenario["name"]}");
+            NativeEvidence.Emit(new Receipt.Accessibility((string)scenario["name"]!));
         }
-        Console.WriteLine("PASS: shared accessibility properties and label sources with probe siblings");
+        NativeEvidence.Emit(new Receipt.Check("accessibility"));
     }
 
     private static IEnumerable<string> Children(JsonObject definition)

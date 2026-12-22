@@ -44,21 +44,57 @@ public sealed class A2UIRouter : IDisposable
     private readonly Dictionary<string, VersionedSurface> _versioned = new(StringComparer.Ordinal);
 
     // Standalone opt-in only. Companion's existing action transport is not a 1.0 peer.
-    internal NativeCatalog? Catalog { get; set; }
+    internal NativeCatalog? Catalog { get; private set; }
     internal VersionOneSession? Session { get; private set; }
     /// <summary>Raised on the UI thread. Mount the supplied root until SurfaceDeleted.</summary>
     public event Action<VersionOneView>? VersionOneCreated;
 
-    /// <summary>Opt into local 1.0 rendering on this connection. Call once on the owning UI thread before Push.</summary>
+    /// <summary>Opt into local 1.0 rendering on this connection. Call once on the owning UI thread before Push.
+    /// Migration: with a peer and disclosure callback, undeclared calls now default to agent fallback.
+    /// Set AgentRouting = AgentRoutingMode.ExplicitOnly to retain an allowlist. Review disclosure for every send.
+    /// The complete catalog set is built and validated before the session or catalog is published; invalid
+    /// input fails synchronously and leaves the router unconfigured for a corrected attempt.</summary>
     public void EnableVersionOne(VersionOneHost host)
     {
         ArgumentNullException.ThrowIfNull(host);
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (!_dispatcher.HasThreadAccess || Catalog != null) throw new InvalidOperationException("Configure once on the UI thread.");
+        var catalog = NativeCatalog.Create(host, host.Catalogs, _media);
         Session = new(host, Schedule, () => _versioned.Values.Select(surface => surface.Context));
-        Catalog = new(new(host.Locale, host.TimeZone, host.Clock)) { Media = _media };
+        Catalog = catalog;
     }
-    /// <summary>Allow an agent function after checking its resolved arguments. No implicit unknown-function forwarding.</summary>
+
+    /// <summary>Install a catalog for future surfaces. Existing surfaces keep their snapshot.</summary>
+    public void AddCatalog(Catalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        RequireSession();
+        if (Session!.HasHandlers(catalog.Id))
+            throw new ArgumentException("A handler already owns this catalog ID.", nameof(catalog));
+        Catalog = NativeCatalog.Create(Session.Host, [catalog], _media, Catalog);
+    }
+
+    /// <summary>Registered catalogs in registration order, independent of peer capabilities.</summary>
+    public IReadOnlyList<Catalog> Catalogs
+    {
+        get { RequireSession(); return Catalog!.Inventory; }
+    }
+
+    /// <summary>Return detached 1.0 capabilities. Request inline documents only for a peer that accepts them.</summary>
+    public System.Text.Json.Nodes.JsonObject GetRendererCapabilities(bool includeInlineCatalogs = false)
+    {
+        RequireSession();
+        return Catalog!.Capabilities(Session!, includeInlineCatalogs);
+    }
+
+    private void RequireSession()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (!_dispatcher.HasThreadAccess || Session == null || Catalog == null)
+            throw new InvalidOperationException("Enable 1.0 first and use the owning UI thread.");
+    }
+
+    /// <summary>Allow an agent function after checking its resolved arguments. A denial never falls through.</summary>
     public void DeclareAgentFunction(string catalog, string name, Func<System.Text.Json.Nodes.JsonObject, bool> validate)
     {
         ArgumentNullException.ThrowIfNull(validate);
@@ -66,8 +102,8 @@ public sealed class A2UIRouter : IDisposable
         Catalog!.DeclareAgentFunction(catalog, name, validate);
     }
 
-    /// <summary>Opt a trusted local catalog into fallback routing before mounting. Unknown names
-    /// are denied by default. The per-envelope disclosure policy still applies to every request.</summary>
+    /// <summary>Override the routing default for a trusted local catalog before mounting.
+    /// False restricts this catalog to explicit routes. The per-envelope disclosure policy still applies to every request.</summary>
     public void ConfigureAgentRouting(string catalog, System.Text.Json.Nodes.JsonObject? declarations, bool allowUndeclared = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(catalog);
@@ -84,6 +120,8 @@ public sealed class A2UIRouter : IDisposable
         ArgumentNullException.ThrowIfNull(validate);
         ArgumentNullException.ThrowIfNull(execute);
         RequireConfiguration();
+        if (Catalog!.Handler(catalog, name) != null)
+            throw new ArgumentException("The catalog already implements this function.", nameof(name));
         Session!.Register(catalog, name, new(validate, execute, AgentAllowed: true));
     }
 
@@ -384,7 +422,7 @@ public sealed class A2UIRouter : IDisposable
                     catch (SurfaceFault issue) { fault = issue; }
                     if (fault == null) break;
                     if (envelope.Body["surfaceId"] is { } target)
-                        Session?.Report(target.GetValue<string>(), fault.Code, fault.Message, fault.Path);
+                        Session?.Report(target.GetValue<string>(), fault.Kind, fault.Message, fault.Path);
                     Rejected?.Invoke(fault);
                     VersionedError?.Invoke(fault.Code);
                 }
@@ -403,7 +441,12 @@ public sealed class A2UIRouter : IDisposable
         if (envelope.Operation is EnvelopeOperation.CallRendererFunction or EnvelopeOperation.AgentFunctionResponse)
         {
             if (Session == null) return FaultCode.InvalidFunctionCall;
-            if (envelope.Operation == EnvelopeOperation.CallRendererFunction) Session.Dispatch(body, catalog.Functions, catalog);
+            if (envelope.Operation == EnvelopeOperation.CallRendererFunction)
+            {
+                if (body["surfaceId"]?.GetValue<string>() is string target && _versioned.TryGetValue(target, out var owner))
+                    catalog = owner.Catalog;
+                Session.Dispatch(body, catalog.Functions, catalog);
+            }
             else Session.Accept(body);
             return null;
         }
@@ -417,12 +460,13 @@ public sealed class A2UIRouter : IDisposable
             }
             if (_surfaces.ContainsKey(id) || !_dataModel.TryReserve(id)) return FaultCode.IntegrityError;
             VersionedSurface? created = null;
+            List<SurfaceFault>? diagnostics = Session?.Host.ShowInitialFallbacks == true ? [] : null;
             try
             {
                 if (body["sendDataModel"]?.GetValue<bool>() == true && Session?.CanSync(id) != true)
                     return FaultCode.IntegrityError;
                 created = new VersionedSurface(catalog, body, Session);
-                if (created.Update(body["components"] as System.Text.Json.Nodes.JsonArray, Validation) is { } invalid) return invalid;
+                if (created.Update(body["components"] as System.Text.Json.Nodes.JsonArray, Validation, diagnostics) is { } invalid) return invalid;
                 _versioned.Add(id, created);
             }
             finally
@@ -436,6 +480,13 @@ public sealed class A2UIRouter : IDisposable
             created.Activate();
             VersionedCreated?.Invoke(created);
             VersionOneCreated?.Invoke(new(id, created.Root));
+            if (diagnostics != null)
+                foreach (var fault in diagnostics)
+                {
+                    if (!_versioned.TryGetValue(id, out var current) || current != created) break;
+                    Session?.Report(id, fault.Kind, fault.Message);
+                    VersionedError?.Invoke(fault.Code);
+                }
             return null;
         }
         if (!_versioned.TryGetValue(id, out var surface))

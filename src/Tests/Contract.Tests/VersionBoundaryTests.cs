@@ -4,7 +4,7 @@ using A2UI.WinUI.DataModel;
 using A2UI.WinUI.Protocol;
 using Xunit;
 
-public sealed class VersionBoundaryTests
+public sealed class VersionBoundaryTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     [Theory]
     [InlineData("""{"$ref":"#/$defs/Bounded"}""")]
@@ -78,6 +78,7 @@ public sealed class VersionBoundaryTests
     [Fact]
     public void PinnedLegacyMapKeepsRelativePathAndNestedValues()
     {
+        output.WriteLine(new Receipt.ContractCase("core/message_processor_v0_8.yaml", "test_v08_data_model_update_path_and_value_map").Json());
         var fixture = Case("core/message_processor_v0_8.yaml", "test_v08_data_model_update_path_and_value_map");
         var model = new DataModelStore();
         var messages = fixture["messages"]!.AsArray().Select(message => A2UIMessageParser.ParseLine(message!.ToJsonString()));
@@ -96,6 +97,7 @@ public sealed class VersionBoundaryTests
     [InlineData("core/validator_v1_0.yaml", "test_v10_invalid_json_pointer_path_error")]
     public void PinnedValidationNegativesAreRejectedAtWireBoundary(string suite, string name)
     {
+        output.WriteLine(new Receipt.ContractCase(suite, name).Json());
         var fixture = Case(suite, name);
         var step = fixture["steps"] is JsonArray steps ? Assert.Single(steps)! : fixture;
         Assert.Equal("ValidationError", step["expectError"]!["category"]!.GetValue<string>());

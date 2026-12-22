@@ -48,4 +48,7 @@ internal interface IComponentContext
 
 /// <summary>One arranged child slot. <paramref name="Slot"/> is the source pointer, repeated for list items.
 /// A pending child occupies its position with an inert view. Each occurrence owns a distinct view.</summary>
-public sealed record ChildView(string Slot, string ComponentId, FrameworkElement View, bool Pending, GridLength SlotLength);
+public sealed record ChildView(string Slot, string ComponentId, FrameworkElement View, bool Pending, GridLength SlotLength)
+{
+    internal bool Omitted { get; init; }
+}

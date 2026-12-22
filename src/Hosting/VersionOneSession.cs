@@ -73,6 +73,9 @@ internal sealed class VersionOneSession : IDisposable
         _capacity = new(host.CallLimit, host.CallLimit);
     }
 
+    internal bool HasHandlers(string id) => _handlers.Keys.Any(k => k.Item1 == id);
+    internal bool HasHandler(string id, string name) => _handlers.ContainsKey((id, name));
+
     internal void Register(string catalog, string name, RendererFunction handler)
     {
         if (!ExpressionTemplate.Identifier(name) || catalog == PureFunctions.Basic && name is "openUrl" or "regex" or "formatString")
@@ -84,7 +87,7 @@ internal sealed class VersionOneSession : IDisposable
 
     internal JsonObject? ModelFor(string version)
     {
-        if (version != "1.0" || _disposed) return null;
+        if (version != ProtocolVersions.V1 || _disposed) return null;
         var models = new JsonObject();
         foreach (var surface in _surfaces().Where(s => s.Sync))
         {
@@ -95,17 +98,19 @@ internal sealed class VersionOneSession : IDisposable
         return models.Count == 0 ? null : new JsonObject { ["version"] = version, ["surfaces"] = models };
     }
 
-    internal bool Send(string operation, JsonObject body)
+    internal bool Send(string operation, JsonObject body, SurfaceContext? owner = null, CancellationToken cancellation = default)
     {
         if (_disposed || _host.Peer == null || _host.AllowDisclosure == null) return false;
         try
         {
-            var model = ModelFor("1.0");
+            var generation = _generation.Token;
+            var model = ModelFor(ProtocolVersions.V1);
             JsonObject? metadata = model == null ? null : new JsonObject { ["a2uiRendererDataModel"] = model };
-            var message = new JsonObject { ["version"] = "1.0", [operation] = body.DeepClone() };
+            var message = new JsonObject { ["version"] = ProtocolVersions.V1, [operation] = body.DeepClone() };
             if (message.ToJsonString().Length + (metadata?.ToJsonString().Length ?? 0) > A2UIMessageParser.MaxLineLength) return false;
             return _host.AllowDisclosure(message.DeepClone().AsObject(), metadata?.DeepClone().AsObject()) &&
-                !_disposed && _host.Peer.TrySend(message, metadata);
+                !_disposed && !generation.IsCancellationRequested && !cancellation.IsCancellationRequested &&
+                (owner == null || _surfaces().Contains(owner)) && _host.Peer.TrySend(message, metadata);
         }
         catch (Exception) { return false; } // No payloads or host exception strings in diagnostics.
     }
@@ -113,23 +118,23 @@ internal sealed class VersionOneSession : IDisposable
     // Local evaluation details may include untrusted peer text. Never forward it to
     // logs, telemetry, transport, or a different session.
     internal event Action<string, string>? EvaluationFailed;
-    internal void LocalError(string code, string detail) => EvaluationFailed?.Invoke(code, detail);
+    internal void LocalError(FaultCode code, string detail) => EvaluationFailed?.Invoke(code.Wire(), detail);
 
     internal void ReportFailure(string surfaceId, CallResult result)
     {
         if (result.LocallyCancelled) return;
-        LocalError("EXPRESSION_ERROR", result.Detail ?? "Function evaluation failed.");
-        if (result.Id == null) Report(surfaceId, "EXPRESSION_ERROR");
+        LocalError(FaultCode.ExpressionError, result.Detail ?? "Function evaluation failed.");
+        if (result.Id == null) Report(surfaceId, FaultCode.ExpressionError);
         else Send("error", new JsonObject
         {
-            ["functionCallId"] = result.Id, ["code"] = "EXPRESSION_ERROR", ["message"] = "Function evaluation failed.",
+            ["functionCallId"] = result.Id, ["code"] = FaultCode.ExpressionError.Wire(), ["message"] = "Function evaluation failed.",
         });
     }
 
-    internal void Report(string surfaceId, string code, string? detail = null, string? path = null)
+    internal void Report(string surfaceId, FaultCode code, string? detail = null, string? path = null)
     {
-        var error = new JsonObject { ["surfaceId"] = surfaceId, ["code"] = code, ["message"] = detail ?? "Surface operation rejected." };
-        if (code is "VALIDATION_FAILED" or "UNALLOWED_CHILD" or "UNALLOWED_PARENT") error["path"] = path ?? "/";
+        var error = new JsonObject { ["surfaceId"] = surfaceId, ["code"] = code.Wire(), ["message"] = detail ?? "Surface operation rejected." };
+        if (code is FaultCode.ValidationFailed or FaultCode.UnallowedChild or FaultCode.UnallowedParent) error["path"] = path ?? "/";
         Send("error", error);
     }
 
@@ -138,7 +143,7 @@ internal sealed class VersionOneSession : IDisposable
         var result = await CallAgentAsync(surface, call, cancellation);
         cancellation.ThrowIfCancellationRequested();
         if (result.LocallyCancelled) throw new OperationCanceledException();
-        if (result.Error != null) throw new AgentCallException(result with { Detail = result.Detail ?? call["@call"]?.GetValue<string>() });
+        if (result.Error != null) throw new AgentCallException(result with { Detail = result.Detail ?? call[EnvelopeKeys.Call]?.GetValue<string>() });
         return result.Value;
     }
 
@@ -153,7 +158,7 @@ internal sealed class VersionOneSession : IDisposable
         if (assignedId != null)
         {
             if (assignedId.Length is 0 or > 256 || Guid.TryParseExact(assignedId, "N", out _))
-                return new(null, "INVALID_FUNCTION_CALL");
+                return new(null, FaultCode.InvalidFunctionCall.Wire());
             if (_assigned.Count >= MaxSessionRequests) return new(null, "CALL_LIMIT");
             if (!_assigned.Add(assignedId)) return new(null, "DUPLICATE");
         }
@@ -165,7 +170,7 @@ internal sealed class VersionOneSession : IDisposable
         {
             if (!_pending.TryAdd(id, completion)) return new(null, "DUPLICATE_CALL_ID");
             if (!Send("callAgentFunction", new JsonObject
-                { ["functionCallId"] = id, ["surfaceId"] = surface.Id, ["callFunction"] = call.DeepClone() }))
+                { ["functionCallId"] = id, ["surfaceId"] = surface.Id, ["callFunction"] = call.DeepClone() }, surface, lifetime.Token))
                 return new(null, "NOT_SENT");
             return await completion.Task.WaitAsync(_host.CallTimeout, _host.Clock, lifetime.Token);
         }
@@ -190,26 +195,27 @@ internal sealed class VersionOneSession : IDisposable
         if (_disposed || _host.Peer == null || _host.AllowDisclosure == null) return;
         var id = request["functionCallId"]!.GetValue<string>();
         if (_received.Contains(id)) return; // A duplicate must never initiate another effect.
-        if (_received.Count >= MaxSessionRequests || id.Length > 256) { Reply(id, null, "INVALID_FUNCTION_CALL"); return; }
+        if (_received.Count >= MaxSessionRequests || id.Length > 256) { Reply(id, null, FaultCode.InvalidFunctionCall); return; }
         _received.Add(id);
         var surfaceId = request["surfaceId"]?.GetValue<string>();
         var surface = surfaceId == null ? null : _surfaces().SingleOrDefault(s => s.Id == surfaceId);
         var call = request["callFunction"]!.AsObject();
-        var key = (call["catalogId"]!.GetValue<string>(), call["@call"]!.GetValue<string>());
+        var key = (call["catalogId"]!.GetValue<string>(), call[EnvelopeKeys.Call]!.GetValue<string>());
         string? denial = null;
-        _handlers.TryGetValue(key, out var function);
+        var function = catalogs?.Handler(key.Item1, key.Item2) ?? _handlers.GetValueOrDefault(key);
         if (surfaceId != null && surface == null) denial = "Surface not found: " + Identifier.Diagnostic(surfaceId);
-        else if (catalogs?.ProtocolOf(key.Item1) is string version && version != "1.0")
+        else if (catalogs?.ProtocolOf(key.Item1) is string version && version != ProtocolVersions.V1)
             denial = "Catalog protocol version does not match message protocol version.";
         else if (function == null)
             denial = catalogs?.Contains(key.Item1) == true || _handlers.Keys.Any(k => k.Item1 == key.Item1)
                 ? "Function not found: " + Identifier.Diagnostic(key.Item2)
                 : "Catalog not found: " + Identifier.Diagnostic(key.Item1);
-        else if (!function.AgentAllowed) denial = CallBoundary.Denied(key.Item2, true).Message;
+        else if (!function.AgentAllowed || catalogs?.AllowsAgent(key.Item1, key.Item2, call, surface?.Catalog) == false)
+            denial = CallBoundary.Denied(key.Item2, true).Message;
         else if (function.RequiresActivation) denial = CallBoundary.Activation(key.Item2).Message;
         if (denial != null || !_capacity.Wait(0))
         {
-            Reply(id, null, "INVALID_FUNCTION_CALL", denial);
+            Reply(id, null, FaultCode.InvalidFunctionCall, denial);
             return;
         }
         _ = ExecuteAsync(id, surface, function!, call, functions);
@@ -223,7 +229,8 @@ internal sealed class VersionOneSession : IDisposable
         var execution = CancellationTokenSource.CreateLinkedTokenSource(authority);
         Task<JsonNode?>? operation = null;
         Task cancellation = Task.CompletedTask;
-        string? error = null, detail = null;
+        FaultCode? error = null;
+        string? detail = null;
         JsonNode? value = null;
         try
         {
@@ -233,12 +240,12 @@ internal sealed class VersionOneSession : IDisposable
             var resolved = evaluation.Arguments(call["args"] as JsonObject ?? new());
             if (!function.Valid(resolved))
             {
-                error = "INVALID_FUNCTION_CALL";
+                error = FaultCode.InvalidFunctionCall;
                 detail = "Invalid function arguments.";
             }
-            else if (functions.IsTemplate((string)call["catalogId"]!, (string)call["@call"]!))
+            else if (functions.IsTemplate((string)call["catalogId"]!, (string)call[EnvelopeKeys.Call]!))
             {
-                value = evaluation.Expand((string)call["catalogId"]!, (string)call["@call"]!, resolved);
+                value = evaluation.Expand((string)call["catalogId"]!, (string)call[EnvelopeKeys.Call]!, resolved);
             }
             else
             {
@@ -246,26 +253,26 @@ internal sealed class VersionOneSession : IDisposable
                 value = (await operation.WaitAsync(_host.CallTimeout, _host.Clock, authority).ConfigureAwait(false))?.DeepClone();
             }
         }
-        catch (CallBoundary fault) { error = "INVALID_FUNCTION_CALL"; detail = fault.Message; }
+        catch (CallBoundary fault) { error = FaultCode.InvalidFunctionCall; detail = fault.Message; }
         catch (FormatException ex) when (ex.Message.StartsWith("@index function", StringComparison.Ordinal))
         {
-            error = "EXECUTION_ERROR";
+            error = FaultCode.ExecutionError;
             detail = "Invalid @index scope.";
         }
-        catch (FormatException) { error = "INVALID_FUNCTION_CALL"; }
+        catch (FormatException) { error = FaultCode.InvalidFunctionCall; }
         catch (TimeoutException)
         {
-            error = "EXECUTION_ERROR";
+            error = FaultCode.ExecutionError;
             // Cancellation is a request, not evidence that the handler stopped.
             cancellation = execution.CancelAsync();
         }
-        catch (Exception) { error = "EXECUTION_ERROR"; }
+        catch (Exception) { error = FaultCode.ExecutionError; }
         finally { _ = ReleaseWhenStoppedAsync(operation, execution, cancellation); }
         if (authority.IsCancellationRequested) return;
         if (!_post(() =>
         {
             if (!_disposed && !generation.IsCancellationRequested && (surface == null || _surfaces().Contains(surface)))
-                Reply(id, value, error, detail);
+                Reply(id, value, error, detail, surface);
         })) Interlocked.Increment(ref _droppedReplies);
     }
 
@@ -286,13 +293,13 @@ internal sealed class VersionOneSession : IDisposable
     private int _droppedReplies;
     internal int DroppedReplies => Volatile.Read(ref _droppedReplies);
 
-    private void Reply(string id, JsonNode? value, string? code, string? detail = null)
+    private void Reply(string id, JsonNode? value, FaultCode? code, string? detail = null, SurfaceContext? owner = null)
     {
         var response = new JsonObject { ["functionCallId"] = id };
         if (code == null) response["value"] = value;
-        else response["error"] = new JsonObject { ["code"] = code, ["message"] = detail ?? (code == "EXECUTION_ERROR"
+        else response["error"] = new JsonObject { ["code"] = code.Value.Wire(), ["message"] = detail ?? (code == FaultCode.ExecutionError
             ? "An error occurred during function execution." : "Function call rejected.") };
-        if (!Send("rendererFunctionResponse", response)) Interlocked.Increment(ref _droppedReplies);
+        if (!Send("rendererFunctionResponse", response, owner)) Interlocked.Increment(ref _droppedReplies);
     }
 
     internal void Reset()

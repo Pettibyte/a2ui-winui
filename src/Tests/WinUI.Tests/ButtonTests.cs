@@ -35,7 +35,7 @@ internal static class ButtonTests
                 OpenUrl = uri => { opened.Add(uri); return true; },
             });
         // Test-only local action function. The shared session routes the call here.
-        router.Catalog!.RegisterAction(NativeCatalog.Basic, "incrementCounter", (data, args) =>
+        router.Catalog!.RegisterAction(CardHarness.FixtureId, "incrementCounter", (data, args) =>
         {
             var path = args["path"]!.GetValue<string>();
             var step = args["step"]!.GetValue<int>();
@@ -54,7 +54,7 @@ internal static class ButtonTests
         {
             if (surface?.Id == id) { panel.Children.Remove(surface.Root); surface = null; }
         };
-        router.Push(fixture);
+        router.PushFixture(fixture);
         Check(errors.Count == 0, "mount errors: " + string.Join(',', errors));
         var current = surface ?? throw new InvalidOperationException("No surface created");
         var tree = current.Tree ?? throw new InvalidOperationException("Nothing mounted");
@@ -104,7 +104,7 @@ internal static class ButtonTests
         }
         await CaptureAsync(current.Root, "before");
 
-        router.Push(updates[0]);
+        router.PushFixture(updates[0]);
         var label = (TextBlock)Need(tree, "btn_default_text").View;
         Check(label.Text == "Send" && AutomationProperties.GetName(def) == "Send", "model update refreshes child and inferred name");
         await CaptureAsync(current.Root, "after");
@@ -130,9 +130,12 @@ internal static class ButtonTests
         var link = (Button)Need(tree, "btn_link").View;
         Click(link);
         await SettleAsync();
-        Check(opened.Count == 0 && peer.Messages.Any(m =>
-            m["error"]?["surfaceId"]?.GetValue<string>() == "cards" &&
-            m["error"]?["message"]?.GetValue<string>() is { } message && message.Contains("openUrl")), "programmatic invocation refused");
+        var denial = JsonNode.Parse("""
+            {"version":"1.0","error":{"code":"EXPRESSION_ERROR","surfaceId":"cards","message":"openUrl requires user activation."}}
+            """);
+        Check(opened.Count == 0 && peer.Messages.Count == sent + 1 && JsonNode.DeepEquals(denial, peer.Messages.Last()),
+            "programmatic invocation must emit exactly one scoped error");
+        Console.WriteLine("DENIED: " + peer.Messages.Last().ToJsonString());
         gesture = true;
         Click(link);
         Check(await UntilAsync(() => opened.Count == 1 ? opened[0] : null, "authorized gesture") == new Uri("https://example.com"), "authorized gesture opens");
@@ -147,15 +150,15 @@ internal static class ButtonTests
             "programmatic invocation also fails closed");
         await SettleAsync();
         Check(peer.Messages.Count == sent, "invalid check blocks action");
-        router.Push(updates[3]);
+        router.PushFixture(updates[3]);
         Check(gated.Checks.IsValid && ((Button)gated.View).IsEnabled, "recovered check");
         Click((Button)gated.View);
         await UntilAsync(() => peer.Messages.FirstOrDefault(m => m["action"]?["name"]?.GetValue<string>() == "submit"), "submit event");
 
         // Reactive accessibility updates after the interaction tests.
-        router.Push(updates[1]);
+        router.PushFixture(updates[1]);
         Check(AutomationProperties.GetAccessibilityView(dynamicButton) == AccessibilityView.Raw, "hidden binding updates");
-        router.Push(updates[2]);
+        router.PushFixture(updates[2]);
         Check(AutomationProperties.GetName(dynamicButton) == "Unmute Audio", "label binding updates");
 
         // Safety: the disclosure policy refuses the envelope, so nothing is sent.
@@ -177,7 +180,7 @@ internal static class ButtonTests
             !peer.Messages.Any(m => m["action"]?["sourceComponentId"]?.GetValue<string>() == "btn_fail"), "halt without event, view mounted");
 
         // Teardown: deletion removes the view and every subscription.
-        router.Push(updates[4]);
+        router.PushFixture(updates[4]);
         Check(surface == null && panel.Children.Count == 0 && current.Data.SubscriptionCount == 0 && errors.Count == 0, "delete teardown");
         router.ResetAll();
         Console.WriteLine("PASS: Button variants, actions, gesture, checks, accessibility and teardown");
@@ -204,7 +207,7 @@ internal static class ButtonTests
         return null;
     }
 
-    private static void Click(Button button)
+    internal static void Click(Button button)
     {
         var peer = FrameworkElementAutomationPeer.CreatePeerForElement(button);
         ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)!).Invoke();

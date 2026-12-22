@@ -6,7 +6,7 @@ using A2UI.WinUI.Expressions;
 using A2UI.WinUI.Protocol;
 using Xunit;
 
-public sealed class CatalogTests
+public sealed class CatalogTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private static readonly string Root = typeof(CatalogTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
         .Single(attribute => attribute.Key == "A2UICorpus").Value!;
@@ -65,6 +65,7 @@ public sealed class CatalogTests
     [Theory, MemberData(nameof(Rows))]
     public void Schema(int ordinal, string name)
     {
+        output.WriteLine(new Receipt.Indexed(ordinal, name).Json());
         var t = Cases[ordinal]!["case"]!;
         Assert.Equal(name, t["name"]!.GetValue<string>());
         if ((string?)Cases[ordinal]!["suite"] == "core/functions.yaml") { Function(t); return; }
@@ -185,7 +186,7 @@ public sealed class CatalogTests
                             Assert.True(JsonNode.DeepEquals(metadata, catalog.Components[type]!["metadata"]));
                         break;
                     case "validComponents": case "invalidComponents":
-                        var schema = new BasicSchema(catalog.Id, (id, _) => id != catalog.Id);
+                        var schema = new BasicSchema(catalog.Id, (id, _) => id != catalog.Id, localFunctions: catalog.Functions);
                         foreach (var item in value!.AsArray())
                         {
                             var component = item!.AsObject();

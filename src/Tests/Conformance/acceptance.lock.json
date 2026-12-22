@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "projections": {
+    "bindings": 36,
+    "expressions": 105,
+    "format": 5,
+    "regex": 29,
+    "shared_checks": 6,
+    "shared_views": 24,
+    "topology": 49
+  },
+  "fixtures": "f1b444d6418ce6e9da391ba4fa0a1823f90c09d58cf4df6c7bdcf6641901c2d1",
+  "provenance": "cbb11fbd4df8226fba47739b9783c5ad26f8bc43aa374d459b15ac653189479b",
+  "catalog": "ec812e21c7cbe1482601b941ceae11e9521db497679cef8ab0e48451b07257de",
+  "cards": "a8dfc699d4f3f3d26d825108bf80a6ded2ba6ed4de0c8c49b8487752a94b4d91",
+  "cases": "f6cdf9627cab5a4a24fe345c1dc2da620c94d1f98e2cd65a052607718e1594ee",
+  "offline": "4d09dc23efb4ea6c581de0419060e6e16000472f569c2be7ab6c4fffd1fc17d3",
+  "expanded": "fd6ed475d43c4d55706ae9f0c14fd8239e99d6f7043c9b3e45a89f65b41f9c85"
+}

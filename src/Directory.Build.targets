@@ -13,4 +13,20 @@
   <ItemGroup Condition="'$(IsPackable)' == 'true'">
     <None Include="$(MSBuildThisFileDirectory)README.md;$(MSBuildThisFileDirectory)LICENSE;$(MSBuildThisFileDirectory)THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/" />
   </ItemGroup>
+  <!-- Bind the renderer and each standalone test binary to its build inputs, even when replayed without rebuilding. -->
+  <Target Name="StampStandaloneSources" BeforeTargets="GetAssemblyAttributes"
+          Condition="'$(MSBuildProjectName)' == 'A2UI.WinUI' or '$(MSBuildProjectName)' == 'Contract.Tests' or '$(MSBuildProjectName)' == 'WinUI.Tests'">
+    <ItemGroup>
+      <_A2UISource Include="$(MSBuildThisFileDirectory)**/*"
+                   Exclude="$(MSBuildThisFileDirectory)**/bin/**;$(MSBuildThisFileDirectory)**/obj/**;$(MSBuildThisFileDirectory)**/__pycache__/**;$(MSBuildThisFileDirectory)**/.git/**" />
+      <_A2UISource Condition="'$(MSBuildProjectName)' == 'A2UI.WinUI'"
+                   Remove="$(MSBuildThisFileDirectory)Tests/**;$(MSBuildThisFileDirectory)Sample/**" />
+    </ItemGroup>
+    <GetFileHash Files="@(_A2UISource)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="_A2UIHashed" />
+    </GetFileHash>
+    <ItemGroup>
+      <AssemblyMetadata Include="A2UISource/$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)', '%(_A2UIHashed.FullPath)'))" Value="%(_A2UIHashed.FileHash)" />
+    </ItemGroup>
+  </Target>
 </Project>

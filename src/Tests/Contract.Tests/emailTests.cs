@@ -6,7 +6,7 @@ using A2UI.WinUI.DataModel;
 using A2UI.WinUI.Expressions;
 using Xunit;
 
-public sealed class emailTests
+public sealed class emailTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private const string Basic = PureFunctions.Basic;
     private const string Invalid = """
@@ -87,6 +87,10 @@ public sealed class emailTests
         var actual = new Evaluation(model, new("/"), Basic, Registry()).Resolve(call)!;
         Assert.True(JsonNode.DeepEquals(expected, actual), actual.ToJsonString());
         Assert.Equal(expected["valid"]!.GetValue<bool>(), ValidationResult.Boolean(actual));
+        CardInput.Record(output, "email", "addresses.json", new JsonObject
+        {
+            ["call"] = call.DeepClone(), ["result"] = expected.DeepClone(),
+        });
     }
 
     [Fact]
@@ -109,13 +113,19 @@ public sealed class emailTests
     [Fact]
     public void TypedFailureKeepsCodeAndMessageThroughTheCheckOwner()
     {
-        // Frozen precedence: the function message wins; the CheckRule message is fallback only.
-        var state = ValidationResult.From(Resolve(Call("bad")), "Must be a valid email address.");
+        const string rule = "Must be a valid email address.";
+        var result = Resolve(Call("bad"));
+        var state = ValidationResult.From(result, rule, isFunctionCall: true);
         Assert.False(state.Valid);
         Assert.Equal("error", state.Severity);
-        Assert.Equal("Please enter a valid email address (e.g. user@example.com).", state.Message);
+        Assert.Equal(rule, state.Message);
+        Assert.Equal(rule, state.Details["message"]!.GetValue<string>());
         Assert.Equal("INVALID_EMAIL", state.Details["code"]!.GetValue<string>());
-        var pass = ValidationResult.From(Resolve(Call("a@b.co")), null);
+        const string original = "Please enter a valid email address (e.g. user@example.com).";
+        Assert.Equal(original, result["message"]!.GetValue<string>());
+        Assert.Equal(original, ValidationResult.From(result, null, isFunctionCall: true).Message);
+        Assert.Equal(original, ValidationResult.From(result, rule, isFunctionCall: false).Message);
+        var pass = ValidationResult.From(Resolve(Call("a@b.co")), rule, isFunctionCall: true);
         Assert.True(pass.Valid);
         Assert.Null(pass.Message);
     }

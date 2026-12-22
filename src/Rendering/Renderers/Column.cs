@@ -47,7 +47,7 @@ internal static class ColumnAdapter
         {
             int row = grid.RowDefinitions.Count;
             rows[index] = row;
-            grid.RowDefinitions.Add(new RowDefinition { Height = RowHeight(mount.Children[index]) });
+            grid.RowDefinitions.Add(new RowDefinition { Height = mount.Children[index].Omitted ? new GridLength(0) : RowHeight(mount.Children[index]) });
             var view = mount.Children[index].View;
             view.HorizontalAlignment = align switch
             {
@@ -69,13 +69,16 @@ internal static class ColumnAdapter
             grid.RowDefinitions.Clear();
             grid.Children.Clear();
             int count = mount.Children.Count;
+            bool hasChild = false;
             if (justify is "end" or "center" or "spaceEvenly") AddSpacer(1);
             if (justify == "spaceAround" && count > 0) AddSpacer(0.5);
             for (int i = 0; i < count; i++)
             {
+                if (mount.Children[i].View.Visibility == Visibility.Collapsed &&
+                    (!mount.Children[i].Pending || justify is "spaceBetween" or "spaceAround" or "spaceEvenly")) continue;
+                if (hasChild && justify is "spaceBetween" or "spaceAround" or "spaceEvenly") AddSpacer(1);
                 AddChild(i);
-                if (i + 1 < count && justify is "spaceBetween" or "spaceAround" or "spaceEvenly")
-                    AddSpacer(1);
+                hasChild = true;
             }
             if (justify == "spaceAround" && count > 0) AddSpacer(0.5);
             if (justify is "center" or "spaceEvenly") AddSpacer(1);

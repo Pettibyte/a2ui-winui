@@ -147,13 +147,13 @@ public sealed class SessionTests
             },
         };
         using var session = new VersionOneSession(host, Inline, () => [surface]);
-        session.Report("same", "VALIDATION_FAILED");
+        session.Report("same", FaultCode.ValidationFailed);
         Assert.Empty(peer.Messages);
         permit = true;
-        session.Report("same", "VALIDATION_FAILED");
+        session.Report("same", FaultCode.ValidationFailed);
         Assert.Equal("/", peer.Messages.Single()["error"]!["path"]!.GetValue<string>());
         surface.Data.Write("/name", "secret");
-        session.Report("same", "INTEGRITY_ERROR");
+        session.Report("same", FaultCode.IntegrityError);
         Assert.Single(peer.Messages);
         Assert.Equal("Ada", peer.Metadata!["a2uiRendererDataModel"]!["surfaces"]!["same"]!["name"]!.GetValue<string>());
     }

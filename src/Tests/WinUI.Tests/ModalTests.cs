@@ -44,7 +44,7 @@ internal static class ModalTests
         VersionedSurface? surface = null;
         router.VersionedCreated += current => { surface = current; panel.Children.Add(current.Root); };
         router.SurfaceDeleted += (_, _) => panel.Children.Clear();
-        router.Push(Fixture("modal_open.jsonl"));
+        router.PushFixture(Fixture("modal_open.jsonl"));
         panel.UpdateLayout();
         var created = surface ?? throw new InvalidOperationException("surface not created");
         var trigger = (Button)((Border)created.Root).Child;
@@ -160,7 +160,7 @@ internal static class ModalTests
         VersionedSurface? surface = null;
         router.VersionedCreated += current => { surface = current; panel.Children.Add(current.Root); };
         router.SurfaceDeleted += (_, _) => panel.Children.Clear();
-        router.Push(Fixture("modal_label.jsonl"));
+        router.PushFixture(Fixture("modal_label.jsonl"));
         panel.UpdateLayout();
         var created = surface ?? throw new InvalidOperationException("label surface not created");
         var wrapper = (Button)((Border)created.Root).Child;
@@ -212,7 +212,7 @@ internal static class ModalTests
         return null;
     }
 
-    private static async Task<ContentDialog> WaitForDialogAsync(FrameworkElement content)
+    internal static async Task<ContentDialog> WaitForDialogAsync(FrameworkElement content)
     {
         ContentDialog? dialog = null;
         await WaitAsync("content hosted in a dialog", () => (dialog = FindDialog(content)) != null);
@@ -269,7 +269,7 @@ internal static class ModalTests
         throw new InvalidOperationException($"close button not found among {buttons.Length}: {string.Join(",", names)}");
     }
 
-    private static async Task WaitAsync(string what, Func<bool> condition)
+    internal static async Task WaitAsync(string what, Func<bool> condition)
     {
         var deadline = DateTime.UtcNow.Add(Timeout);
         while (!condition())
@@ -279,7 +279,7 @@ internal static class ModalTests
         }
     }
 
-    private static IEnumerable<T> Descendants<T>(DependencyObject parent) where T : DependencyObject
+    internal static IEnumerable<T> Descendants<T>(DependencyObject parent) where T : DependencyObject
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
         {

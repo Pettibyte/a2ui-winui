@@ -1,5 +1,4 @@
 // Pinned full-corpus checks: dotnet test Tests/Contract.Tests -p:A2UICorpus=<absolute import directory>.
-#if A2UI_CORPUS
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
@@ -7,13 +6,15 @@ using A2UI.WinUI.Protocol;
 using A2UI.WinUI.Expressions;
 using Xunit;
 
-public sealed class CorpusTests
+public sealed class CorpusTests(Xunit.Abstractions.ITestOutputHelper output)
 {
+#if A2UI_CORPUS
     private static readonly string Root = typeof(CorpusTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
         .Single(attribute => attribute.Key == "A2UICorpus").Value!;
 
     private static JsonObject Lock => JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "upstream.lock.json")))!.AsObject();
 
+#endif
     public static IEnumerable<object[]> RendererIdentity()
     {
         using var stream = File.OpenRead(typeof(VersionedEnvelope).Assembly.Location);
@@ -26,9 +27,11 @@ public sealed class CorpusTests
     [MemberData(nameof(RendererIdentity))]
     public void LoadedRenderer(string first, string last)
     {
+        output.WriteLine(new Receipt.Renderer(first + last).Json());
         Assert.Equal(first + last, string.Concat(RendererIdentity().Single()));
     }
 
+#if A2UI_CORPUS
     [Fact]
     public void PinnedInputsMatchCommittedChecksumsAndCaseCounts()
     {
@@ -54,7 +57,7 @@ public sealed class CorpusTests
     public static IEnumerable<object[]> Expressions()
     {
         var cases = JsonNode.Parse(File.ReadAllText(Path.Combine(Root, "expressions.json")))!.AsArray();
-        Assert.Equal(105, cases.Count);
+        Assert.Equal(IntegrationEvidence.AcceptedRows("expressions"), cases.Count);
         for (var i = 0; i < cases.Count; i++)
             yield return [i, cases[i]!["name"]!.GetValue<string>(), cases[i]!.ToJsonString()];
     }
@@ -63,6 +66,7 @@ public sealed class CorpusTests
     [MemberData(nameof(Expressions))]
     public void ExpressionSyntax(int ordinal, string name, string json)
     {
+        output.WriteLine(new Receipt.Indexed(ordinal, name).Json());
         var test = JsonNode.Parse(json)!;
         Assert.Equal(name, test["name"]!.GetValue<string>());
         Assert.InRange(ordinal, 0, 104);
@@ -94,7 +98,7 @@ public sealed class CorpusTests
     {
         using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Root, "bindings.json")));
         var cases = document.RootElement;
-        Assert.Equal(36, cases.GetArrayLength());
+        Assert.Equal(IntegrationEvidence.AcceptedRows("bindings"), cases.GetArrayLength());
         for (var i = 0; i < cases.GetArrayLength(); i++)
         {
             var json = cases[i].GetRawText();
@@ -111,6 +115,7 @@ public sealed class CorpusTests
     [MemberData(nameof(BindingCases))]
     public void SharedBinding(int ordinal, string name, string digest, string json)
     {
+        output.WriteLine(new Receipt.Binding(ordinal, name, digest).Json());
         Assert.InRange(ordinal, 0, 35);
         Assert.Equal(digest, BindingDigest(json));
         var test = JsonNode.Parse(json)!;
@@ -139,7 +144,7 @@ public sealed class CorpusTests
     public static IEnumerable<object[]> FormatCases()
     {
         var cases = JsonNode.Parse(File.ReadAllText(Path.Combine(Root, "format.json")))!.AsArray();
-        Assert.Equal(5, cases.Count);
+        Assert.Equal(IntegrationEvidence.AcceptedRows("format"), cases.Count);
         for (var i = 0; i < cases.Count; i++)
             yield return [i, cases[i]!["name"]!.GetValue<string>(), cases[i]!.ToJsonString()];
     }
@@ -148,6 +153,7 @@ public sealed class CorpusTests
     [MemberData(nameof(FormatCases))]
     public void FormatString(int ordinal, string name, string json)
     {
+        output.WriteLine(new Receipt.Indexed(ordinal, name).Json());
         Assert.InRange(ordinal, 0, 4);
         var test = JsonNode.Parse(json)!;
         Assert.Equal(name, test["name"]!.GetValue<string>());
@@ -163,7 +169,7 @@ public sealed class CorpusTests
     public static IEnumerable<object[]> RegexCases()
     {
         var cases = JsonNode.Parse(File.ReadAllText(Path.Combine(Root, "regex.json")))!.AsArray();
-        Assert.Equal(29, cases.Count);
+        Assert.Equal(IntegrationEvidence.AcceptedRows("regex"), cases.Count);
         for (var i = 0; i < cases.Count; i++)
             yield return [i, cases[i]!["name"]!.GetValue<string>(), cases[i]!.ToJsonString()];
     }
@@ -172,6 +178,7 @@ public sealed class CorpusTests
     [MemberData(nameof(RegexCases))]
     public void RegexDialect(int ordinal, string name, string json)
     {
+        output.WriteLine(new Receipt.Indexed(ordinal, name).Json());
         var test = JsonNode.Parse(json)!;
         Assert.InRange(ordinal, 0, 28);
         Assert.Equal(name, test["name"]!.GetValue<string>());
@@ -191,7 +198,7 @@ public sealed class CorpusTests
     {
         var cases = JsonNode.Parse(File.ReadAllText(Path.Combine(Root, "topology.json")),
             documentOptions: new() { MaxDepth = 128 })!.AsArray();
-        Assert.Equal(49, cases.Count);
+        Assert.Equal(IntegrationEvidence.AcceptedRows("topology"), cases.Count);
         for (var i = 0; i < cases.Count; i++)
         {
             var test = cases[i]!["case"]!;
@@ -203,6 +210,7 @@ public sealed class CorpusTests
     [MemberData(nameof(Topologies))]
     public void Topology(int ordinal, string name, string json)
     {
+        output.WriteLine(new Receipt.Indexed(ordinal, name).Json());
         var test = JsonNode.Parse(json, documentOptions: new() { MaxDepth = 128 })!;
         Assert.InRange(ordinal, 0, 48);
         Assert.Equal(name, test["name"]!.GetValue<string>());
@@ -234,7 +242,7 @@ public sealed class CorpusTests
     {
         var files = Lock["sha256"]!.AsObject().Select(pair => pair.Key)
             .Where(path => path.StartsWith("catalogs/basic/v1/examples/", StringComparison.Ordinal)).ToArray();
-        Assert.Equal(43, files.Length);
+        Assert.Equal(Lock["examples"]!.GetValue<int>(), files.Length);
         return files.Select(path => new object[] { Path.GetFileName(path) });
     }
 
@@ -242,6 +250,7 @@ public sealed class CorpusTests
     [MemberData(nameof(Examples))]
     public void BasicExampleEnvelopes(string file)
     {
+        output.WriteLine(new Receipt.Parse(file).Json());
         var path = "catalogs/basic/v1/examples/" + file;
         var messages = JsonNode.Parse(File.ReadAllText(Path.Combine(Root, path)))!["messages"]!.AsArray();
         Assert.NotEmpty(messages);
@@ -251,7 +260,16 @@ public sealed class CorpusTests
         {
             var envelope = Assert.IsType<VersionedEnvelope>(parsed[i]);
             var operation = messages[i]!.AsObject().Single(pair => pair.Key != "version");
-            Assert.Equal(operation.Key, envelope.Operation);
+            Assert.Equal(operation.Key, envelope.Operation switch
+            {
+                EnvelopeOperation.CreateSurface => "createSurface",
+                EnvelopeOperation.DeleteSurface => "deleteSurface",
+                EnvelopeOperation.UpdateComponents => "updateComponents",
+                EnvelopeOperation.UpdateDataModel => "updateDataModel",
+                EnvelopeOperation.CallRendererFunction => "callRendererFunction",
+                EnvelopeOperation.AgentFunctionResponse => "agentFunctionResponse",
+                _ => throw new InvalidOperationException(),
+            });
             Assert.True(JsonNode.DeepEquals(operation.Value, envelope.Body));
         }
     }
@@ -260,6 +278,7 @@ public sealed class CorpusTests
     [MemberData(nameof(Examples))]
     public void BasicExampleComponentSchemas(string file)
     {
+        output.WriteLine(new Receipt.Schema(file).Json());
         var path = "catalogs/basic/v1/examples/" + file;
         var messages = JsonNode.Parse(File.ReadAllText(Path.Combine(Root, path)))!["messages"]!.AsArray();
         Assert.NotEmpty(messages);
@@ -272,5 +291,5 @@ public sealed class CorpusTests
                 Assert.True(schema.Component(component!.AsObject()), $"{path}: {component["id"]} ({component["component"]})");
         }
     }
-}
 #endif
+}

@@ -1,0 +1,116 @@
+using System.Text.Json.Nodes;
+using A2UI.WinUI.Hosting;
+using A2UI.WinUI.Protocol;
+using Xunit;
+
+public class GraphTests
+{
+    private static readonly Dictionary<string, string[]> Tree = new() { ["r"] = ["a"], ["a"] = [] };
+
+    private static void Check(GraphDiagnostic? result, GraphIssue issue, string id, string message)
+    {
+        Assert.NotNull(result);
+        Assert.Equal(issue, result.Issue);
+        Assert.Equal(id, result.ComponentId);
+        Assert.Equal(message, result.Message);
+        var integrity = Assert.Throws<SurfaceFault>(() => VersionedSurface.GraphFallback(result, false, false, true));
+        Assert.Equal(issue, integrity.GraphIssue);
+        Assert.Equal(("INTEGRITY_ERROR", message, false), (integrity.Code, integrity.Message, integrity.RejectedReplacement));
+        if (issue is GraphIssue.Cycle or GraphIssue.SelfReference)
+        {
+            var fallback = VersionedSurface.GraphFallback(result, false, true, false);
+            Assert.Equal(("CYCLIC_REFERENCE", "Circular component reference."), (fallback.Code, fallback.Message));
+            foreach (var replacing in new[] { false, true })
+            {
+                var strict = Assert.Throws<SurfaceFault>(() => VersionedSurface.GraphFallback(result, true, false, replacing));
+                Assert.Equal(("RECURSION_LIMIT_EXCEEDED", "Circular reference detected at root", replacing),
+                    (strict.Code, strict.Message, strict.RejectedReplacement));
+                Assert.Equal(replacing ? "IntegrityError" : "RecursionError", strict.Category);
+            }
+        }
+        else
+        {
+            var strict = Assert.Throws<SurfaceFault>(() => VersionedSurface.GraphFallback(result, true, true, false));
+            Assert.Equal(("INTEGRITY_ERROR", message), (strict.Code, strict.Message));
+        }
+    }
+
+    [Fact]
+    public void ClosedAndStreamingPolicies()
+    {
+        Check(ComponentGraph.Check(Tree, "x", 1, true), GraphIssue.MissingRoot, "x", "Missing root component");
+        Assert.Null(ComponentGraph.Check(Tree, "x", 1, false));
+        var missing = new Dictionary<string, string[]> { ["r"] = ["late"] };
+        Check(ComponentGraph.Check(missing, "r", 1, true), GraphIssue.Dangling, "late", "Dangling reference: component references non-existent component 'late'");
+        Assert.Null(ComponentGraph.Check(missing, "r", 1, false));
+        var orphan = new Dictionary<string, string[]>(Tree) { ["x"] = [] };
+        Check(ComponentGraph.Check(orphan, "r", 1, true), GraphIssue.Unreachable, "x", "Component 'x' is not reachable from 'r'");
+        Assert.Null(ComponentGraph.Check(orphan, "r", 1, true, true));
+        orphan["x"] = ["x"];
+        Check(ComponentGraph.Check(orphan, "r", 1, false), GraphIssue.SelfReference, "x", "Self-reference detected");
+        Check(ComponentGraph.Check(orphan, "r", 1, true, true), GraphIssue.SelfReference, "x", "Self-reference detected");
+        var cycle = new Dictionary<string, string[]>(Tree) { ["a"] = ["r"] };
+        Check(ComponentGraph.Check(cycle, "r", 2, true), GraphIssue.Cycle, "r", "Circular component reference");
+    }
+
+    [Theory]
+    [InlineData(true, "late", " in field 'slots[0]'")]
+    [InlineData(false, "late", "")]
+    [InlineData(true, "late'id", "")]
+    public void DocumentFieldAnnotation(bool strict, string child, string suffix)
+    {
+        var catalog = JsonNode.Parse("""
+            {"catalogId":"custom","components":{"Stack":{"type":"object","properties":{
+              "id":{"type":"string"},"component":{"const":"Stack"},
+              "slots":{"type":"array","items":{"$ref":"common_types.json#/$defs/ComponentId"}}
+            },"required":["component","slots"]}}}
+            """)!.AsObject();
+        var validator = new DocumentValidator([CatalogSchema.Read(catalog)]);
+        var messages = JsonNode.Parse("""
+            [{"version":"1.0","createSurface":{"surfaceId":"s","catalogId":"custom",
+              "components":[{"id":"root","component":"Stack","slots":[]}]}}]
+            """)!.AsArray();
+        var slots = messages[0]!["createSurface"]!["components"]![0]!["slots"]!.AsArray();
+        slots.Add(child);
+        var fault = validator.AcceptBatch(messages, strict);
+        Assert.NotNull(fault);
+        Assert.Equal("VALIDATION_FAILED", fault.Code);
+        Assert.Equal($"Dangling reference: component references non-existent component '{child}'{suffix}", fault.Message);
+        slots.Clear();
+        Assert.Null(validator.AcceptBatch(messages, strict));
+    }
+
+    [Fact]
+    public void DocumentDistinguishesInitialCycleFromRejectedUpdate()
+    {
+        var validator = new DocumentValidator([CatalogSchema.Read(BasicSchema.Builtin)]);
+        var create = JsonNode.Parse("""
+            [{"version":"1.0","createSurface":{"surfaceId":"s","catalogId":"https://a2ui.org/catalogs/basic/v1/catalog.json",
+              "components":[{"id":"root","component":"Card","child":"a"},{"id":"a","component":"Card","child":"root"}]}}]
+            """)!.AsArray();
+        Assert.Equal("Circular reference detected", validator.AcceptBatch(create, true)?.Message);
+        create[0]!["createSurface"]!["components"]![1] = JsonNode.Parse("""{"id":"a","component":"Text","text":"ok"}""");
+        Assert.Null(validator.AcceptBatch(create, true));
+        var update = JsonNode.Parse("""
+            [{"version":"1.0","updateComponents":{"surfaceId":"s",
+              "components":[{"id":"a","component":"Card","child":"root"}]}}]
+            """)!.AsArray();
+        Assert.Equal("Circular reference detected in update", validator.AcceptBatch(update, true)?.Message);
+        var components = update[0]!["updateComponents"]!["components"]!;
+        components[0]!["child"] = "a";
+        Assert.Equal("Self-reference detected", validator.AcceptBatch(update, true)?.Message);
+        // Updating only the parent still sees the last accepted Text child.
+        components[0] = JsonNode.Parse("""{"id":"root","component":"Card","child":"a"}""");
+        Assert.Null(validator.AcceptBatch(update, true));
+    }
+
+    [Fact]
+    public void DepthIncludesCachedSuffixAndLateSlot()
+    {
+        Assert.Null(ComponentGraph.Check(Tree, "r", 1, true));
+        Check(ComponentGraph.Check(Tree, "r", 0, true), GraphIssue.DepthLimit, "a", "Global recursion limit exceeded");
+        var dag = new Dictionary<string, string[]>(Tree) { ["r"] = ["a", "b"], ["a"] = ["late"], ["b"] = ["a"] };
+        Check(ComponentGraph.Check(dag, "r", 2, false), GraphIssue.DepthLimit, "a", "Global recursion limit exceeded");
+        Assert.Null(ComponentGraph.Check(dag, "r", 3, false));
+    }
+}

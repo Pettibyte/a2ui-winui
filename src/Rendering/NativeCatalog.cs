@@ -1,23 +1,32 @@
 // Case-sensitive, local-only catalog entries. Register factories before mounting a session.
 using System.Text.Json.Nodes;
 using A2UI.WinUI.Expressions;
+using A2UI.WinUI.Hosting;
+using System.Runtime.CompilerServices;
 using A2UI.WinUI.DataModel;
 using A2UI.WinUI.Protocol;
 using Microsoft.UI.Xaml;
 
 namespace A2UI.WinUI.Rendering;
 
-/// <summary>Describes a native factory, its schema checks and ordered child slots.</summary>
+/// <summary>Describes a native factory, its schema checks and ordered child slots.
+/// <see cref="Plan"/> is the host catalog seam: one consistent ordered plan, including
+/// template slots that expand from the data model. Static containers use <see cref="Children"/>
+/// or <see cref="Template"/> instead; a factory never mixes the two child paths.</summary>
 internal sealed record ComponentFactory(
     Func<JsonObject, bool> Validate,
     Func<JsonObject, IEnumerable<string>> Children,
     Func<JsonObject, MountedComponent, FrameworkElement> Create,
     Func<JsonObject, ChildTemplate?>? Template = null,
     IReadOnlySet<string>? AllowedParents = null,
-    IReadOnlySet<string>? AllowedChildren = null)
+    IReadOnlySet<string>? AllowedChildren = null,
+    Func<JsonObject, IReadOnlyList<ChildPlanEntry>>? Plan = null)
 {
+    // A template edge exists even for zero rows, so graph checks see it.
     internal IEnumerable<string> References(JsonObject def) => Template?.Invoke(def) is { } template
-        ? [template.ComponentId] : Children(def);
+        ? [template.ComponentId]
+        : Plan?.Invoke(def) is { } plan ? plan.Select(entry => entry.ComponentId)
+        : Children(def);
 }
 
 /// <summary>Template rows are scoped by index. A static list uses the factory's ordered Children instead.</summary>
@@ -32,12 +41,139 @@ internal sealed class NativeCatalog
 {
     internal const string Basic = PureFunctions.Basic;
     internal PureFunctions Functions { get; }
+    internal IReadOnlyList<Catalog> Inventory { get; private set; } = Array.Empty<Catalog>();
     // Borrow the same resolver as the legacy registry. A detached test catalog has no media authority.
     internal MediaResolver? Media { get; init; }
     private readonly Dictionary<string, Dictionary<string, ComponentFactory>> _entries = new(StringComparer.Ordinal);
 
-    private static readonly CatalogSchema BasicCatalog = CatalogSchema.Read(BasicSchema.Builtin);
-    private readonly Dictionary<string, CatalogSchema> _schemas = new(StringComparer.Ordinal) { [Basic] = BasicCatalog };
+    private readonly Dictionary<string, CatalogSchema> _schemas = new(StringComparer.Ordinal);
+
+    private ConditionalWeakTable<FrameworkElement, object> _views = new();
+    private HashSet<string> _partial = new(StringComparer.Ordinal);
+    private readonly bool _allowUnknown;
+    private readonly Dictionary<string, Catalog> _documents = new(StringComparer.Ordinal);
+
+    internal bool ClaimFallback(FrameworkElement view) =>
+        view.Parent == null && view.XamlRoot == null && _views.TryAdd(view, new object());
+
+    internal OccurrenceResolution Occurrence(JsonObject? definition, string? defaultId)
+    {
+        if (definition == null) return new(OccurrenceState.Pending, null);
+        var id = (string?)definition[EnvelopeKeys.CatalogId] ?? defaultId!;
+        var name = (string)definition["component"]!;
+        if (_entries.TryGetValue(id, out var factories) && factories.ContainsKey(name))
+            return new(OccurrenceState.Resolved, _documents.GetValueOrDefault(id)?.Components.GetValueOrDefault(name));
+        return OccurrenceResolution.Resolve(_documents.GetValueOrDefault(id)?.Components.GetValueOrDefault(name));
+    }
+
+    internal IEnumerable<string> UnboundReferences(JsonObject definition, string? defaultId)
+    {
+        var schema = _schemas.GetValueOrDefault((string?)definition[EnvelopeKeys.CatalogId] ?? defaultId!);
+        if (schema?.Components[(string)definition["component"]!] == null) return [];
+        return ChildPlanResolver.FromSchema(definition, schema.OrderedChildren(definition)).Select(p => p.ComponentId);
+    }
+
+    internal IReadOnlySet<string>? Constraint(JsonObject definition, string? defaultId, string key) =>
+        _schemas.GetValueOrDefault((string?)definition[EnvelopeKeys.CatalogId] ?? defaultId!)?.Components[(string)definition["component"]!] is { } spec
+            ? HostCatalogRegistration.Names(spec, key) : null;
+    private readonly Dictionary<(string, string), RendererFunction> _handlers = [];
+
+    internal RendererFunction? Handler(string id, string name) => _handlers.GetValueOrDefault((id, name));
+
+    // Build off to the side. Published surfaces retain the old catalog, including its evaluators.
+    internal static NativeCatalog Create(VersionOneHost host, IReadOnlyList<Catalog> additions,
+        MediaResolver? media, NativeCatalog? previous = null)
+    {
+        ArgumentNullException.ThrowIfNull(additions);
+        var result = new NativeCatalog(host) { Media = media };
+        if (previous != null) result.Import(previous);
+        var snapshot = additions.ToArray();
+        for (int i = 0; i < snapshot.Length; i++)
+        {
+            var entry = snapshot[i] ?? throw new ArgumentException($"Catalogs[{i}] must not be null.");
+            if (result.Contains(entry.Id) || entry.Id == Basic && !ReferenceEquals(entry, BasicCatalog.V1))
+                throw new ArgumentException($"Catalogs[{i}] duplicates the catalogId.");
+            result.Install(i, entry);
+        }
+        result.Inventory = Array.AsReadOnly((previous?.Inventory ?? []).Concat(snapshot).ToArray());
+        return result;
+    }
+
+    private void Import(NativeCatalog previous)
+    {
+        _views = previous._views;
+        _partial = previous._partial;
+        foreach (var pair in previous._documents) _documents.Add(pair.Key, pair.Value);
+        foreach (var (id, entries) in previous._entries)
+            _entries.Add(id, entries);
+        foreach (var (id, schema) in previous._schemas)
+            _schemas.Add(id, schema);
+        foreach (var pair in previous._handlers) _handlers.Add(pair.Key, pair.Value);
+        foreach (var pair in previous._remote) _remote.Add(pair.Key, pair.Value);
+        foreach (var pair in previous._agentSchemas) _agentSchemas.Add(pair.Key, pair.Value);
+        foreach (var pair in previous._actions) _actions.Add(pair.Key, pair.Value);
+        foreach (var pair in previous._fallback) _fallback.Add(pair.Key, pair.Value);
+        Functions.ImportExtensions(previous.Functions);
+    }
+
+    private void Install(int index, Catalog entry)
+    {
+        var schema = entry.Validate();
+        schema.FixedProperties = entry.Factories.ContainsKey;
+        var factories = HostCatalogRegistration.BuildComponents(index, schema,
+            new(entry.ToJson(), entry.Builders), _views, entry.Factories, _partial.Contains(entry.Id) && entry.Id != Basic);
+        _documents.Add(entry.Id, entry);
+        _entries.Add(entry.Id, factories);
+        _schemas.Add(entry.Id, schema);
+        foreach (var (name, bind) in entry.Strategies)
+        {
+            bind(Functions, entry.Id);
+            if (!Functions.Contains(entry.Id, name)) throw new ArgumentException($"Missing function binding: {name}.");
+        }
+        foreach (var (name, implementation) in entry.Handlers)
+        {
+            var declaration = schema.Functions[name]!.AsObject();
+            var callers = CallerPolicy.Parse((string?)declaration["allowedCallers"]);
+            if (implementation.AgentRoute is { } route)
+            {
+                if (callers != Callers.RendererOnly)
+                    throw new ArgumentException($"Agent route cannot implement inbound functions/{name}.");
+                DeclareAgentFunction(entry.Id, name, route);
+                continue;
+            }
+            JsonNode? Execute(JsonObject args)
+            {
+                try { return implementation.Execute!(args.DeepClone().AsObject())?.DeepClone(); }
+                catch (Exception) { throw new FormatException("Local function failed."); }
+            }
+            Functions.Register(entry.Id, name, (_, args) => Execute(args), callers,
+                (bool?)declaration["requiresUserActivation"] == true);
+            if (callers != Callers.RendererOnly)
+                _handlers.Add((entry.Id, name), new(_ => true, (args, _) => ValueTask.FromResult(Execute(args)), AgentAllowed: true));
+        }
+    }
+
+    internal JsonObject Capabilities(VersionOneSession session, bool inline)
+    {
+        bool Supported(CatalogSchema schema)
+        {
+            if (schema.Components.Any(p => !_entries.TryGetValue(schema.Id, out var factories) || !factories.ContainsKey(p.Key)))
+                return false;
+            foreach (var (name, declaration) in schema.Functions)
+            {
+                var callers = CallerPolicy.Parse((string?)declaration!["allowedCallers"]);
+                if (callers != Callers.AgentOnly)
+                {
+                    var route = Route(schema.Id, name);
+                    if (route == FunctionRoute.Unavailable || route != FunctionRoute.Local && !_connected) return false;
+                }
+                if (callers != Callers.RendererOnly &&
+                    Handler(schema.Id, name) == null && !session.HasHandler(schema.Id, name)) return false;
+            }
+            return true;
+        }
+        return CatalogSchema.Capabilities(_schemas.Values.Where(Supported), ProtocolVersions.V1, inline);
+    }
 
     internal string? ProtocolOf(string id) => _schemas.GetValueOrDefault(id)?.Version;
 
@@ -51,17 +187,49 @@ internal sealed class NativeCatalog
     {
         var ids = _schemas.ToDictionary(p => p.Key, p => (CatalogSchema?)p.Value, StringComparer.Ordinal);
         foreach (var key in _entries.Keys) ids.TryAdd(key, null);
-        return new SurfaceCatalogs(surfaceId, defaultId, ids);
+        return new SurfaceCatalogs(surfaceId, defaultId, ids, HasRoute, _allowUnknown);
     }
 
-    internal NativeCatalog(FunctionEnvironment? environment = null, ComponentFactory? textFactory = null)
+    private bool HasRoute(string id, string name) => Route(id, name) != FunctionRoute.Unavailable;
+
+    private FunctionRoute Route(string id, string name)
     {
-        Functions = new(environment ?? new(System.Globalization.CultureInfo.CurrentCulture, TimeZoneInfo.Local, TimeProvider.System));
-        Register(Basic, "Text", textFactory ?? Renderers.Text.Factory);
+        if (!Contains(id) || EnvelopeKeys.Reserved(name) || !Identifier.Valid(name)) return FunctionRoute.Unavailable;
+        if (Functions.Contains(id, name) || _actions.ContainsKey((id, name))) return FunctionRoute.Local;
+        if (_remote.ContainsKey((id, name)) || _agentSchemas.ContainsKey((id, name))) return FunctionRoute.ExplicitAgent;
+        return _fallback.GetValueOrDefault(id, _protocolFallback) ? FunctionRoute.ProtocolAgent : FunctionRoute.Unavailable;
+    }
+
+    // Explicit inbound handlers cannot widen a host catalog's caller policy.
+    internal bool AllowsAgent(string id, string name, JsonObject call, string? surfaceCatalog)
+    {
+        if (_schemas.GetValueOrDefault(id) is not { HostOwned: true } host) return true;
+        if (host.Functions[name] is not JsonObject declaration ||
+            CallerPolicy.Parse((string?)declaration["allowedCallers"]) == Callers.RendererOnly ||
+            (bool?)declaration["requiresUserActivation"] == true) return false;
+
+        var common = new BasicSchema(surfaceCatalog, (catalog, function) =>
+            _schemas.GetValueOrDefault(catalog)?.Functions[function] != null || Functions.Contains(catalog, function));
+        try { return host.MatchHostCall(declaration, call, common); }
+        catch (Exception ex) when (ex is FormatException or System.Text.RegularExpressions.RegexMatchTimeoutException)
+        {
+            return false;
+        }
+    }
+
+    private NativeCatalog(VersionOneHost host)
+    {
+        Functions = new(new(host.Locale, host.TimeZone, host.Clock), standaloneBuiltins: false);
+        _connected = host.Peer != null && host.AllowDisclosure != null;
+        _protocolFallback = _connected && host.AgentRouting == AgentRoutingMode.ProtocolFallback;
+        _partial = new(host.PartialCatalogIds, StringComparer.Ordinal);
+        _allowUnknown = host.AllowUnknownComponents;
     }
 
     internal void Register(string catalog, string name, ComponentFactory factory)
     {
+        if (catalog == Basic || _documents.ContainsKey(catalog))
+            throw new InvalidOperationException("Cannot register a factory outside its catalog.");
         if (!_entries.TryGetValue(catalog, out var entries))
             _entries.Add(catalog, entries = new(StringComparer.Ordinal));
         entries.Add(name, factory);
@@ -84,26 +252,34 @@ internal sealed class NativeCatalog
     internal Func<SurfaceData, JsonObject, JsonNode?>? ActionFor(string? id, string name) =>
         id == null ? null : _actions.GetValueOrDefault((id, name));
 
-    private readonly HashSet<string> _fallback = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, bool> _fallback = new(StringComparer.Ordinal);
+    private readonly bool _connected;
+    private readonly bool _protocolFallback;
 
     // Opt in by trusted host configuration only. Never enable fallback from wire data.
     internal void ConfigureRouting(string id, JsonObject? declarations, bool allowUndeclared)
     {
+        if (_fallback.TryGetValue(id, out var current) && current != allowUndeclared)
+            throw new ArgumentException("Conflicting catalog routing policies.", nameof(allowUndeclared));
         if (declarations != null)
         {
             var schema = CatalogSchema.Read(new JsonObject { ["functions"] = declarations.DeepClone() }, id);
             foreach (var entry in schema.Functions)
+                if (_remote.ContainsKey((id, entry.Key)) || _agentSchemas.ContainsKey((id, entry.Key)) ||
+                    _actions.ContainsKey((id, entry.Key)) || Functions.Contains(id, entry.Key))
+                    throw new ArgumentException("Conflicting function route.", nameof(declarations));
+            foreach (var entry in schema.Functions)
                 _agentSchemas.Add((id, entry.Key), entry.Value!.AsObject());
         }
         _entries.TryAdd(id, new(StringComparer.Ordinal));
-        if (allowUndeclared) _fallback.Add(id);
+        _fallback[id] = allowUndeclared;
     }
 
-    // Only explicitly approved agent functions are accepted. Unknown names never become RPCs.
+    // Explicit validation takes priority over implicit routing.
     internal void DeclareAgentFunction(string catalog, string name, Func<JsonObject, bool> valid)
     {
         if (!ExpressionTemplate.Identifier(name) || Functions.Contains(catalog, name) ||
-            catalog == Basic && BasicSchema.HasFunction(name))
+            _agentSchemas.ContainsKey((catalog, name)) || _actions.ContainsKey((catalog, name)))
             throw new ArgumentException("Invalid or reserved function.", nameof(name));
         _entries.TryAdd(catalog, new(StringComparer.Ordinal));
         _remote.Add((catalog, name), valid);
@@ -112,14 +288,26 @@ internal sealed class NativeCatalog
     internal JsonObject RemoteCall(string id, string name, JsonObject arguments, Func<bool>? activated = null)
     {
         if (!Contains(id)) throw new SurfaceFault(FaultCode.CatalogError, "Catalog not found.");
-        if (!Identifier.Valid(name) || _actions.ContainsKey((id, name))) throw new SurfaceFault(FaultCode.ExpressionError, "Invalid function identifier.");
+        if (Route(id, name) is not (FunctionRoute.ExplicitAgent or FunctionRoute.ProtocolAgent))
+            throw new SurfaceFault(FaultCode.ExpressionError, "Unavailable agent function.");
         try
         {
+            // An explicit route grants execution, but cannot relax the catalog's
+            // caller or activation requirements. Read the activation state once.
+            bool? active = null;
+            bool Activated() => active ??= activated?.Invoke() == true;
+            var host = _schemas.GetValueOrDefault(id);
+            var contract = host?.HostOwned == true ? host.Functions[name] as JsonObject : null;
+            if (CallerPolicy.Parse((string?)contract?["allowedCallers"]) == Callers.AgentOnly ||
+                (bool?)contract?["requiresUserActivation"] == true && !Activated())
+                throw new SurfaceFault(FaultCode.ExpressionError, "Host function is unavailable to this caller.");
+            var spec = contract?["properties"]?["args"] as JsonObject;
+            if (spec != null) ApplyDefaults(arguments, spec);
             if (_agentSchemas.TryGetValue((id, name), out var declaration))
             {
-                if (declaration["allowedCallers"]?.GetValue<string>() == "agentOnly")
+                if (CallerPolicy.Parse((string?)declaration["allowedCallers"]) == Callers.AgentOnly)
                     throw new SurfaceFault(FaultCode.ExpressionError, $"Function '{name}' is agent-only.");
-                if (declaration["requiresUserActivation"]?.GetValue<bool>() == true && activated?.Invoke() != true)
+                if (declaration["requiresUserActivation"]?.GetValue<bool>() == true && !Activated())
                     throw new SurfaceFault(FaultCode.ExpressionError, $"Function '{name}' requires user activation.");
                 if (declaration["args"] is JsonObject schema)
                 {
@@ -128,18 +316,20 @@ internal sealed class NativeCatalog
                     if (!catalog.Matches(schema, arguments, new BasicSchema(id))) throw new FormatException();
                 }
             }
-            else if (_remote.TryGetValue((id, name), out var validate))
+            // A route can add defaults, but cannot widen the authored argument schema.
+            if (contract != null && (spec == null ? arguments.Count != 0 :
+                !host!.Matches(spec, arguments, new BasicSchema(id)))) throw new FormatException();
+            if (_remote.TryGetValue((id, name), out var validate))
             {
                 if (!validate(arguments.DeepClone().AsObject())) throw new FormatException();
             }
-            else if (!_fallback.Contains(id) || id == Basic && BasicSchema.HasFunction(name)) throw new FormatException();
             if (arguments.ToJsonString().Length > A2UIMessageParser.MaxLineLength) throw new FormatException();
         }
         catch (Exception ex) when (ex is ArgumentException or FormatException or System.Text.Json.JsonException)
         {
             throw new SurfaceFault(FaultCode.ExpressionError, $"Validation failed for function '{name}'");
         }
-        return new() { ["@call"] = name, ["catalogId"] = id, ["args"] = arguments };
+        return new() { [EnvelopeKeys.Call] = name, ["catalogId"] = id, ["args"] = arguments };
     }
 
     private static void ApplyDefaults(JsonObject arguments, JsonObject schema)
@@ -153,18 +343,13 @@ internal sealed class NativeCatalog
         }
     }
 
-    internal bool Contains(string catalog) => _entries.ContainsKey(catalog);
+    internal IEnumerable<string> ComponentNames(string id) => _entries[id].Keys;
 
-    internal bool Validate(JsonObject definition, string? surfaceCatalog)
-    {
-        var id = definition["@catalogId"]?.GetValue<string>() ?? surfaceCatalog;
-        return id != Basic || new BasicSchema(surfaceCatalog, (catalog, name) =>
-            Functions.Contains(catalog, name) || _remote.ContainsKey((catalog, name))).Component(definition);
-    }
+    internal bool Contains(string catalog) => _entries.ContainsKey(catalog);
 
     internal ComponentFactory? Resolve(JsonObject definition, string? surfaceCatalog)
     {
-        var id = definition["@catalogId"]?.GetValue<string>() ?? surfaceCatalog;
+        var id = definition[EnvelopeKeys.CatalogId]?.GetValue<string>() ?? surfaceCatalog;
         return id != null && _entries.TryGetValue(id, out var entries)
             ? entries.GetValueOrDefault(definition["component"]!.GetValue<string>()) : null;
     }
