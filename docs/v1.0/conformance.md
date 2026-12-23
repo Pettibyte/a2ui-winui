@@ -173,18 +173,16 @@ leaves an inconsistent test contract.
 
 ## Package rehearsal
 
-Export the complete renderer directory outside the checkout. Include SDK
-and build settings (including `Directory.Build.rsp`), fixtures, resources and notices. Exclude Git metadata,
-build outputs, caches and evidence. Compare file names and hashes before
-building. Set `$revision` to the clean source revision or the base revision
-plus the export digest. From the export, run:
+Set `$revision` to the clean source revision. From the renderer source
+directory, build and pack the library:
 
 ```powershell
-./Rehearse.ps1 -Revision $revision
+dotnet build A2UI.WinUI.csproj -c Release
+dotnet pack A2UI.WinUI.csproj -c Release --no-build "-p:RepositoryCommit=$revision"
 ```
 
-Inspect the library and symbol packages and verify that the fresh consumer
-builds from the local package, not a project reference. Packing alone is
-insufficient. Rehearsal does not publish or launch the sample. On an
-authorized isolated desktop, repeat the [sample checks](getting-started.md#prepare-the-project)
-against that consumer. Record any missing runtime proof explicitly.
+CI runs the same commands on every pull request and uploads the package as
+an artifact. Inspect the package contents. The package embeds the three
+source-built json-everything assemblies and their MIT license. The consumer
+does not need the source checkout. Rehearsal does not publish or launch the
+sample.

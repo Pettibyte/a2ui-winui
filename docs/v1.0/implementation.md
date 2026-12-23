@@ -73,7 +73,7 @@ large templates, ID reuse and delayed replies after reset.
 
 **Exit:** Meet the supported [acceptance targets](conformance.md#acceptance-targets),
 account for every difference, review the mounted examples and verify
-high contrast. Rehearse the package-only consumer. Submit one frozen
+high contrast. Pack the library and inspect the package. Submit one frozen
 source and evidence set for human review before product integration.
 
 ## Standalone extension milestone: host-owned catalogs

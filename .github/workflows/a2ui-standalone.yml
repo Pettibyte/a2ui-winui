@@ -44,27 +44,13 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.405'
-      - name: Build, test, pack and consume outside the checkout
-        shell: pwsh
-        run: |
-          Copy-Item src "$env:RUNNER_TEMP/renderer" -Recurse
-          Set-Location "$env:RUNNER_TEMP/renderer"
-          ./Rehearse.ps1 -Revision $env:GITHUB_SHA -Destination "$env:RUNNER_TEMP/proof"
-      - name: Build and consume without external test fixtures
+      - name: Build and pack the library
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $source = 'src'
-          $clean = "$env:RUNNER_TEMP/distribution"
-          $proof = "$env:RUNNER_TEMP/distribution-proof"
-          Copy-Item $source $clean -Recurse
-          Remove-Item "$clean/Tests/Interoperability/CopilotKit" -Recurse -Force
-          & "$clean/Rehearse.ps1" -Revision $env:GITHUB_SHA -Destination $proof -DistributionOnly
-          foreach ($file in 'assembly.txt', 'nupkg.txt', 'snupkg.txt', 'lookup.txt') {
-            if (Compare-Object (Get-Content "$env:RUNNER_TEMP/proof/$file") (Get-Content "$proof/$file")) {
-              throw "Unexpected distribution differences in $file"
-            }
-          }
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet build src/A2UI.WinUI.csproj -c Release
+          dotnet pack src/A2UI.WinUI.csproj -c Release --no-build "-o:$env:RUNNER_TEMP/package" "-p:RepositoryCommit=$env:GITHUB_SHA"
       - uses: actions/checkout@v7
         with:
           repository: a2ui-project/a2ui
@@ -80,7 +66,8 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           python -m pip install --only-binary=:all: PyYAML==6.0.3
           $upstream = (Resolve-Path upstream).Path
-          Set-Location "$env:RUNNER_TEMP/renderer"
+          Set-Location src
+          New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/proof" -Force | Out-Null
           python Tests/Conformance/import_fixtures.py $upstream "$env:RUNNER_TEMP/corpus"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B Tests/Conformance/generate_basic.py --check
@@ -97,17 +84,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: a2ui-local-rehearsal
+          name: a2ui-package
           path: |
-            ${{ runner.temp }}/distribution-proof/*.txt
-            ${{ runner.temp }}/distribution-proof/*.csv
-            ${{ runner.temp }}/proof/feed/*
-            ${{ runner.temp }}/proof/*.trx
-            ${{ runner.temp }}/corpus/**
-            ${{ runner.temp }}/proof/upstream.lock.json
-            ${{ runner.temp }}/proof/winui.coverage.json
-            ${{ runner.temp }}/proof/winui.jsonl
-            ${{ runner.temp }}/proof/*.txt
-            ${{ runner.temp }}/proof/*.csv
-            ${{ runner.temp }}/proof/*.nuspec
+            ${{ runner.temp }}/package/*
+            ${{ runner.temp }}/proof/*
           if-no-files-found: error

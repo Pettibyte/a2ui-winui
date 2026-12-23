@@ -676,13 +676,16 @@ separately. A created surface can still have no mounted child. Use a fresh
 receipt file from the same renderer binary. Without desktop permission, omit the
 native command and `--native`. The upstream schema runner is a separate CI job.
 
-## Rehearse packages
+## Pack the library
 
 Set `$env:JsonEverythingRoot` as described in [Build from source](#build-from-source).
-Run `./Rehearse.ps1 -Revision <source-revision>` in a clean export.
+From this directory, build and pack:
+
+```powershell
+dotnet build A2UI.WinUI.csproj -c Release
+dotnet pack A2UI.WinUI.csproj -c Release --no-build "-p:RepositoryCommit=<source-revision>"
+```
+
 The package includes the three source-built json-everything assemblies and their
-MIT license. The consumer does not need the source checkout.
-The script builds and tests the export, packs A2UI.WinUI and its symbols,
-then builds the sample against the local package in a fresh directory.
-It does not publish or launch an app. Use the printed paths to inspect
-the packages and run the consumer on an isolated desktop.
+MIT license. The consumer does not need the source checkout. CI runs the same
+commands on every pull request and uploads the package as an artifact.

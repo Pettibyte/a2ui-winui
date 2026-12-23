@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # The A2UI WinUI test suite has a fixture directory named Icon (not a macOS icon file).
 !src/Tests/WinUI.Tests/Fixtures/Icon/
+
+# Scratch A2UI corpus imports produced by Conformance/import_fixtures.py.
+corpus-scratch/
