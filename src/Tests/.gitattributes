@@ -1,0 +1,5 @@
+# Test fixtures are canonical text. Pin them to LF so that any test identity
+# embedding raw fixture text (JsonElement.GetRawText, read via src/Tests/Fixtures.cs)
+# is stable across checkouts, independent of core.autocrlf. This file is the
+# source-side guarantee; src/Tests/Fixtures.cs is the read-side guard.
+**/Fixtures/**/*.json text eol=lf

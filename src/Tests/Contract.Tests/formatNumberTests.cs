@@ -30,8 +30,7 @@ public sealed class formatNumberTests
     // into the private fixture and read from AppContext.BaseDirectory.
     public static IEnumerable<object[]> PinnedCaseRows()
     {
-        using var document = JsonDocument.Parse(File.ReadAllText(
-            Path.Combine(AppContext.BaseDirectory, "Fixtures", "formatNumber", "cases.json")));
+        using var document = JsonDocument.Parse(Fixtures.Text("Fixtures", "formatNumber", "cases.json"));
         var locale = document.RootElement.GetProperty("locale").GetString()!;
         foreach (var row in document.RootElement.GetProperty("cases").EnumerateArray())
             yield return [locale, row.GetProperty("id").GetString()!, row.GetRawText()];

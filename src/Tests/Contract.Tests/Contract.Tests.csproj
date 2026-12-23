@@ -23,6 +23,7 @@
     <ProjectReference Include="../../A2UI.WinUI.csproj" />
     <Compile Include="../Receipt.cs" Link="Receipt.cs" />
     <Compile Include="../IntegrationEvidence.cs" Link="IntegrationEvidence.cs" />
+    <Compile Include="../Fixtures.cs" Link="Fixtures.cs" />
     <None Include="../Conformance/catalog.json" Link="catalog.json" CopyToOutputDirectory="Always" />
     <None Include="../Conformance/golden.jsonl" Link="golden.jsonl" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Conformance/smoke.json" Link="smoke.json" CopyToOutputDirectory="PreserveNewest" />

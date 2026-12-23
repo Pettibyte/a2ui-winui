@@ -15,6 +15,7 @@
     <ProjectReference Include="../../Sample/Controls/Controls.csproj" />
     <Compile Include="../Receipt.cs" Link="Receipt.cs" />
     <Compile Include="../IntegrationEvidence.cs" Link="IntegrationEvidence.cs" />
+    <Compile Include="../Fixtures.cs" Link="Fixtures.cs" />
     <Content Include="../Interoperability/CopilotKit/standard-catalog.json;../Interoperability/CopilotKit/Surfaces/mixed.json" Link="CopilotKit/%(Filename)%(Extension)" CopyToOutputDirectory="Always" />
     <Content Include="../Conformance/acceptance.lock.json" Link="acceptance.lock.json" CopyToOutputDirectory="Always" />
     <Content Include="../Conformance/upstream.lock.json" Link="Fixtures/upstream.lock.json" CopyToOutputDirectory="Always" />
