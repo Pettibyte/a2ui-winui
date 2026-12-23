@@ -657,3 +657,11 @@
 {"count":1,"id":"a67e7280-27fb-9e7a-a5c4-9a3b231373d9","name":"requiredTests.ResultDoesNotDependOnInjectedEnvironment"}
 {"count":1,"id":"84c11640-fb13-e318-8230-f15b1c622006","name":"requiredTests.UnicodeStringsArePresentStrings"}
 {"count":1,"id":"b213a2d4-aea2-249f-1f9d-581440705fb0","name":"requiredTests.WatchedPathReEvaluatesWithEachChange"}
+{"count":1,"id":"d01ad730-a6bc-7046-3bc1-feda2f198906","name":"A2UI.Tests.MediaPolicyTests.AnyPublicHttpsKeepsImageResponseLimits(status: Found, reason: \"MediaRedirectRejected\")"}
+{"count":1,"id":"97a4b8f2-9102-2e61-65f7-ae978669811a","name":"A2UI.Tests.MediaPolicyTests.AnyPublicHttpsKeepsImageResponseLimits(status: OK, reason: \"MediaResponseTooLarge\")"}
+{"count":1,"id":"8260a5db-3e8f-96e9-8250-b6f77a468145","name":"A2UI.Tests.MediaPolicyTests.AnyPublicHttpsOnlyRelaxesHostApproval"}
+{"count":1,"id":"495c7938-947a-4bc0-6910-2319c6a88a20","name":"A2UI.Tests.MediaPolicyTests.InvalidHostFailsAtCreation(host: \"\")"}
+{"count":1,"id":"a7e3bed3-87a9-29e6-6f68-165d1fa88e67","name":"A2UI.Tests.MediaPolicyTests.InvalidHostFailsAtCreation(host: \"*.example\")"}
+{"count":1,"id":"68ff5755-9514-3ba9-fa02-607d418768e0","name":"A2UI.Tests.MediaPolicyTests.InvalidHostFailsAtCreation(host: \"https://images.example\")"}
+{"count":1,"id":"e0b73448-84f3-5908-eb15-ccc2ab16c707","name":"A2UI.Tests.MediaPolicyTests.InvalidHostFailsAtCreation(host: \"images.example:443\")"}
+{"count":1,"id":"801b7a85-72be-1bd8-746c-b2f39614a1fb","name":"A2UI.Tests.MediaPolicyTests.ResolverCopiesExactHostsAndKeepsRuntimeApprovalsLocal"}
