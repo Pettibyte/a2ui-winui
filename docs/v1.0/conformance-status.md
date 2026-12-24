@@ -1,0 +1,154 @@
+# v1.0 conformance status
+
+[Documentation home](../README.md) · [Conformance process](conformance.md)
+
+## Scope and method
+
+This report covers only v1.0 support. It uses upstream revision
+`02da109ace10e40f8914c24580cc5dfa54a631f1`.
+
+The disposition column shows `supported/applicable (percent)`.
+Applicable cases have protocol `1.0` or `shared`.
+Supported cases have a full-credit disposition in the documented baseline.
+Differences are not supported cases.
+The v0.9.x column counts `v0.9` and `v0.9.1` cases.
+`N/A` means that a suite has no applicable v1.0 or shared cases.
+Percentages are rounded to whole percent.
+
+All 41 v0.8-classified cases in the imported behavioral inventory are excluded
+from the v1.0 tables. The two v0.8-only suites,
+`core/message_processor_v0_8.yaml` and `core/validator_v0_8.yaml`, are not listed.
+The status values describe the locked support baseline and the documented
+acceptance result. They are not a fresh test run.
+
+## Summary
+
+| Measure | Result |
+| --- | ---: |
+| Applicable v1.0 and shared cases | 689 |
+| Supported full-credit cases | 685 (99%) |
+| Intentional differences | 4 |
+| v0.9.x cases outside scope | 246 |
+| v0.8-classified cases excluded from this report | 41 |
+
+## Core suites
+
+Paths are relative to `../a2ui/conformance/`. `C` means the contract runner and `M` means the mounted WinUI runner. `D` means an intentional difference.
+
+| Suite | v1.0 WinUI disposition | v0.9.x (out of scope) | Contents |
+| --- | --- | ---: | --- |
+| `core/accessibility.yaml` | 7/7 (100%); 7 M | 0 | Accessibility attributes, labels, descriptions, live regions, hidden state, bindings, roles, and automation properties |
+| `core/actions.yaml` | 15/15 (100%); 15 M | 3 | Event dispatch, literal and bound context, relative scope, activation, shorthand actions, and errors |
+| `core/adapter_conformance.yaml` | 22/22 (100%); 22 M | 0 | V1 rendering, hierarchies, updates, bindings, actions, validation, accessibility, media, and teardown |
+| `core/add_catalog.yaml` | 3/3 (100%); 3 M | 0 | Adding catalogs after processor creation, surface catalog retention, and duplicate catalog IDs |
+| `core/agent_function_routing.yaml` | 42/42 (100%); 42 M | 1 | Fallback routing to agents, catalog selection, pending values, responses, errors, caching, cancellation, and activation |
+| `core/agent_to_renderer.yaml` | 1/1 (100%); 1 C | 2 | Generated agent-to-renderer schemas compared with published schemas |
+| `core/catalog.yaml` | 54/54 (100%); 54 C | 21 | Catalog loading, serialization, round trips, validation schemas, derivation, published-catalog equivalence, and custom identifiers |
+| `core/common_types.yaml` | 13/13 (100%); 13 C | 10 | Generated common-type schemas and validation of common-type values |
+| `core/composition_constraints.yaml` | 10/10 (100%); 10 M | 0 | Allowed and disallowed parent and child composition, surface parents, and partial updates |
+| `core/data_context.yaml` | N/A | 11 | Scoped relative, nested, empty, dot, and absolute JSON Pointer resolution |
+| `core/data_deletion.yaml` | 7/7 (100%); 7 C | 0 | Deleting data-model paths with `null`, including child and sibling deletion behavior |
+| `core/data_model.yaml` | N/A | 52 | Reactive data-model reads, writes, automatic container creation, and observer notification |
+| `core/data_model_pointers.yaml` | 7/7 (100%); 7 C | 0 | RFC 6901 escaping, numeric array indexing, and pointer validation |
+| `core/error_responses.yaml` | 23/23 (100%); 23 M | 1 | Outbound error envelopes, error codes and payloads, surface and catalog failures, and buffered streaming |
+| `core/expressions.yaml` | 111/111 (100%); 105 C + 6 M | 0 | Expression parsing, literals, bindings, calls, nested interpolation, escaping, parse errors, and validation |
+| `core/functions.yaml` | 150/150 (100%); 148 C + 2 M | 10 | Basic functions and surface and catalog resolution, including formatting, regex, length, numeric, email, required, boolean functions, pluralize, and `openUrl` |
+| `core/index_function.yaml` | 4/4 (100%); 4 M | 0 | `@index` in collection templates, offsets, nested paths, and outside-loop errors |
+| `core/message_processor_scaling.yaml` | 2/3 (67%); 2 M; 1 D | 0 | Timing growth for incremental component messages, with and without validation |
+| `core/message_processor_v0_9.yaml` | N/A | 48 | V0.9 and v0.9.1 surface lifecycle, catalogs, themes, data model, topology, paths, and capabilities |
+| `core/message_processor_v1_0.yaml` | 82/83 (99%); 82 M; 1 D | 1 | V1 surface lifecycle, inline and catalogless creation, updates, deletion, batching, catalogs, functions, capabilities, and data model |
+| `core/multi_catalog.yaml` | 8/8 (100%); 8 C | 0 | Explicit and default catalog selection, cross-catalog composition, function resolution, and version mismatches |
+| `core/node_resolution.yaml` | 8/8 (100%); 8 M | 26 | Reactive node trees, templates, scoped bindings, incremental streams, cycles, orphan recovery, actions, and disposal |
+| `core/reserved_keys.yaml` | 10/10 (100%); 10 M | 0 | Reserved `@path`, `@call`, and `@index` keys, unknown `@` keys, and `@@` unescaping |
+| `core/rpc_functions.yaml` | 38/40 (95%); 38 M; 2 D | 0 | Renderer-function RPC lifecycle, caller and activation rules, correlation, timeouts, cancellation, errors, and nested templates |
+| `core/validation_result.yaml` | 7/7 (100%); 7 M | 0 | Dynamic validation results, Boolean fallback, rule ordering, severity, pending and recovery, and coercion |
+| `core/validator_v0_9.yaml` | N/A | 40 | V0.9 and v0.9.1 envelope, schema, and topology validation |
+| `core/validator_v1_0.yaml` | 50/50 (100%); 50 C | 0 | V1 envelope, schema, and topology validation, including inline components, metadata, IDs, functions, and composition |
+
+## Adapter and end-to-end suites
+
+| Suite | v1.0 WinUI disposition | v0.9.x (out of scope) | Contents |
+| --- | --- | ---: | --- |
+| `adapter/adapter_conformance_v0_9.yaml` | N/A | 16 | Lowered v0.9 framework adapter scenarios for hierarchies, updates, interactions, and disposal |
+| `adapter/markdown_subset.yaml` | 7/7 (100%); 7 M | 0 | Emphasis, headings, lists, inline code, raw HTML shown as text, and image and link syntax |
+| `e2e/login_form_action.yaml` | 1/1 (100%); 1 M | 0 | Login form, typed email, Sign In action, and signed-in confirmation |
+| `e2e/missing_surface_error.yaml` | 1/1 (100%); 1 M | 0 | Update for an uncreated surface and resulting error and apology behavior |
+| `e2e/newsletter_signup.yaml` | 1/1 (100%); 1 M | 0 | Newsletter form, email entry, Subscribe action, and reply updates |
+| `e2e/restaurant_list_booking.yaml` | 1/1 (100%); 1 M | 0 | Restaurant cards, booking action, date and party-size inputs, and confirmation |
+| `e2e/v0_9_1/login_form_action.yaml` | N/A | 1 | V0.9.1 copy of the login scenario |
+| `e2e/v0_9_1/missing_surface_error.yaml` | N/A | 1 | V0.9.1 copy of the missing-surface scenario |
+| `e2e/v0_9_1/newsletter_signup.yaml` | N/A | 1 | V0.9.1 copy of the newsletter scenario |
+| `e2e/v0_9_1/restaurant_list_booking.yaml` | N/A | 1 | V0.9.1 copy of the restaurant scenario |
+
+## Intentional differences
+
+The four differences are not counted as supported upstream passes. Each has a separate WinUI safety check.
+
+| Suite and case | Difference | WinUI safety behavior |
+| --- | --- | --- |
+| `core/message_processor_scaling.yaml` / `test_scaling_process_single_component_messages_composition_v10` | Capacity | Reject 4000 without mutation, cap definitions, delete, and recover 1000 |
+| `core/message_processor_v1_0.yaml` / `test_v10_get_renderer_data_model_filters_by_surface_protocol_version` | Version isolation | Reject v0.9, return no legacy model, and preserve v1.0 |
+| `core/rpc_functions.yaml` / `test_rpc_call_renderer_function_requires_user_activation` | Deny direct activation | Reject declaration and direct RPC without execution |
+| `core/rpc_functions.yaml` / `test_rpc_call_renderer_function_nested_template_user_activation_allowed` | Deny nested activation | Reject declaration and nested RPC without execution. Allow an authorized local gesture |
+
+## Omitted agent suites
+
+These suites are omitted because this library renders native UI. It does not implement agent SDKs, inference compilers, or transport extensions. A pull request can propose a combined agent and renderer integration suite or a renderer-specific adapter. That would be new scope.
+
+Paths are relative to `../a2ui/conformance/`.
+
+| Suite | Contents | Omission rationale |
+| --- | --- | --- |
+| `agent/agent_functions.yaml` | Agent-function declaration, inbound RPC routing, and output validation | Agent SDK function implementation and inbound RPC |
+| `agent/catalog_provider.yaml` | Filesystem and list catalog providers, discovery, identity, and protocol-version checks | Agent-side catalog loading |
+| `agent/catalog_resolution.yaml` | Agent-side capability and catalog negotiation, including inline catalogs | Agent-side capability negotiation |
+| `agent/catalog_transformer.yaml` | Catalog pipeline, component and function pruning, and transformation | Agent-side catalog pruning |
+| `agent/multi_catalog_formats.yaml` | Cross-catalog compilation, decompilation, parsing, and prompt generation | Agent inference formats |
+| `agent/renderer_capabilities.yaml` | Agent-side extraction of renderer capability metadata | Agent-side metadata extraction, not native capability generation |
+| `agent/renderer_function_calls.yaml` | Agent-side outbound `callRendererFunction` helper, pending calls, responses, timeouts, and disposal | Agent-side outbound RPC, not renderer function execution |
+| `agent/renderer_state.yaml` | Agent-side multi-turn `RendererState`, surface lifecycle, catalog selection, and rollback | Agent-side state. A combined agent and renderer host can request a separate integration suite |
+| `agent/request_processor.yaml` | Agent format factories, request processing, catalog binding, capabilities, prompts, and parsing | Agent request facade |
+| `agent/skill.yaml` | Skill and SkillSet generation, frontmatter, export, and monolithic skill behavior | Agent authoring and skill generation |
+| `agent/streamed_answer.yaml` | Combined Direct JSON stream to renderer message processing | Optional combined agent and renderer integration. It does not test native control rendering |
+
+### Nested agent suites
+
+| Suite | Contents | Omission rationale |
+| --- | --- | --- |
+| `agent/atom/compiler.yaml` | Experimental Atom S-expression compilation and decompilation | Agent inference format |
+| `agent/builder/builder.yaml` | Fluent builder AST serialization and golden-document validation | Agent authoring tool |
+| `agent/direct_json/compiler.yaml` | Direct JSON-to-message compilation and validation | Agent inference format |
+| `agent/direct_json/decompiler.yaml` | Direct JSON serialization and round trips | Agent inference format |
+| `agent/direct_json/prompt_generator.yaml` | Direct JSON prompt golden generation | Agent prompt generation |
+| `agent/direct_json/response_parser.yaml` | Response unwrapping, wrapping, parsing, and sentinel recovery | Agent inference format |
+| `agent/direct_json/response_streaming.yaml` | Chunk buffering, incremental emission, errors, and streaming recovery | Agent inference format |
+| `agent/direct_json/scaling.yaml` | Direct JSON parser performance and scaling | Agent inference format |
+| `agent/elemental/compiler.yaml` | Experimental HTML-like compilation and decompilation | Agent inference format |
+| `agent/experimental/catalog_inspector.yaml` | Schema property inspection, lookup, and default-catalog resolution | Agent-side schema tooling |
+| `agent/express/compiler.yaml` | Express grammar and message compilation | Agent inference format |
+| `agent/express/decompiler.yaml` | Express notation serialization and round trips | Agent inference format |
+| `agent/express/prompt_generator.yaml` | Express prompt signatures, catalogs, and examples | Agent prompt generation |
+| `agent/express/response_parser.yaml` | Express response parsing and wrapping | Agent inference format |
+| `agent/express/response_streaming.yaml` | Incremental Express compilation and recovery | Agent inference format |
+| `agent/express/scaling.yaml` | Express compilation performance | Agent inference format |
+| `agent/legacy/inference_format.yaml` | Legacy v0.8 inference formats, schemas, and catalog selection | Legacy agent interface |
+| `agent/legacy/parser.yaml` | Legacy non-streaming parsing and payload repair | Legacy agent interface |
+| `agent/legacy/streaming_parser.yaml` | Legacy streaming parsing and root-reachability checks | Legacy agent interface |
+| `agent/macros/macros.yaml` | Macro expansion, catalog synthesis, namespacing, and protocol-version behavior | Agent authoring tool |
+
+## Omitted extension suites
+
+| Suite | Contents | Omission rationale |
+| --- | --- | --- |
+| `extensions/a2a/a2a_integration.yaml` | A2A DataPart MIME serialization, activation and version negotiation, and AgentExtension parameters | A2A transport and agent tooling |
+| `extensions/adk/adk_extensions.yaml` | ADK event conversion, tool validation, subagent ownership, and data-model filtering | ADK transport and agent tooling |
+
+Upstream harness self-tests and `conformance/features.yaml` are also outside this report. They are harness infrastructure and feature metadata, not native renderer case suites.
+
+## Separate v1.0 schema validations
+
+The upstream schema corpus contains 184 validations across 18 data files. It is not part of the 689-case behavioral denominator. The raw files are imported for provenance, but the WinUI suite does not execute them. This report does not claim WinUI schema conformance for those validations.
+
+## Execution and process
+
+The percentages describe the locked support baseline. They are not a new test run. The [conformance process](conformance.md) describes imports, runners, receipts, and reproduction. The [documentation home](../README.md) links to this report.

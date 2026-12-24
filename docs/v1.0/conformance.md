@@ -1,5 +1,7 @@
 # Conformance and upstream upgrades
 
+> This document describes the conformance process. Current support results are covered in [Conformance status](conformance-status.md).
+
 Use this guide to answer two questions: does a renderer meet the Windows
 contract, and what changes if we adopt another upstream revision?
 A passing test run cannot decide which requirements count.

@@ -16,6 +16,17 @@ that understands a version does not establish that a Gateway speaks it.
 | Interaction | `userAction` and host transport | Events and function calls subject to host policy |
 | Evidence | [Lit and WinUI comparison](v0.8/grading.md) | [Acceptance criteria and upstream upgrades](v1.0/conformance.md) |
 
+## Conformance
+
+For conformance reporting, this library targets v1.0 only.
+It covers 685 of 689 applicable v1.0 cases (99%).
+Rendering, catalogs, expressions, functions, validation, and end-to-end
+scenarios are included. Four differences remain documented.
+V0.9.x, agent SDK, inference compiler, and transport extension suites are
+outside the current support scope.
+See [the v1.0 conformance status](v1.0/conformance-status.md) for details.
+The [conformance process](v1.0/conformance.md) describes imports and verification.
+
 ## Choose a guide
 
 - **Embed a surface:** [Build a small WinUI host](v1.0/getting-started.md).
