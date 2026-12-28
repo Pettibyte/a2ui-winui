@@ -61,7 +61,16 @@ public sealed class CatalogAuthoringTests
         Assert.Throws<SurfaceFault>(() => surface.Normalize(Parse("""{"id":"root","component":"Row","children":[]}"""), 0, false));
         Assert.Throws<SurfaceFault>(() => surface.Normalize(Parse("""{"id":"root","component":"Text","text":{"@call":"formatCurrency"}}"""), 0, false));
         Assert.Equal(3, combined.ToJson()["$defs"]!["anyComponent"]!["oneOf"]!.AsArray().Count);
-        Assert.Empty(combined.Derive("empty", [], []).ToJson()["components"]!.AsObject());
+        var combinedValidation = CatalogDocuments.Validation(CatalogSchema.Read(combined.ToJson()));
+        Assert.Equal("#/functions/formatNumber", combinedValidation["$defs"]!["anyFunction"]!["oneOf"]![0]!["$ref"]!.GetValue<string>());
+        var empty = combined.Derive("empty", [], []);
+        var emptyDocument = empty.ToJson();
+        Assert.Empty(emptyDocument["components"]!.AsObject());
+        Assert.NotNull(emptyDocument["$defs"]!["anyComponent"]);
+        Assert.NotNull(emptyDocument["$defs"]!["anyFunction"]);
+        var emptyValidation = CatalogDocuments.Validation(CatalogSchema.Read(emptyDocument));
+        Assert.NotNull(emptyValidation["$defs"]!["anyComponent"]);
+        Assert.False(emptyValidation["$defs"]!.AsObject().ContainsKey("anyFunction"));
         var all = basic.Derive("all");
         var copy = NativeCatalog.Create(new(), [all], null);
         Assert.True(copy.Functions.IsBuiltin("all", "openUrl"));

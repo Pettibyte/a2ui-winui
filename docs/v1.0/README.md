@@ -9,7 +9,7 @@ to a Gateway or hosting a browser. The same library must still accept
 
 ## Scope
 
-Use the [upstream source at 02da109](https://github.com/a2ui-project/a2ui/tree/02da109ace10e40f8914c24580cc5dfa54a631f1)
+Use the [upstream source at 747940b4](https://github.com/a2ui-project/a2ui/tree/747940b475c2603b73b215675463b75b033dfdee)
 as the reference for protocol 1.0, the Basic catalog, examples and tests.
 The catalog identifier is
 `https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json`.

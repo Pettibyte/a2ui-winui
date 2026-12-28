@@ -279,6 +279,9 @@ public sealed class HostCatalogTests
 
     [Theory]
     [InlineData("""{"type":"object","properties":{"@call":{"const":"ping"},"args":{"type":"object","properties":{"v":{"type":"string"}},"required":["v"]}},"required":["@call","args"],"returnType":"string"}""", null)]
+    [InlineData("""{"type":"object","properties":{"@call":{"const":"ping"}},"required":["@call"],"returnType":"string","deprecated":true,"x-deprecated-reason":"Use other"}""", null)]
+    [InlineData("""{"type":"object","properties":{"@call":{"const":"ping"}},"required":["@call"],"returnType":"string","deprecated":"yes"}""", "deprecated")]
+    [InlineData("""{"type":"object","properties":{"@call":{"const":"ping"}},"required":["@call"],"returnType":"string","x-deprecated-reason":true}""", "x-deprecated-reason")]
     [InlineData("""{"type":"object","properties":{"@call":{"const":"Other"}},"required":["@call"],"returnType":"string"}""", "matching the catalog entry name")]
     [InlineData("""{"type":"object","properties":{"@call":{"const":"ping"}},"returnType":"string"}""", "required")]
     [InlineData("""{"type":"object","properties":{"@call":{"const":"ping"}},"required":["value"],"returnType":"string"}""", "must contain")]
@@ -291,7 +294,14 @@ public sealed class HostCatalogTests
     public void FunctionRejections(string definition, string? fragment)
     {
         var document = Parse("""{"catalogId":"x","protocolVersion":"1.0","functions":{"ping":DEFINITION}}""".Replace("DEFINITION", definition));
-        if (fragment is null) { HostCatalogDocument.Read(document); return; }
+        if (fragment is null)
+        {
+            var schema = HostCatalogDocument.Read(document);
+            var function = schema.Export()["functions"]!["ping"]!;
+            if (function["deprecated"] != null) Assert.True(function["deprecated"]!.GetValue<bool>());
+            if (function["x-deprecated-reason"] != null) Assert.Equal("Use other", (string?)function["x-deprecated-reason"]);
+            return;
+        }
         var error = Assert.Throws<ArgumentException>(() => HostCatalogDocument.Read(document));
         Assert.Contains(fragment, error.Message);
     }

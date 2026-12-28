@@ -55,7 +55,7 @@ package. NuGet restores the separate MIT-licensed Humanizer.Core dependency.
 
 The embedded Basic schema is a reduced projection of Google LLC's A2UI
 Basic catalog and common types at revision
-[02da109a](https://github.com/a2ui-project/a2ui/tree/02da109ace10e40f8914c24580cc5dfa54a631f1).
+[747940b4](https://github.com/a2ui-project/a2ui/tree/747940b475c2603b73b215675463b75b033dfdee).
 It omits descriptions and unused definitions. The embedded catalog sources
 also include the unabridged 0.8 and 1.0 Basic declarations from that revision.
 WireSchemas.cs adapts the 0.8 and 1.0 message definitions and 1.0 common

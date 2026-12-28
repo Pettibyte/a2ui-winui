@@ -665,3 +665,6 @@
 {"count":1,"id":"68ff5755-9514-3ba9-fa02-607d418768e0","name":"A2UI.Tests.MediaPolicyTests.InvalidHostFailsAtCreation(host: \"https://images.example\")"}
 {"count":1,"id":"e0b73448-84f3-5908-eb15-ccc2ab16c707","name":"A2UI.Tests.MediaPolicyTests.InvalidHostFailsAtCreation(host: \"images.example:443\")"}
 {"count":1,"id":"801b7a85-72be-1bd8-746c-b2f39614a1fb","name":"A2UI.Tests.MediaPolicyTests.ResolverCopiesExactHostsAndKeepsRuntimeApprovalsLocal"}
+{"count":1,"id":"155226db-9a42-5e61-d86f-24e30f3591f6","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"x-deprecated-reason\")"}
+{"count":1,"id":"2f133b67-e567-11aa-a655-42d2773fe601","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"deprecated\")"}
+{"count":1,"id":"b4faf76f-e2c1-6406-37d9-7b9f94521910","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: null)"}

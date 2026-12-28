@@ -1,5 +1,5 @@
 {
-  "source": "Pinned cases transcribed from inputs/conformance/core/functions.yaml at pin 02da109ace10e40f8914c24580cc5dfa54a631f1. Expected values are independent of the renderer. Rows with 'error' expect an ExpressionError; the evaluator surfaces those as FormatException.",
+  "source": "Pinned cases transcribed from inputs/conformance/core/functions.yaml at pin 747940b475c2603b73b215675463b75b033dfdee. Expected values are independent of the renderer. Rows with 'error' expect an ExpressionError; the evaluator surfaces those as FormatException.",
   "locale": "en-US",
   "cases": [
     {

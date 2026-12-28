@@ -44,8 +44,12 @@ internal static class CatalogDocuments
         definitions["anyComponent"] = Union(components, "components");
         if (!legacy)
         {
-            if (schema.Functions.Count != 0) document["functions"] = schema.Functions.DeepClone();
-            definitions["anyFunction"] = Union(schema.Functions, "functions");
+            definitions.Remove("anyFunction");
+            if (schema.Functions.Count != 0)
+            {
+                document["functions"] = schema.Functions.DeepClone();
+                definitions["anyFunction"] = Union(schema.Functions, "functions");
+            }
         }
         Bundle(document, definitions);
         return document;

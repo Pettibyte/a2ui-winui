@@ -5,7 +5,7 @@
 ## Scope and method
 
 This report covers only v1.0 support. It uses upstream revision
-`02da109ace10e40f8914c24580cc5dfa54a631f1`.
+`747940b475c2603b73b215675463b75b033dfdee`.
 
 The disposition column shows `supported/applicable (percent)`.
 Applicable cases have protocol `1.0` or `shared`.
@@ -18,8 +18,8 @@ Percentages are rounded to whole percent.
 All 41 v0.8-classified cases in the imported behavioral inventory are excluded
 from the v1.0 tables. The two v0.8-only suites,
 `core/message_processor_v0_8.yaml` and `core/validator_v0_8.yaml`, are not listed.
-The status values describe the locked support baseline and the documented
-acceptance result. They are not a fresh test run.
+The disposition tables describe the reviewed support baseline. Candidate
+execution results are recorded separately below.
 
 ## Summary
 
@@ -151,4 +151,18 @@ The upstream schema corpus contains 184 validations across 18 data files. It is 
 
 ## Execution and process
 
-The percentages describe the locked support baseline. They are not a new test run. The [conformance process](conformance.md) describes imports, runners, receipts, and reproduction. The [documentation home](../README.md) links to this report.
+The [conformance process](conformance.md) describes imports, runners, receipts, and reproduction. The [documentation home](../README.md) links to this report.
+
+### Candidate verification at `747940b4`
+
+- Offline: 700 passed, including production guards.
+- Expanded: 1,249 passed; report, baseline, and mode/rejection checks passed.
+- Native: 726 supported cases passed with zero failures or skips, four
+  intentional differences, and 246 not-applicable cases. No integrated or
+  Phase 1B gaps were reported. The strict diagnostic retained the four
+  differences and exited 1 as required.
+- The full solution build had zero warnings and errors. Package build/pack
+  and content inspection passed; the external two-lane consumer proof was not
+  run because its proof-lane exports are absent.
+- The separate upstream schema runner was not completed because its full Yarn
+  dependency installation timed out. It is not counted as a passing check.

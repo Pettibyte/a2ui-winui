@@ -126,6 +126,24 @@ public sealed class CatalogTests(Xunit.Abstractions.ITestOutputHelper output)
                 ? WireSchemas.Messages(version) : WireSchemas.CommonTypes();
             // Object order is immaterial, but all arrays (including required and enum) are ordered here.
             var expected = Read((string)t["expectFile"]!);
+            if (version == ProtocolVersions.V1)
+            {
+                var core = ((string)t["action"]! == "agent_to_renderer_schema"
+                    ? actual["$defs"]!["Component"] : actual["$defs"]!["FunctionCall"])!;
+                Assert.DoesNotContain("catalog.json#", core!.ToJsonString());
+                Assert.Null(core!["unevaluatedProperties"]);
+                if ((string)t["action"]! == "common_types_schema")
+                {
+                    var action = actual["$defs"]!["Action"]!;
+                    Assert.All(action["oneOf"]!.AsArray(), branch =>
+                        Assert.False(branch!["additionalProperties"]!.GetValue<bool>()));
+                    var response = actual["$defs"]!["FunctionResponse"]!;
+                    Assert.Equal(2, response["oneOf"]!.AsArray().Count);
+                    var ordinary = actual["$defs"]!["FunctionCall"]!["allOf"]![1]!["oneOf"]![1]!;
+                    Assert.False(ordinary["additionalProperties"]!.GetValue<bool>());
+                    Assert.True(ordinary["properties"]!["args"]!["additionalProperties"]!.GetValue<bool>());
+                }
+            }
             Assert.True(JsonNode.DeepEquals(expected, actual), name);
             return;
         }

@@ -101,6 +101,13 @@ public sealed class RoutePolicyTests : IVersionOnePeer
         Assert.Equal("only", (string?)registry.RemoteCall("only", "unknown", new())["catalogId"]);
         registry.DeclareAgentFunction("only", "blocked", _ => false);
         Assert.Throws<SurfaceFault>(() => registry.RemoteCall("only", "blocked", new()));
+        Assert.Throws<SurfaceFault>(() => registry.RemoteCall("only", "@index", new()));
+        Assert.Throws<SurfaceFault>(() => registry.RemoteCall("only", "", new()));
+        var first = CatalogSchema.Read(new JsonObject { ["catalogId"] = "z" }, "z");
+        var second = CatalogSchema.Read(new JsonObject { ["catalogId"] = "a" }, "a");
+        var capabilities = CatalogSchema.Capabilities([first, second], "1.0", false);
+        Assert.Equal(new[] { "z", "a" }, capabilities["1.0"]!["supportedCatalogIds"]!.AsArray().Select(node => node!.GetValue<string>()).ToArray());
+        Assert.Equal(new[] { "supportedCatalogIds" }, capabilities["1.0"]!.AsObject().Select(pair => pair.Key).ToArray());
         Assert.Empty(_sent);
     }
 

@@ -73,6 +73,17 @@ public sealed class VersionBoundaryTests(Xunit.Abstractions.ITestOutputHelper ou
         Assert.Equal("next", result.Body["surfaceId"]!.GetValue<string>());
         Assert.True(result.Body.ContainsKey("value"));
         Assert.Null(result.Body["value"]);
+        var response = Assert.IsType<VersionedEnvelope>(A2UIMessageParser.ParseLine(
+            """{"version":"1.0","agentFunctionResponse":{"functionCallId":"void","value":null}}"""));
+        Assert.True(response.Body.ContainsKey("value"));
+        foreach (var invalidCall in new[]
+        {
+            """{"version":"1.0","callRendererFunction":{"functionCallId":"x","callFunction":{"@call":"f"}}}""",
+            """{"version":"1.0","callRendererFunction":{"functionCallId":"x","callFunction":{"@call":"f","catalogId":"c","args":[]}}}""",
+            """{"version":"1.0","agentFunctionResponse":{"functionCallId":"x"}}""",
+            """{"version":"1.0","agentFunctionResponse":{"functionCallId":"x","value":null,"error":{"code":"x","message":"y"}}}""",
+        })
+            Assert.Throws<FormatException>(() => A2UIMessageParser.ParseLine(invalidCall));
     }
 
     [Fact]

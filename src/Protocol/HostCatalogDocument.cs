@@ -38,6 +38,7 @@ internal static class HostCatalogDocument
     private static readonly HashSet<string> FunctionRootKeys = new(StringComparer.Ordinal)
     {
         "type", "description", "properties", "required", "returnType", "allowedCallers", "requiresUserActivation",
+        "deprecated", "x-deprecated-reason",
     };
     private static readonly HashSet<string> CommonTargets = new(StringComparer.Ordinal)
     {
@@ -254,7 +255,9 @@ internal static class HostCatalogDocument
         if (definition["properties"] is not JsonObject props) throw Invalid($"{path}/properties is required.");
         foreach (var (property, _) in props)
             if (property is not (EnvelopeKeys.Call or "args")) throw Invalid($"{path}/properties may only describe @call and args.");
-        if (definition.TryGetPropertyValue("description", out var description)) ValidateAnnotation("description", description, path);
+        foreach (var (key, value) in definition)
+            if (key is "description" or "deprecated" or "x-deprecated-reason")
+                ValidateAnnotation(key, value, path);
         if (props[EnvelopeKeys.Call] is not JsonObject { Count: 1 } call || call["const"] is not JsonValue constant
             || !constant.TryGetValue<string>(out var label) || label != name)
             throw Invalid($"{path}/properties/@call must declare const matching the catalog entry name.");

@@ -10,8 +10,8 @@ internal static class WireSchemas
 {
     private const string MessageTitle = "A2UI Message Schema";
     private const string MessageDescription = "Describes a JSON payload for an A2UI message, which is used to dynamically construct and update user interfaces.";
-    private const string Unique = " It must be globally unique for the renderer's lifetime.";
     private const string RenderId = "The unique identifier for the UI surface to be rendered.";
+    private const string CurrentRenderId = "The unique identifier for the UI surface to be rendered. It must be unique among active surfaces on the renderer.";
     private const string UpdateId = "The unique identifier for the UI surface to be updated.";
     private const string ModelId = "The unique identifier for the UI surface this data model update applies to.";
     private const string DeleteId = "The unique identifier for the UI surface to be deleted.";
@@ -45,7 +45,6 @@ internal static class WireSchemas
     private static JsonObject Ref(string name, string? description = null, string file = "") =>
         Describe(new() { ["$ref"] = $"{file}#/$defs/{name}" }, description);
     private static JsonObject CommonRef(string name, string? description = null) => Ref(name, description, "common_types.json");
-    private static JsonObject CatalogRef(string name) => Ref(name, file: "catalog.json");
     private static JsonObject Const(string value) => new() { ["const"] = value };
     private static JsonObject ListOf(JsonObject item, string? description = null, bool nonempty = false)
     {
@@ -131,9 +130,9 @@ internal static class WireSchemas
             choices.Add(Ref(model));
             definitions.Add(model, Closed(null, new() { ["version"] = Const(ProtocolVersions.V1), [name] = payload }, name, "version"));
         }
-        Operation("createSurface", Closed("Signals the renderer to create a new surface and begin rendering it. Creating a surface implicitly instantiates the canonical 'Surface' container component ('common_types.json#/$defs/Surface') with 'child': 'root'. It is an error to try to create a surface with an existing ID without first deleting it; surfaceId MUST be globally unique for the renderer's lifetime. The component tree and initial data model may be provided inline via 'components' and 'dataModel', or sent later in 'updateComponents' and/or 'updateDataModel' messages for the same surfaceId.", new()
+        Operation("createSurface", Closed("Signals the renderer to create a new surface and begin rendering it. Creating a surface implicitly instantiates the canonical 'Surface' container component ('common_types.json#/$defs/Surface') with 'child': 'root'. It is an error to create a surface with a surfaceId that is currently active without first deleting it; a surfaceId may be reused after deleteSurface. The component tree and initial data model may be provided inline via 'components' and 'dataModel', or sent later in 'updateComponents' and/or 'updateDataModel' messages for the same surfaceId.", new()
         {
-            ["surfaceId"] = Text(RenderId + Unique),
+            ["surfaceId"] = Text(CurrentRenderId),
             ["catalogId"] = Text("A string that uniquely identifies the default catalog for this surface. It is recommended to prefix this with an internet domain that you own, to avoid conflicts e.g. 'mycompany.com:somecatalog'. Components that do not explicitly specify @catalogId and function calls that do not explicitly specify catalogId will use this surface-level default catalogId."),
             ["sendDataModel"] = Scalar("boolean", "If true, the renderer will send the full data model of this surface in the metadata of every A2A message sent to the agent that created the surface. Defaults to false."),
             ["components"] = Ref("ComponentsList"), ["dataModel"] = Map("The initial root data model object for the surface.", true),
@@ -141,21 +140,27 @@ internal static class WireSchemas
         }, "surfaceId"));
         definitions.Add("Component", new JsonObject
         {
-            ["description"] = "A UI component for the surface, combining baseline envelope properties with the catalog component definition.",
-            ["allOf"] = new JsonArray(CommonRef("ComponentCommon"), CatalogRef("anyComponent"),
-                Record(null, new() { ["component"] = new JsonObject { ["not"] = Const("Surface") } })),
-            ["unevaluatedProperties"] = false,
+            ["description"] = "A UI component for the surface, combining baseline envelope properties with a component definition validated against its resolved catalog (via @catalogId or the surface default catalogId).",
+            ["allOf"] = new JsonArray(CommonRef("ComponentCommon"),
+                Record(null, new()
+                {
+                    ["component"] = new JsonObject
+                    {
+                        ["type"] = "string",
+                        ["not"] = new JsonObject { ["const"] = "Surface" },
+                    },
+                }, "component")),
         });
         definitions.Add("ComponentsList", ListOf(Ref("Component"), "A list containing UI components for the surface.", true));
         Operation("updateComponents", Closed(Update + " This message can be sent multiple times to update the component tree of an existing surface. One of the components in one of the components lists MUST have an 'id' of 'root' to serve as the root of the component tree." + Created,
-            new() { ["surfaceId"] = Text(UpdateId + Unique), ["components"] = Ref("ComponentsList") }, "surfaceId", "components"));
+            new() { ["surfaceId"] = Text(UpdateId), ["components"] = Ref("ComponentsList") }, "surfaceId", "components"));
         Operation("updateDataModel", Closed("Updates the data model for an existing surface. This message can be sent multiple times to update the data model." + Created, new()
         {
-            ["surfaceId"] = Text(ModelId + Unique), ["path"] = Text(PathDescription + "refers to the entire data model."),
+            ["surfaceId"] = Text(ModelId), ["path"] = Text(PathDescription + "refers to the entire data model."),
             ["value"] = Describe(new(), "The data to be updated in the data model. To delete the key/value at 'path', set 'value' explicitly to null."),
         }, "surfaceId", "value"));
-        Operation("deleteSurface", Closed("Signals the renderer to delete the surface identified by 'surfaceId'." + Created,
-            new() { ["surfaceId"] = Text(DeleteId + Unique) }, "surfaceId"));
+        Operation("deleteSurface", Closed("Signals the renderer to delete the surface identified by 'surfaceId'. Deleting an unknown or already-deleted surfaceId is a no-op.",
+            new() { ["surfaceId"] = Text(DeleteId) }, "surfaceId"));
         Operation("callRendererFunction", Closed("Signals the renderer to execute a function locally on behalf of the agent.", new()
         {
             ["surfaceId"] = Text("Optional ID of the surface whose data model provides the evaluation context for this call. If omitted, the function executes in a surface-independent root context with an empty data model."),
@@ -228,7 +233,7 @@ internal static class WireSchemas
         var response = Closed("The return response matching a callAgentFunction or callRendererFunction invocation.", new()
         {
             ["functionCallId"] = Ref("CallId", "The unique ID matching the initiating function call."),
-            ["value"] = Describe(new(), "The return value of the function."),
+            ["value"] = Describe(new(), "The return value of the function. For functions with returnType 'void', set value to null."),
             ["error"] = Closed("An error object indicating failure of the function execution.",
                 new() { ["code"] = Text(), ["message"] = Text() }, "code", "message"),
         }, "functionCallId");
@@ -245,10 +250,22 @@ internal static class WireSchemas
         var literal = Scalar("object");
         literal.Add("propertyNames", new JsonObject { ["not"] = new JsonObject { ["pattern"] = "^@([^@]|$)" } });
         literal.Add("not", new JsonObject { ["anyOf"] = new JsonArray(Requires(EnvelopeKeys.Path), Requires(EnvelopeKeys.Call)) });
-        var function = Scalar("object", "Invokes a named function, combining common function properties with the catalog function definition.");
-        function.Add("allOf", new JsonArray(Ref("FunctionCommon"),
-            new JsonObject { ["oneOf"] = new JsonArray(CatalogRef("anyFunction"), Ref("IndexSystemFunction")) }));
-        function.Add("unevaluatedProperties", false);
+        var function = Scalar("object", "Invokes a named function, either a reserved system function (such as @index) or a catalog/agent function validated against its resolved catalog.");
+        function.Add("allOf", new JsonArray(
+            Ref("FunctionCommon"),
+            new JsonObject
+            {
+                ["oneOf"] = new JsonArray(
+                    Ref("IndexSystemFunction"),
+                    Closed(null, new()
+                    {
+                        [EnvelopeKeys.Call] = new JsonObject { ["type"] = "string", ["pattern"] = "^[^@]" },
+                        ["catalogId"] = Text(),
+                        ["args"] = Map("Arguments passed to the function, validated against the resolved catalog's function schema when declared.", true),
+                    }, EnvelopeKeys.Call)
+                )
+            }
+        ));
         var surface = Closed("The reserved canonical container component representing an A2UI surface. The Surface component is immutable and always has 'child': 'root'.",
             new() { ["component"] = Const("Surface"), ["child"] = Const("root") });
         surface.Add("title", "Surface Container Component");
@@ -290,7 +307,7 @@ internal static class WireSchemas
             ["CheckRule"] = Closed("A single validation check rule applied to an input component. The condition function or path evaluates to a structured validation result object or a boolean (which is coerced to a validation result object).", new()
             {
                 ["condition"] = Dynamic("Path or function call evaluating to a structured validation result object or a boolean."),
-                ["message"] = Text("Optional fallback error message."),
+                ["message"] = Text("Optional error message. Overrides the default message returned by a condition function call; used as a fallback when a @path-bound ValidationResult omits message."),
             }, "condition"),
             ["Checkable"] = Record("Properties for components that support renderer-side checks.", new()
             {
