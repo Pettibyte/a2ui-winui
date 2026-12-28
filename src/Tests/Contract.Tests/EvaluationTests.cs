@@ -64,6 +64,29 @@ public sealed class EvaluationTests
     }
 
     [Fact]
+    public void NullKeywordPreservesNullArgumentsAndEmptyInterpolation()
+    {
+        var text = Assert.IsType<Literal>(Assert.Single(ExpressionTemplate.Parse("a${null}b")));
+        Assert.Equal("ab", text.Value);
+        var call = Assert.IsType<Invocation>(Assert.Single(ExpressionTemplate.Parse("${probe(x: null)}")));
+        Assert.Null(Assert.IsType<Literal>(call.Arguments["x"]).Value);
+        Assert.IsType<Reference>(Assert.Single(ExpressionTemplate.Parse("${nullValue}")));
+    }
+
+    [Fact]
+    public void NullExpressionArgumentReachesFunctionAsJsonNull()
+    {
+        var functions = Functions();
+        functions.Register(PureFunctions.Basic, "probe", (_, args) => args);
+        using var model = new SurfaceData(new JsonObject());
+        var evaluator = new Evaluation(model, new("/"), PureFunctions.Basic, functions);
+        var call = JsonNode.Parse("""{"@call":"formatString","args":{"value":"${probe(x: null)}"}}""");
+        Assert.Equal("""{"x":null}""", evaluator.Resolve(call)!.GetValue<string>());
+        call!["args"]!["value"] = "a${null}b";
+        Assert.Equal("ab", evaluator.Resolve(call)!.GetValue<string>());
+    }
+
+    [Fact]
     public void LimitsApplyPerEvaluationAndDoNotPoisonTheNextRead()
     {
         using var data = new SurfaceData(new JsonObject { ["ok"] = "ready" });

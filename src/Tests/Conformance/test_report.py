@@ -513,7 +513,7 @@ class ReportTests(unittest.TestCase):
         proof = {}
         actual, failed = submit(rows, proof=proof)
         self.assertFalse(failed)
-        self.assertEqual(726, len(actual))
+        self.assertEqual(727, len(actual))
         self.assertEqual(('mounted', 'passed'), proof['e2e/login_form_action.yaml', 'login_form_action', 'disclosure'])
         for kind in sorted({r['type'] for r in rows}):
             i = next(i for i, r in enumerate(rows) if r['type'] == kind)

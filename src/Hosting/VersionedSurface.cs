@@ -11,14 +11,14 @@ namespace A2UI.WinUI.Hosting;
 /// <summary>Owns the implicit Surface, definitions and subscriptions on the UI thread.</summary>
 internal sealed class VersionedSurface : IDisposable
 {
-    private readonly NativeCatalog _catalog;
+    private NativeCatalog _catalog;
     private readonly string? _defaultCatalog;
     private readonly Border _root = new();
     private Dictionary<string, JsonObject> _definitions = new(StringComparer.Ordinal);
     private MountedComponent? _tree;
     private sealed record PendingSlot(MountedComponent Parent, int Position);
     private readonly Dictionary<string, List<PendingSlot>> _holes = new(StringComparer.Ordinal);
-    private readonly SurfaceCatalogs _catalogs;
+    private SurfaceCatalogs _catalogs;
     internal MountedComponent? Tree => _tree;
     internal IReadOnlyDictionary<string, JsonObject> Definitions => _definitions;
     private bool _disposed;
@@ -74,7 +74,7 @@ internal sealed class VersionedSurface : IDisposable
         _catalog = catalog;
         _defaultCatalog = create["catalogId"]?.GetValue<string>();
         Id = create["surfaceId"]!.GetValue<string>();
-        _catalogs = catalog.Capture(Id, _defaultCatalog);
+        _catalogs = catalog.Capture(Id, _defaultCatalog, v1Only: true);
         Context = new(Id, _defaultCatalog, new SurfaceData(create["dataModel"] as JsonObject), create["sendDataModel"]?.GetValue<bool>() == true)
         {
             FindComponent = id => !_disposed && _definitions.TryGetValue(id, out var definition)
@@ -90,6 +90,30 @@ internal sealed class VersionedSurface : IDisposable
     internal FrameworkElement Root => _root;
     internal SurfaceContext Context { get; }
     internal NativeCatalog Catalog => _catalog;
+
+    internal bool CanUseCatalog(NativeCatalog catalog, string addedId)
+    {
+        if (_disposed) return false;
+        var version = catalog.ProtocolOf(addedId);
+        return version is null or ProtocolVersions.V1;
+    }
+
+    internal SurfaceCatalogs CaptureCatalog(NativeCatalog catalog)
+    {
+        var captured = catalog.Capture(Id, _defaultCatalog, v1Only: true);
+        captured.ValidateDefault();
+        return captured;
+    }
+
+    internal void UseCatalog(NativeCatalog catalog, SurfaceCatalogs catalogs)
+    {
+        if (_disposed) throw new ObjectDisposedException(nameof(VersionedSurface));
+        // Existing occurrences keep their lifetime and bindings. The next component
+        // update stages and mounts with this catalog, matching upstream core behavior.
+        _catalog = catalog;
+        _catalogs = catalogs;
+    }
+
     internal VersionOneSession? Session { get; }
     internal SurfaceData Data => Context.Data;
 

@@ -183,10 +183,15 @@ internal sealed class NativeCatalog
             throw new SurfaceFault(FaultCode.CatalogNotFound, "Catalog already registered.");
     }
 
-    internal SurfaceCatalogs Capture(string surfaceId, string? defaultId)
+    internal SurfaceCatalogs Capture(string surfaceId, string? defaultId, bool v1Only = false)
     {
-        var ids = _schemas.ToDictionary(p => p.Key, p => (CatalogSchema?)p.Value, StringComparer.Ordinal);
-        foreach (var key in _entries.Keys) ids.TryAdd(key, null);
+        var ids = _schemas.Where(pair => !v1Only || pair.Value.Version == ProtocolVersions.V1)
+            .ToDictionary(p => p.Key, p => (CatalogSchema?)p.Value, StringComparer.Ordinal);
+        foreach (var key in _entries.Keys)
+        {
+            if (v1Only && _schemas.TryGetValue(key, out var schema) && schema.Version != ProtocolVersions.V1) continue;
+            ids.TryAdd(key, null);
+        }
         return new SurfaceCatalogs(surfaceId, defaultId, ids, HasRoute, _allowUnknown);
     }
 

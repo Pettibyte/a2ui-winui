@@ -69,6 +69,8 @@
 {"count":1,"id":"84c98231-86c6-494d-a66e-27d971de1005","name":"EvaluationTests.InvalidOrUnsafePassiveExpressionFailsClosed(input: \"{\\\"@path\\\":\\\"/large\\\",\\\"@call\\\":\\\"probe\\\"}\")"}
 {"count":1,"id":"4f370db8-b1da-8ad5-cdd5-a0eaf7054a38","name":"EvaluationTests.LimitsApplyPerEvaluationAndDoNotPoisonTheNextRead"}
 {"count":1,"id":"85fb3436-c6f5-b0b2-0f98-92d237cb4645","name":"EvaluationTests.NestedTemplateUsesEnclosingCallCatalogAndNeverReinterpretsModelData"}
+{"count":1,"id":"2e4c0293-b77e-0546-12c1-71b4ca10f197","name":"EvaluationTests.NullExpressionArgumentReachesFunctionAsJsonNull"}
+{"count":1,"id":"9558ddc6-6c88-a733-a0b0-835cb5dbc4aa","name":"EvaluationTests.NullKeywordPreservesNullArgumentsAndEmptyInterpolation"}
 {"count":1,"id":"da8875a5-0dc7-5263-ab76-3f1ef5270014","name":"EvaluationTests.RegexChecksBeforeInitialModelStayInvalidAndRecover"}
 {"count":1,"id":"c89213ff-16bf-bc8e-23df-5feeab470ff8","name":"EvaluationTests.RegexLimitsCountScalarsAndBoundWorkPerMatch"}
 {"count":1,"id":"204cda36-517f-49a1-8d68-1f69467632b1","name":"EvaluationTests.ScopedTemplateReadsInnermostIndexAndOnlyItsOwnDependencies"}

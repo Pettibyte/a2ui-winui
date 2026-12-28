@@ -254,7 +254,8 @@ internal sealed class Evaluation(SurfaceData data, BindingScope scope, string? d
     private async ValueTask<JsonNode?> Evaluate(Expression part, string catalog, int depth)
     {
         Charge(depth);
-        if (part is Literal literal) return JsonSerializer.SerializeToNode(literal.Value);
+        if (part is Literal literal)
+            return literal.Value is null ? null : JsonSerializer.SerializeToNode(literal.Value);
         if (part is Reference path) return Read(path.Path);
         var call = (Invocation)part;
         var args = new JsonObject();

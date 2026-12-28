@@ -257,7 +257,11 @@ internal sealed class ProcessorTests : IVersionOnePeer
             _sent.Clear();
             if (step["addCatalogPaths"] is JsonArray additions)
                 foreach (var path in additions)
-                    try { Add(native, CatalogSchema.Read(Read(corpus, path!.GetValue<string>()).AsObject())); }
+                    try
+                    {
+                        Add(native, CatalogSchema.Read(Read(corpus, path!.GetValue<string>()).AsObject()));
+                        router.RefreshCatalogSnapshots();
+                    }
                     catch (SurfaceFault fault) { _errors.Add(fault); }
             var messages = step["messages"] ?? step["payload"];
             if (messages is JsonObject wrapper) messages = wrapper["messages"];

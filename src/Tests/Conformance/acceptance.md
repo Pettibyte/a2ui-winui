@@ -37,8 +37,8 @@ Use `offline` on the rehearsal's `contracts.trx` from the matching export too.
 
 The contract-only report does not prove rendering. Follow the [receipt instructions](receipts.md)
 for authorized native runs and the three gates. Keep isolated card runs separate.
-The accepted target is 726 supported cases out of 976, four differences with
-safety evidence and 246 outside scope. Require 583 whole foundation cases,
+The accepted target is 727 supported cases out of 977, four differences with
+safety evidence and 246 outside scope. Require 584 whole foundation cases,
 118 shared observations, 43 rendered examples and all 17 control selectors.
 Strict comparison must fail only for the four differences.
 

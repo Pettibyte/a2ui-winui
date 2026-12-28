@@ -254,9 +254,10 @@ The button still uses Basic Text for its caption. The form needs only
 
 Register a catalog once, before creating surfaces that use it. If you call
 `ShowForm` more than once, move registration to the constructor. `AddCatalog`
-affects future surfaces only. Alternatively, pass `Catalogs` to
-`VersionOneHost` at startup. An explicit list replaces the Basic default.
-Include `BasicCatalog.V1` if other surfaces use its ID.
+also makes a compatible catalog available to existing v1.0 surfaces for their
+next component update; incompatible versions remain isolated. Alternatively,
+pass `Catalogs` to `VersionOneHost` at startup. An explicit list replaces the
+Basic default. Include `BasicCatalog.V1` if other surfaces use its ID.
 
 Use `Compose` to combine entries from different sources. Start with
 `Derive` or `Select` to keep most of an existing catalog. See

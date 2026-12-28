@@ -6,7 +6,7 @@ using System.Text;
 namespace A2UI.WinUI.Expressions;
 
 internal abstract record Expression;
-internal sealed record Literal(object Value) : Expression;
+internal sealed record Literal(object? Value) : Expression;
 internal sealed record Reference(string Path) : Expression;
 internal sealed record Invocation(string Name, IReadOnlyDictionary<string, Expression> Arguments) : Expression;
 
@@ -55,6 +55,7 @@ internal sealed class ExpressionTemplate(string input)
             {
                 var item = Interpolation(1);
                 if (item is Literal { Value: string value }) text.Append(value);
+                else if (item is Literal { Value: null }) { } // Null interpolation contributes no text.
                 else { Flush(); parts.Add(item); }
             }
             else text.Append(input[_position++]);
@@ -96,7 +97,7 @@ internal sealed class ExpressionTemplate(string input)
         if (system || token.Length == 0) throw new FormatException("Unexpected characters");
         return token switch
         {
-            "true" => new Literal(true), "false" => new Literal(false), "null" => new Literal(""),
+            "true" => new Literal(true), "false" => new Literal(false), "null" => new Literal(null),
             _ => new Reference(token),
         };
     }

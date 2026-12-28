@@ -230,7 +230,10 @@ var compact = report.Select("compact", [ComponentSelection.Keep("Text")], []);
 For `Select` and `Derive`, omitted lists retain all entries of that kind.
 Empty lists retain none. `renderer.Catalogs` returns a registration-order
 snapshot, including catalogs that the renderer cannot advertise.
-Additions affect future surfaces only. Reset removes surfaces but keeps catalogs.
+Additions affect future surfaces and compatible active v1.0 surfaces on their
+next component update. Existing occurrences keep their bindings until that
+update; incompatible catalog versions remain isolated. Reset removes surfaces
+but keeps catalogs.
 Query capabilities on the owning UI thread. Only request inline documents
 when the agent accepts them. The host decides whether to send the result.
 

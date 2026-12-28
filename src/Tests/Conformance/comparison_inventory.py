@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 
-# Reviewed at a2ui-project/a2ui 747940b4. A new pin needs a fresh comparison review.
+# Reviewed at a2ui-project/a2ui e06163bd. A new pin needs a fresh comparison review.
 catalog = json.loads((Path(sys.argv[1]) / "catalogs/basic/v1/catalog.json").read_bytes())
 reviewed = "7553d64873e5b985f4d118a063e41a3fbee03a26b5151e4132a64ae601605554"
 changed = hashlib.sha256(json.dumps(catalog, sort_keys=True).encode()).hexdigest() != reviewed

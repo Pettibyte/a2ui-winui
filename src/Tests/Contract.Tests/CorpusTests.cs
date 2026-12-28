@@ -81,9 +81,9 @@ public sealed class CorpusTests(Xunit.Abstractions.ITestOutputHelper output)
         var actual = new JsonArray(ExpressionTemplate.Parse(input).Select(Project).ToArray());
         Assert.True(JsonNode.DeepEquals(test["expect"], actual), name);
 
-        static JsonNode Project(Expression expression) => expression switch
+        static JsonNode? Project(Expression expression) => expression switch
         {
-            Literal literal => System.Text.Json.JsonSerializer.SerializeToNode(literal.Value)!,
+            Literal literal => literal.Value is null ? null : System.Text.Json.JsonSerializer.SerializeToNode(literal.Value)!,
             Reference path => new JsonObject { ["path"] = path.Path },
             Invocation call => new JsonObject
             {

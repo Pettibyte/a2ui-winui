@@ -11,7 +11,7 @@
 - **Documented reason:** The differences preserve a **capacity limit**. The architecture also requires changes to be prepared before commitment so a failed update leaves the prior view usable.  
   **References:** `docs/v1.0/conformance.md:44-48`; `docs/v1.0/architecture.md:34-36`.
 
-- **Inventory mapping:** `capacity` is recorded in `src/Tests/Conformance/cases.jsonl:609` and `src/Tests/Conformance/obligations.py:4`.
+- **Inventory mapping:** `capacity` is recorded in `src/Tests/Conformance/cases.jsonl:610` and `src/Tests/Conformance/obligations.py:4`.
 
 ## 2. Version isolation
 
@@ -24,7 +24,7 @@
 - **Documented reason:** The policy **isolates model disclosure by protocol**. The architecture likewise requires separate protocols without merging their data models.  
   **References:** `docs/v1.0/conformance.md:44-45`; `docs/v1.0/architecture.md:29-30`.
 
-- **Inventory mapping:** `version-isolation` is recorded in `src/Tests/Conformance/cases.jsonl:728` and `src/Tests/Conformance/obligations.py:5`.
+- **Inventory mapping:** `version-isolation` is recorded in `src/Tests/Conformance/cases.jsonl:729` and `src/Tests/Conformance/obligations.py:5`.
 
 ## 3. Deny direct activation
 
@@ -37,7 +37,7 @@
 - **Documented reason:** WinUI denies remote activation requests. Registration is not authorization: the host must verify current activation of the originating control, and a remote call is not a physical gesture.  
   **References:** `docs/v1.0/conformance.md:44-46`; `docs/v1.0/data-and-actions.md:100-103`; `docs/v1.0/architecture.md:31-33`.
 
-- **Inventory mapping:** `deny-direct` is recorded in `src/Tests/Conformance/cases.jsonl:831` and `src/Tests/Conformance/obligations.py:6`.
+- **Inventory mapping:** `deny-direct` is recorded in `src/Tests/Conformance/cases.jsonl:832` and `src/Tests/Conformance/obligations.py:6`.
 
 ## 4. Deny nested activation
 
@@ -50,6 +50,6 @@
 - **Documented reason:** WinUI denies nested remote activation requests. A nested expression, like a remote call, is not a physical gesture. A separate contract check requires static nested authorization to precede every argument and handler.  
   **References:** `docs/v1.0/conformance.md:44-46`; `docs/v1.0/data-and-actions.md:100-103`; `src/Tests/Conformance/policy.py:21`.
 
-- **Inventory mapping:** `deny-nested` and the additional `local-activation` obligation are recorded in `src/Tests/Conformance/cases.jsonl:827` and `src/Tests/Conformance/obligations.py:7,72-76`.
+- **Inventory mapping:** `deny-nested` and the additional `local-activation` obligation are recorded in `src/Tests/Conformance/cases.jsonl:828` and `src/Tests/Conformance/obligations.py:7,72-76`.
 
-The report explicitly describes a locked baseline, not a fresh test run (`docs/v1.0/conformance-status.md:20-22`). The 246 v0.9.x cases are a separate out-of-scope population (`:31`). These four cases are exactly the `D` rows—one in `message_processor_scaling.yaml`, one in `message_processor_v1_0.yaml`, and two in `rpc_functions.yaml` (`:57,59,63,89-92`). They are **not supported upstream passes** and are **excluded from the 685 supported full-credit cases**; the report’s 689 applicable cases comprise those 685 supported cases plus these four intentional differences (`:28-31`).
+The report explicitly describes a locked baseline, not a fresh test run (`docs/v1.0/conformance-status.md:20-22`). The 246 v0.9.x cases are a separate out-of-scope population (`:31`). These four cases are exactly the `D` rows—one in `message_processor_scaling.yaml`, one in `message_processor_v1_0.yaml`, and two in `rpc_functions.yaml` (`:57,59,63,89-92`). They are **not supported upstream passes** and are **excluded from the 686 supported full-credit cases**; the report’s 690 applicable cases comprise those 686 supported cases plus these four intentional differences (`:28-31`).

@@ -127,9 +127,34 @@ internal static class ExternalCatalogTests
         Console.WriteLine("External catalog: minLength rejected one scalar and mounted two");
     }
 
+    private static void CheckActiveCatalog(StackPanel panel)
+    {
+        var initial = new Catalog("initial");
+        var late = BasicCatalog.V1.Derive("late", [Catalog.Keep("Text")]);
+        using var router = A2UIRouter.Create(panel.DispatcherQueue);
+        router.EnableVersionOne(new() { Catalogs = [initial] });
+        router.VersionOneCreated += view => panel.Children.Add(view.Root);
+        router.Push("""{"version":"1.0","createSurface":{"surfaceId":"early","catalogId":"initial"}}""");
+        router.AddCatalog(late);
+        router.Push("""{"version":"1.0","updateComponents":{"surfaceId":"early","components":[{"id":"root","component":"Text","@catalogId":"late","text":"mounted"}]}}""");
+        if (panel.Children.Single() is not Border { Child: TextBlock { Text: "mounted" } })
+            throw new InvalidOperationException("Active surface did not mount the added catalog");
+        var inventory = router.Catalogs;
+        try { router.AddCatalog(late); throw new InvalidOperationException("Duplicate active catalog registration succeeded"); }
+        catch (ArgumentException) { }
+        if (!router.Catalogs.SequenceEqual(inventory) ||
+            panel.Children.Single() is not Border { Child: TextBlock { Text: "mounted" } })
+            throw new InvalidOperationException("Duplicate registration changed the active catalog or view");
+        router.Push("""{"version":"1.0","createSurface":{"surfaceId":"later","catalogId":"late","components":[{"id":"root","component":"Text","text":"later"}]}}""");
+        if (panel.Children.Count != 2 || panel.Children.Last() is not Border { Child: TextBlock { Text: "later" } })
+            throw new InvalidOperationException("Later surface did not use the added catalog");
+        panel.Children.Clear();
+    }
+
     internal static async Task RunAsync(StackPanel panel)
     {
         await ComponentNodeTests.RunAsync(panel);
+        CheckActiveCatalog(panel);
         CheckStringConstraint(panel);
         CheckFallbacks(panel);
         const string create = """

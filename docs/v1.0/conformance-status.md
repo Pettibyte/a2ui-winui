@@ -5,7 +5,7 @@
 ## Scope and method
 
 This report covers only v1.0 support. It uses upstream revision
-`747940b475c2603b73b215675463b75b033dfdee`.
+`e06163bd525ed15f33e630e1922fe5f7314e1fcf`.
 
 The disposition column shows `supported/applicable (percent)`.
 Applicable cases have protocol `1.0` or `shared`.
@@ -25,8 +25,8 @@ execution results are recorded separately below.
 
 | Measure | Result |
 | --- | ---: |
-| Applicable v1.0 and shared cases | 689 |
-| Supported full-credit cases | 685 (99%) |
+| Applicable v1.0 and shared cases | 690 |
+| Supported full-credit cases | 686 (99%) |
 | Intentional differences | 4 |
 | v0.9.x cases outside scope | 246 |
 | v0.8-classified cases excluded from this report | 41 |
@@ -40,7 +40,7 @@ Paths are relative to `../a2ui/conformance/`. `C` means the contract runner and 
 | `core/accessibility.yaml` | 7/7 (100%); 7 M | 0 | Accessibility attributes, labels, descriptions, live regions, hidden state, bindings, roles, and automation properties |
 | `core/actions.yaml` | 15/15 (100%); 15 M | 3 | Event dispatch, literal and bound context, relative scope, activation, shorthand actions, and errors |
 | `core/adapter_conformance.yaml` | 22/22 (100%); 22 M | 0 | V1 rendering, hierarchies, updates, bindings, actions, validation, accessibility, media, and teardown |
-| `core/add_catalog.yaml` | 3/3 (100%); 3 M | 0 | Adding catalogs after processor creation, surface catalog retention, and duplicate catalog IDs |
+| `core/add_catalog.yaml` | 4/4 (100%); 4 M | 0 | Adding catalogs after processor creation, compatible active-surface propagation, version isolation, later surfaces, and duplicate catalog IDs |
 | `core/agent_function_routing.yaml` | 42/42 (100%); 42 M | 1 | Fallback routing to agents, catalog selection, pending values, responses, errors, caching, cancellation, and activation |
 | `core/agent_to_renderer.yaml` | 1/1 (100%); 1 C | 2 | Generated agent-to-renderer schemas compared with published schemas |
 | `core/catalog.yaml` | 54/54 (100%); 54 C | 21 | Catalog loading, serialization, round trips, validation schemas, derivation, published-catalog equivalence, and custom identifiers |
@@ -147,17 +147,17 @@ Upstream harness self-tests and `conformance/features.yaml` are also outside thi
 
 ## Separate v1.0 schema validations
 
-The upstream schema corpus contains 184 validations across 18 data files. It is not part of the 689-case behavioral denominator. The raw files are imported for provenance, but the WinUI suite does not execute them. This report does not claim WinUI schema conformance for those validations.
+The upstream schema corpus contains 184 validations across 18 data files. It is not part of the 690-case behavioral denominator. The raw files are imported for provenance, but the WinUI suite does not execute them. This report does not claim WinUI schema conformance for those validations.
 
 ## Execution and process
 
 The [conformance process](conformance.md) describes imports, runners, receipts, and reproduction. The [documentation home](../README.md) links to this report.
 
-### Candidate verification at `747940b4`
+### Candidate verification at `e06163bd`
 
-- Offline: 700 passed, including production guards.
-- Expanded: 1,249 passed; report, baseline, and mode/rejection checks passed.
-- Native: 726 supported cases passed with zero failures or skips, four
+- Offline: 702 passed, including production guards.
+- Expanded: 1,251 passed; report, baseline, and mode/rejection checks passed.
+- Native: 727 supported cases passed with zero failures or skips, four
   intentional differences, and 246 not-applicable cases. No integrated or
   Phase 1B gaps were reported. The strict diagnostic retained the four
   differences and exited 1 as required.

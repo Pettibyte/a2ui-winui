@@ -70,14 +70,36 @@ public sealed class A2UIRouter : IDisposable
         Catalog = catalog;
     }
 
-    /// <summary>Install a catalog for future surfaces. Existing surfaces keep their snapshot.</summary>
+    /// <summary>Install a catalog for future and compatible active surfaces.</summary>
     public void AddCatalog(Catalog catalog)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         RequireSession();
         if (Session!.HasHandlers(catalog.Id))
             throw new ArgumentException("A handler already owns this catalog ID.", nameof(catalog));
-        Catalog = NativeCatalog.Create(Session.Host, [catalog], _media, Catalog);
+        var candidate = NativeCatalog.Create(Session.Host, [catalog], _media, Catalog);
+        var updates = CatalogUpdates(candidate, catalog.Id);
+        Catalog = candidate;
+        foreach (var (surface, captured) in updates) surface.UseCatalog(candidate, captured);
+    }
+
+    // Internal schema-driven conformance adapters use the same snapshot refresh as
+    // public catalog registration after adding a schema and its inert factories.
+    internal void RefreshCatalogSnapshots()
+    {
+        var catalog = Catalog ?? throw new InvalidOperationException("Enable 1.0 first.");
+        foreach (var (surface, captured) in CatalogUpdates(catalog)) surface.UseCatalog(catalog, captured);
+    }
+
+    private List<(VersionedSurface Surface, SurfaceCatalogs Catalogs)> CatalogUpdates(NativeCatalog catalog, string? addedId = null)
+    {
+        var updates = new List<(VersionedSurface, SurfaceCatalogs)>();
+        foreach (var surface in _versioned.Values)
+        {
+            if (addedId != null && !surface.CanUseCatalog(catalog, addedId)) continue;
+            updates.Add((surface, surface.CaptureCatalog(catalog)));
+        }
+        return updates;
     }
 
     /// <summary>Registered catalogs in registration order, independent of peer capabilities.</summary>
