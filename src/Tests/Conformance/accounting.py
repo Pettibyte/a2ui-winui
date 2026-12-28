@@ -88,9 +88,7 @@ def foundation_report(plan, proof, suites, *, whole=()):
                 gaps[key[0]] += 1
             records.append(dict(suite=key[0], case=key[1], assertion=check, test=test,
                                 runner=row['runner'], executedBy=runner,
-                                input={'media-policy': 'Synthetic remote URLs and inline PNG',
-                                       'local-activation': 'Mounted Probe: openUrl with and without activation'
-                                       }.get(check, '/'.join(key)),
+                                input={'media-policy': 'Synthetic remote URLs and inline PNG'}.get(check, '/'.join(key)),
                                 expected=expected, actual=status,
                                 substitutes=row['requires'] if substitutes is None else substitutes))
     return records, gaps

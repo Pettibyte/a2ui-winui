@@ -1,5 +1,6 @@
 // AccessibilityProbes.Run mounts the pinned scenarios and checks shared native properties only.
-// Layout and input probes do not implement semantic roles, input behavior or inferred labels.
+// Layout and input probes use sibling factories except for the production Button,
+// whose native accessible name is part of this contract.
 using System.Text.Json.Nodes;
 using A2UI.WinUI.Hosting;
 using A2UI.WinUI.Rendering;
@@ -21,8 +22,9 @@ internal static class AccessibilityProbes
                 return group;
             });
             string[] names = ["Card", "Column", "Button", "Icon", "TextField", "CheckBox", "ChoicePicker"];
-            using var router = CardHarness.Create(panel, "Text", A2UI.WinUI.Rendering.Renderers.Text.Factory,
-                names.ToDictionary(name => name, _ => sibling));
+            var factories = names.ToDictionary(name => name, _ => sibling);
+            factories["Button"] = A2UI.WinUI.Rendering.Renderers.ButtonAdapter.Factory;
+            using var router = CardHarness.Create(panel, "Text", A2UI.WinUI.Rendering.Renderers.Text.Factory, factories);
             VersionedSurface? surface = null;
             router.VersionedCreated += s => { surface = s; panel.Children.Add(s.Root); };
             router.SurfaceDeleted += (_, _) => panel.Children.Clear();
@@ -47,12 +49,8 @@ internal static class AccessibilityProbes
                     var node = nodes[id];
                     var view = node.View;
                     Check(view.XamlRoot != null && view.XamlRoot == panel.XamlRoot, id);
-                    var attributes = surface.Definitions[id]["@accessibility"];
                     if (expected!["label"] is { } label)
-                    {
-                        if (attributes?["label"] != null) Check(AutomationProperties.GetName(view) == (string)label!, "label");
-                        else Check(node.Children.Single().View is TextBlock text && text.Text == (string)label!, "label source only");
-                    }
+                        Check(AutomationProperties.GetName(view) == (string)label!, "label");
                     if (expected["description"] is { } help) Check(AutomationProperties.GetHelpText(view) == (string)help!, "description");
                     if (expected["live"] is { } live) Check(AutomationProperties.GetLiveSetting(view).ToString().ToLowerInvariant() == (string)live!, "live");
                     if (expected["hidden"] is { } hidden) Check(AutomationProperties.GetAccessibilityView(view) ==

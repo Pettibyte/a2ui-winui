@@ -3,8 +3,6 @@
 DIFFERENCES = {
     ('core/message_processor_scaling.yaml', 'test_scaling_process_single_component_messages_composition_v10'): 'capacity',
     ('core/message_processor_v1_0.yaml', 'test_v10_get_renderer_data_model_filters_by_surface_protocol_version'): 'version-isolation',
-    ('core/rpc_functions.yaml', 'test_rpc_call_renderer_function_requires_user_activation'): 'deny-direct',
-    ('core/rpc_functions.yaml', 'test_rpc_call_renderer_function_nested_template_user_activation_allowed'): 'deny-nested',
 }
 
 # Each assertion is scoped to the original input. Identical labels on two
@@ -72,8 +70,7 @@ OTHER = {
 def lookup(suite, case):
     key = suite, case['name']
     if key in DIFFERENCES:
-        safety = DIFFERENCES[key]
-        return [safety, 'local-activation'] if safety == 'deny-nested' else [safety]
+        return [DIFFERENCES[key]]
     if suite == 'core/functions.yaml':
         if case.get('protocolVersion') == '1.0' and isinstance(case.get('args', {}).get('value'), dict) and (
                 '@path' in case['args']['value']):

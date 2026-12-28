@@ -74,8 +74,11 @@ internal sealed class SharedViewProbes(StackPanel panel, string name) : IVersion
             "AudioPlayer", "Video", "Icon", "Divider" }.ToDictionary(key => key, _ => sink);
         siblings["Column"] = siblings["Row"] = TextScenarios.Container;
         siblings["List"] = SlotTests.Repeater;
-        siblings["Card"] = siblings["Button"] = new(_ => true, d => [(string)d["child"]!],
+        var button = new ComponentFactory(_ => true, d => [(string)d["child"]!],
             (_, owner) => new Border { Child = owner.Children.Single().View });
+        siblings["Card"] = button;
+        siblings["Button"] = name == "accessibility_attributes_and_implicit_label_override"
+            ? A2UI.WinUI.Rendering.Renderers.ButtonAdapter.Factory : button;
         siblings["Tabs"] = TextScenarios.Container with { Children = d => d["tabs"]!.AsArray().Select(t => (string)t!["child"]!) };
         siblings["Modal"] = TextScenarios.Container with { Children = d => [(string)d["trigger"]!, (string)d["content"]!] };
         var router = CardHarness.Create(panel, "Text", TextRenderer.Factory, siblings, host);
@@ -234,8 +237,10 @@ internal sealed class SharedViewProbes(StackPanel panel, string name) : IVersion
                 return ["component-catalog-override"];
             case "accessibility_attributes_and_implicit_label_override":
                 var button = Find("explicit_btn");
+                var implicitButton = Find("implicit_btn");
                 Check(AutomationProperties.GetName(button.View) == "Close Dialog" && AutomationProperties.GetHelpText(button.View) == "Discards unsaved edits" &&
-                    button.Children.Single().View is TextBlock { Text: "X" } && Find("implicit_btn").Children.Single().View is TextBlock { Text: "Save Changes" }, "explicit override and child sources");
+                    AutomationProperties.GetName(implicitButton.View) == "Save Changes" &&
+                    button.Children.Single().View is TextBlock { Text: "X" } && implicitButton.Children.Single().View is TextBlock { Text: "Save Changes" }, "explicit override and child sources");
                 return ["explicit-name", "label-source"];
             case "validation_results_error_disables_warning_allows":
                 var error = Find("email_input").Checks;

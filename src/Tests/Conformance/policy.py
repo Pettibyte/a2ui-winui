@@ -46,19 +46,14 @@ MOUNTED_CHECKS = (
 NATIVE_PROBES = {
     ('probe', 'inline-text', 'Text', 'Card'): ('core/adapter_conformance.yaml', 'single_message_v10_surface_render', 'inline-text'),
     ('probe', 'media-policy', 'media', 'none'): ('core/adapter_conformance.yaml', 'media_components_bind_url_and_name', 'media-policy'),
-    ('probe', 'local-activation', 'Probe', 'none'): ('core/rpc_functions.yaml',
-        'test_rpc_call_renderer_function_nested_template_user_activation_allowed', 'local-activation'),
     **{('boundary', name): (suite, name, check) for (suite, name), check in DIFFERENCES.items()},
 }
 PROBES = {
     'media-policy': ('TextTests.MediaPolicyAsync', 'Deny remote by default, honor allowlist and address policy, refuse after delete', []),
     'inline-text': ('TextTests.ReferenceAsync', 'Immediate production TextBlock greeting and matching model', ['Card']),
-    'local-activation': ('SessionTests.RunAsync', 'Reject programmatic invocation, allow authorized local gesture', ['Probe']),
     'capacity': ('ProcessorTests.Boundaries', 'Reject 4000 without mutation, cap definitions, delete and recover 1000', ['Border']),
     'version-isolation': ('ProcessorTests.Boundaries', 'Reject 0.9, return no legacy model, preserve 1.0', []),
-    'deny-direct': ('ProcessorTests.Boundaries', 'Reject declaration and direct RPC without execution', ['counting handler']),
-    'deny-nested': ('ProcessorTests.Boundaries', 'Reject declaration and nested RPC without execution', ['counting handler']),
-    'automation-properties': ('AccessibilityProbes.Run', 'Explicit native properties or label source per step, stable root and teardown', None),
+    'automation-properties': ('AccessibilityProbes.Run', 'Explicit and inferred native names, description, live and hidden state per step, stable root and teardown', None),
     'bound-arguments': ('CorpusTests.SharedBinding', 'Resolved value, argument order and exact dependency', []),
 }
 
@@ -103,7 +98,7 @@ VIEW_EXPECTATIONS = {
     'error-blocks': 'Injected false blocks with the fallback email message',
     'warning-allows': 'Warning and info details survive without blocking',
     'explicit-name': 'Automation name and help override the X label',
-    'label-source': 'Implicit button child supplies Save Changes, not proof of inference',
+    'label-source': 'Implicit button child supplies the native accessible name Save Changes',
     'ignore-legacy-theme': 'Explicit permissive mode renders the same Text and native styling as no theme',
     'unknown-diagnostic': 'Unknown type rejected at its component path without mounting',
     'cycle-rollback': 'Isolated cyclic update preserves the previous Text and definitions',

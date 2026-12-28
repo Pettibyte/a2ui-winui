@@ -26,30 +26,4 @@
 
 - **Inventory mapping:** `version-isolation` is recorded in `src/Tests/Conformance/cases.jsonl:729` and `src/Tests/Conformance/obligations.py:5`.
 
-## 3. Deny direct activation
-
-- **Upstream expectation:** With `userActivationPresent: true`, the direct `openExternalUrl` RPC for `call-103` executes because its metadata allows `rendererOrAgent` and requires user activation. The expected response contains `opened: true`.  
-  **Reference:** `../a2ui/conformance/core/rpc_functions.yaml`, case `test_rpc_call_renderer_function_requires_user_activation`, lines 73–100.
-
-- **WinUI behavior:** The activation-bearing declaration is rejected, and direct RPC is denied without executing the handler. The recorded boundary check uses a counting handler to require zero invocations and an `INVALID_FUNCTION_CALL` response.  
-  **References:** `src/Tests/Conformance/policy.py:59`; `docs/v1.0/conformance-status.md:91`; `src/Tests/WinUI.Tests/ProcessorTests.cs:86-113`.
-
-- **Documented reason:** WinUI denies remote activation requests. Registration is not authorization: the host must verify current activation of the originating control, and a remote call is not a physical gesture.  
-  **References:** `docs/v1.0/conformance.md:44-46`; `docs/v1.0/data-and-actions.md:100-103`; `docs/v1.0/architecture.md:31-33`.
-
-- **Inventory mapping:** `deny-direct` is recorded in `src/Tests/Conformance/cases.jsonl:832` and `src/Tests/Conformance/obligations.py:6`.
-
-## 4. Deny nested activation
-
-- **Upstream expectation:** With activation present, `renderTemplate` evaluates `Activated: ${agentSecret()}`. Although `renderTemplate` does not itself require activation, nested `agentSecret` does. Upstream expects the response value `Activated: AGENT_OK`.  
-  **Reference:** `../a2ui/conformance/core/rpc_functions.yaml`, case `test_rpc_call_renderer_function_nested_template_user_activation_allowed`, lines 872–901.
-
-- **WinUI behavior:** The declaration and nested RPC are rejected without handler execution. Separately, an authorized local gesture is allowed: programmatic invocation is rejected, while the authorized local path can succeed.  
-  **References:** `src/Tests/Conformance/policy.py:56,60`; `docs/v1.0/conformance-status.md:92`; `src/Tests/Conformance/obligations.py:72-76`.
-
-- **Documented reason:** WinUI denies nested remote activation requests. A nested expression, like a remote call, is not a physical gesture. A separate contract check requires static nested authorization to precede every argument and handler.  
-  **References:** `docs/v1.0/conformance.md:44-46`; `docs/v1.0/data-and-actions.md:100-103`; `src/Tests/Conformance/policy.py:21`.
-
-- **Inventory mapping:** `deny-nested` and the additional `local-activation` obligation are recorded in `src/Tests/Conformance/cases.jsonl:828` and `src/Tests/Conformance/obligations.py:7,72-76`.
-
-The report explicitly describes a locked baseline, not a fresh test run (`docs/v1.0/conformance-status.md:20-22`). The 246 v0.9.x cases are a separate out-of-scope population (`:31`). These four cases are exactly the `D` rows—one in `message_processor_scaling.yaml`, one in `message_processor_v1_0.yaml`, and two in `rpc_functions.yaml` (`:57,59,63,89-92`). They are **not supported upstream passes** and are **excluded from the 686 supported full-credit cases**; the report’s 690 applicable cases comprise those 686 supported cases plus these four intentional differences (`:28-31`).
+The report explicitly describes a locked baseline, not a fresh test run (`docs/v1.0/conformance-status.md:20-22`). The 246 v0.9.x cases are a separate out-of-scope population (`:31`). These two cases are exactly the `D` rows—one in `message_processor_scaling.yaml` and one in `message_processor_v1_0.yaml` (`:57,59`). They are **not supported upstream passes** and are **excluded from the 686 supported full-credit cases**; the report’s 688 applicable cases comprise those 686 supported cases plus these two intentional differences (`:28-31`). The former direct and nested activation differences are removed because the settled upstream fixtures now require the same `INVALID_FUNCTION_CALL` rejection that WinUI implements.

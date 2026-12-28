@@ -13,9 +13,9 @@ shipping how-to, see [Test a renderer extension](../../src/README.md#test-a-rend
 
 ## What 1.0 requires
 
-Use the pinned [protocol](https://github.com/a2ui-project/a2ui/blob/e06163bd525ed15f33e630e1922fe5f7314e1fcf/specification/v1_0/docs/a2ui_protocol.md#the-component-catalog)
-and [JSON schemas](https://github.com/a2ui-project/a2ui/tree/e06163bd525ed15f33e630e1922fe5f7314e1fcf/specification/v1_0/json).
-The [SDK architecture](https://github.com/a2ui-project/a2ui/blob/e06163bd525ed15f33e630e1922fe5f7314e1fcf/specification/v1_0/docs/sdks_spec.md)
+Use the pinned [protocol](https://github.com/a2ui-project/a2ui/blob/15e157e87ce7a82999bfb95d5d0ef45779f3399d/specification/v1_0/docs/a2ui_protocol.md#the-component-catalog)
+and [JSON schemas](https://github.com/a2ui-project/a2ui/tree/15e157e87ce7a82999bfb95d5d0ef45779f3399d/specification/v1_0/json).
+The [SDK architecture](https://github.com/a2ui-project/a2ui/blob/15e157e87ce7a82999bfb95d5d0ef45779f3399d/specification/v1_0/docs/sdks_spec.md)
 separates validation and state from framework views. It does not prescribe
 C# visibility, a registration method or a plug-in loader.
 
@@ -26,12 +26,12 @@ C# visibility, a registration method or a plug-in loader.
 
 Follow the production renderers at the same pin:
 
-- On macOS and iOS, SwiftUI's [ComponentImplementation](https://github.com/a2ui-project/a2ui/blob/e06163bd525ed15f33e630e1922fe5f7314e1fcf/swift/swiftui/Sources/A2UISwiftUI/ComponentImplementation.swift)
+- On macOS and iOS, SwiftUI's [ComponentImplementation](https://github.com/a2ui-project/a2ui/blob/15e157e87ce7a82999bfb95d5d0ef45779f3399d/swift/swiftui/Sources/A2UISwiftUI/ComponentImplementation.swift)
   pairs a schema and constraints with a main-actor builder. Core's
-  [NodeResolver](https://github.com/a2ui-project/a2ui/blob/e06163bd525ed15f33e630e1922fe5f7314e1fcf/swift/core/Sources/A2UICore/Resolution/NodeResolver.swift)
+  [NodeResolver](https://github.com/a2ui-project/a2ui/blob/15e157e87ce7a82999bfb95d5d0ef45779f3399d/swift/core/Sources/A2UICore/Resolution/NodeResolver.swift)
   identifies typed references and creates scoped template instances.
-- On the web, [Catalog.derive and validationSchema](https://github.com/a2ui-project/a2ui/blob/e06163bd525ed15f33e630e1922fe5f7314e1fcf/typescript/core/web_core/src/catalog/types.ts)
-  separate catalog composition from rendering. React's [view](https://github.com/a2ui-project/a2ui/blob/e06163bd525ed15f33e630e1922fe5f7314e1fcf/typescript/renderers/react/src/react_component_implementation.ts)
+- On the web, [Catalog.derive and validationSchema](https://github.com/a2ui-project/a2ui/blob/15e157e87ce7a82999bfb95d5d0ef45779f3399d/typescript/core/web_core/src/catalog/types.ts)
+  separate catalog composition from rendering. React's [view](https://github.com/a2ui-project/a2ui/blob/15e157e87ce7a82999bfb95d5d0ef45779f3399d/typescript/renderers/react/src/react_component_implementation.ts)
   receives a node and `buildChild`. WinUI can supply mounted child views instead
   of exposing recursive construction.
 - On Flutter, `A2uiSurface` builds a `NodeResolver` over the Dart `SurfaceModel`;
@@ -302,7 +302,7 @@ Schema or A2UI requirements.
 
 ## Compatibility with reference renderers
 
-The comparison pin is [Google A2UI `e06163bd`](https://github.com/a2ui-project/a2ui/tree/e06163bd525ed15f33e630e1922fe5f7314e1fcf).
+The comparison pin is [Google A2UI `15e157e`](https://github.com/a2ui-project/a2ui/tree/15e157e87ce7a82999bfb95d5d0ef45779f3399d).
 The Web, Flutter and Swift columns are source comparisons at that pin, not
 runs; WinUI results come from the standalone test suites. A difference from
 one renderer is not necessarily a protocol violation: compare like host

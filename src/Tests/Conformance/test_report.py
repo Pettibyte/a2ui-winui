@@ -149,8 +149,6 @@ class ReportTests(unittest.TestCase):
         expected = {
             ('message_processor_scaling', 'test_scaling_process_single_component_messages_composition_v10'),
             ('message_processor_v1_0', 'test_v10_get_renderer_data_model_filters_by_surface_protocol_version'),
-            ('rpc_functions', 'test_rpc_call_renderer_function_requires_user_activation'),
-            ('rpc_functions', 'test_rpc_call_renderer_function_nested_template_user_activation_allowed'),
         }
         inputs, plan, proof = {}, [], {}
         for path, cases in self.suites.items():
@@ -162,7 +160,7 @@ class ReportTests(unittest.TestCase):
                     for check in row['shared']:
                         proof[path, case['name'], check] = ('mounted', 'passed')
         self.assertEqual(expected, {(Path(row['suite']).stem, row['case']) for row in plan})
-        self.assertEqual(5, len(proof))
+        self.assertEqual(2, len(proof))
         self.assertFalse(foundation_report(plan, proof, inputs)[1])
         for key in proof:
             partial = proof.copy()
@@ -170,14 +168,6 @@ class ReportTests(unittest.TestCase):
             self.assertEqual({key[0]: 1}, foundation_report(plan, partial, inputs)[1])
         with self.assertRaisesRegex(ValueError, 'Incomplete'):
             foundation_report(plan[:-1], proof, inputs)
-        nested = next(row for row in plan if row['difference'] == 'deny-nested')
-        nested['shared'].remove('local-activation')
-        with self.assertRaisesRegex(ValueError, 'Unexpected shared evidence'):
-            foundation_report(plan, proof, inputs)
-        # Removing both the observation and its evidence must still fail.
-        del proof[nested['suite'], nested['case'], 'local-activation']
-        with self.assertRaisesRegex(ValueError, 'Changed shared'):
-            foundation_report(plan, proof, inputs)
 
     def test_swapped_bindings_with_same_display_prefix_are_rejected(self):
         rows = [next(t for t in self.results if t.attrib['testName'].startswith(
@@ -456,7 +446,6 @@ class ReportTests(unittest.TestCase):
                     emit('passed', suite=item['suite'], name=item['case']['name'])
         emit('probe', id='inline-text', subject='Text', substitute='Card')
         emit('probe', id='media-policy', subject='media', substitute='none')
-        emit('probe', id='local-activation', subject='Probe', substitute='none')
         for item in self.suites['core/accessibility.yaml']:
             emit('accessibility', name=item['name'])
         for _, name in DIFFERENCES:

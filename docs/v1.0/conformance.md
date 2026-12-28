@@ -8,7 +8,7 @@ A passing test run cannot decide which requirements count.
 
 ## Inputs and authority
 
-Start with [a2ui-project/a2ui at e06163bd525ed15f33e630e1922fe5f7314e1fcf](https://github.com/a2ui-project/a2ui/tree/e06163bd525ed15f33e630e1922fe5f7314e1fcf).
+Start with [a2ui-project/a2ui at 15e157e87ce7a82999bfb95d5d0ef45779f3399d](https://github.com/a2ui-project/a2ui/tree/15e157e87ce7a82999bfb95d5d0ef45779f3399d).
 Pin Git objects, not a branch, a web page or the state of a working directory.
 Keep imported upstream data separate from Windows fixtures and expectations.
 
@@ -33,23 +33,22 @@ These are requirements for the named pin, not results of an execution.
 
 | Population | Target | What earns credit |
 | --- | ---: | --- |
-| Upstream inventory | 977 | Each case has one explicit disposition. |
+| Upstream inventory | 975 | Each case has one explicit disposition. |
 | Supported | 727 | The real implementation satisfies the full case, with no failures or skips. |
-| Intentional differences | 4 | Each has separate Windows safety evidence. None counts as an upstream pass. |
+| Intentional differences | 2 | Each has separate Windows safety evidence. None counts as an upstream pass. |
 | Outside scope | 246 | Give a protocol or applicability reason. Missing evidence is not an exclusion. |
 | Foundation subset | 584 | Whole cases that do not depend on the complete catalog. |
-| Shared observations | 118 | Specific assertions on the original input, including mixed cases. Never add these to the case count. |
+| Shared observations | 115 | Specific assertions on the original input, including mixed cases. Never add these to the case count. |
 | Basic examples | 43 | Verify parsing, surface creation, absence of component errors and actual mounted content separately. |
 
-The four differences preserve a capacity limit, isolate model disclosure by
-protocol, and deny two remote activation requests (direct and nested).
-Require a positive test for the safe behavior in each case. A strict
-comparison must still expose those four differences. Do not relax the
+The two differences preserve a capacity limit and isolate model disclosure by
+protocol. Require a positive test for the safe behavior in each case. A strict
+comparison must still expose those two differences. Do not relax the
 comparison to make it green.
 
 The [Phase 5 Windows run](winui-api-gaps.md#phase-5-results) passed all
 727 supported cases with no missing Phase 1B receipts. The strict diagnostic
-still returned 1 for the four differences above and 246 out-of-scope cases.
+still returned 1 for the two differences above and 246 out-of-scope cases.
 The independent package consumer also ran the public component scenarios.
 Those checks do not add upstream cases.
 

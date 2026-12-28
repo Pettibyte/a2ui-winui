@@ -430,7 +430,6 @@ internal sealed class SessionTests : IVersionOnePeer
         Check(probe.Write("check", true) && await probe.InvokeAsync(open) && opened!.AbsoluteUri == "https://example.org/help/guide", "authorized relative link");
         open["functionCall"]!["args"]!["url"] = "javascript:alert(1)";
         Check(!await probe.InvokeAsync(open), "unsafe link");
-        NativeEvidence.Emit(new Receipt.Probe("local-activation", "Probe", "none"));
         router.ResetAll();
         Check(!probe.Write("name", "obsolete") && !await probe.InvokeAsync(action), "inactive source");
         router.Push(Remote.Replace("\"dataModel\":", "\"sendDataModel\":true,\"dataModel\":"));

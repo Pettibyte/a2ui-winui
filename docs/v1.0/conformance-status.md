@@ -5,7 +5,7 @@
 ## Scope and method
 
 This report covers only v1.0 support. It uses upstream revision
-`e06163bd525ed15f33e630e1922fe5f7314e1fcf`.
+`15e157e87ce7a82999bfb95d5d0ef45779f3399d`.
 
 The disposition column shows `supported/applicable (percent)`.
 Applicable cases have protocol `1.0` or `shared`.
@@ -25,9 +25,9 @@ execution results are recorded separately below.
 
 | Measure | Result |
 | --- | ---: |
-| Applicable v1.0 and shared cases | 690 |
-| Supported full-credit cases | 686 (99%) |
-| Intentional differences | 4 |
+| Applicable v1.0 and shared cases | 688 |
+| Supported full-credit cases | 686 (100%) |
+| Intentional differences | 2 |
 | v0.9.x cases outside scope | 246 |
 | v0.8-classified cases excluded from this report | 41 |
 
@@ -60,7 +60,7 @@ Paths are relative to `../a2ui/conformance/`. `C` means the contract runner and 
 | `core/multi_catalog.yaml` | 8/8 (100%); 8 C | 0 | Explicit and default catalog selection, cross-catalog composition, function resolution, and version mismatches |
 | `core/node_resolution.yaml` | 8/8 (100%); 8 M | 26 | Reactive node trees, templates, scoped bindings, incremental streams, cycles, orphan recovery, actions, and disposal |
 | `core/reserved_keys.yaml` | 10/10 (100%); 10 M | 0 | Reserved `@path`, `@call`, and `@index` keys, unknown `@` keys, and `@@` unescaping |
-| `core/rpc_functions.yaml` | 38/40 (95%); 38 M; 2 D | 0 | Renderer-function RPC lifecycle, caller and activation rules, correlation, timeouts, cancellation, errors, and nested templates |
+| `core/rpc_functions.yaml` | 38/38 (100%); 38 M | 0 | Renderer-function RPC lifecycle, caller and activation rules, correlation, timeouts, cancellation, errors, and nested templates |
 | `core/validation_result.yaml` | 7/7 (100%); 7 M | 0 | Dynamic validation results, Boolean fallback, rule ordering, severity, pending and recovery, and coercion |
 | `core/validator_v0_9.yaml` | N/A | 40 | V0.9 and v0.9.1 envelope, schema, and topology validation |
 | `core/validator_v1_0.yaml` | 50/50 (100%); 50 C | 0 | V1 envelope, schema, and topology validation, including inline components, metadata, IDs, functions, and composition |
@@ -82,14 +82,12 @@ Paths are relative to `../a2ui/conformance/`. `C` means the contract runner and 
 
 ## Intentional differences
 
-The four differences are not counted as supported upstream passes. Each has a separate WinUI safety check.
+The two differences are not counted as supported upstream passes. Each has a separate WinUI safety check.
 
 | Suite and case | Difference | WinUI safety behavior |
 | --- | --- | --- |
 | `core/message_processor_scaling.yaml` / `test_scaling_process_single_component_messages_composition_v10` | Capacity | Reject 4000 without mutation, cap definitions, delete, and recover 1000 |
 | `core/message_processor_v1_0.yaml` / `test_v10_get_renderer_data_model_filters_by_surface_protocol_version` | Version isolation | Reject v0.9, return no legacy model, and preserve v1.0 |
-| `core/rpc_functions.yaml` / `test_rpc_call_renderer_function_requires_user_activation` | Deny direct activation | Reject declaration and direct RPC without execution |
-| `core/rpc_functions.yaml` / `test_rpc_call_renderer_function_nested_template_user_activation_allowed` | Deny nested activation | Reject declaration and nested RPC without execution. Allow an authorized local gesture |
 
 ## Omitted agent suites
 
@@ -147,19 +145,19 @@ Upstream harness self-tests and `conformance/features.yaml` are also outside thi
 
 ## Separate v1.0 schema validations
 
-The upstream schema corpus contains 184 validations across 18 data files. It is not part of the 690-case behavioral denominator. The raw files are imported for provenance, but the WinUI suite does not execute them. This report does not claim WinUI schema conformance for those validations.
+The upstream schema corpus contains 184 validations across 18 data files. It is not part of the 688-case behavioral denominator. The raw files are imported for provenance, but the WinUI suite does not execute them. This report does not claim WinUI schema conformance for those validations.
 
 ## Execution and process
 
 The [conformance process](conformance.md) describes imports, runners, receipts, and reproduction. The [documentation home](../README.md) links to this report.
 
-### Candidate verification at `e06163bd`
+### Candidate verification at `15e157e`
 
 - Offline: 702 passed, including production guards.
 - Expanded: 1,251 passed; report, baseline, and mode/rejection checks passed.
-- Native: 727 supported cases passed with zero failures or skips, four
+- Native: 727 supported cases passed with zero failures or skips, two
   intentional differences, and 246 not-applicable cases. No integrated or
-  Phase 1B gaps were reported. The strict diagnostic retained the four
+  Phase 1B gaps were reported. The strict diagnostic retained the two
   differences and exited 1 as required.
 - The full solution build had zero warnings and errors. Package build/pack
   and content inspection passed; the external two-lane consumer proof was not

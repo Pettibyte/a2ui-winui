@@ -188,7 +188,8 @@ def foundation(suites):
                 lane = 'rpc_ui'
             elif (group == 'rpc_functions' and case['name'] not in SMOKE[path]
                   and case['args'].get('message', {}).get('callRendererFunction')
-                  and not case['args'].get('userActivationPresent')):
+                  and (not case['args'].get('userActivationPresent') or
+                       case.get('expect', {}).get('response', {}).get('rendererFunctionResponse', {}).get('error', {}).get('code') == 'INVALID_FUNCTION_CALL')):
                 lane = 'inbound'
             elif group == 'rpc_functions' and 'outboundCall' in case['args']:
                 lane = 'outbound'
@@ -215,7 +216,7 @@ def boundary_cases(suites):
     """Keep contrary expectations intact. These safety probes never earn case receipts."""
     from obligations import DIFFERENCES
     cases = [case for suite, name in DIFFERENCES for case in suites[suite] if case['name'] == name]
-    if len(cases) != 4:
+    if len(cases) != len(DIFFERENCES):
         raise ValueError('Recheck scope conflicts against the upstream pin')
     return cases
 
