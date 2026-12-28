@@ -8,7 +8,7 @@ CONTROLS = set('Icon Divider Image Video AudioPlayer Row Column List Card Tabs M
 MOUNTED = {'adapter_conformance', 'accessibility', 'markdown_subset', 'node_resolution', 'error_responses',
            'message_processor_v0_8', 'message_processor_v1_0', 'message_processor_scaling', 'rpc_functions',
            'agent_function_routing', 'actions', 'validation_result', 'index_function', 'add_catalog',
-           'composition_constraints', 'reserved_keys'}
+           'composition_constraints', 'reserved_keys', 'url_security_policy'}
 CONTRACT = {'agent_to_renderer', 'catalog', 'common_types', 'data_deletion', 'data_model_pointers',
             'expressions', 'functions', 'multi_catalog', 'validator_v0_8', 'validator_v1_0'}
 
@@ -39,6 +39,8 @@ def protocol(suite, case):
                     if isinstance(msg, dict)}
         if versions == {'1.0'}:
             return '1.0'
+    if suite == 'core/url_security_policy.yaml' and not version:
+        return 'shared'
     if suite == 'core/node_resolution.yaml':
         return case['_nodeVersion']
     if suite == 'core/actions.yaml' and case['name'] in {

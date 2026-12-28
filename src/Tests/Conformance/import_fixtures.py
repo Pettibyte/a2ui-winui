@@ -28,7 +28,8 @@ ACTIONS = set('''validate evaluate_function process_messages parse_expression_te
     data_model route_agent_function handle_rpc render_surface resolve_nodes validate_common_type
     dispatch_action resolve_path round_trip derive e2e_scenario accessibility_check
     get_renderer_capabilities render_markdown select_catalog validation_schema
-    get_renderer_data_model agent_to_renderer_schema to_json common_types_schema measure_growth'''.split())
+    get_renderer_data_model agent_to_renderer_schema to_json common_types_schema measure_growth
+    url_policy_check url_policy_resolution url_policy_entries url_policy_catalog url_redact'''.split())
 OPERATIONS = set('''get set process_messages set_data update_components user_input user_gesture delete
     write invoke dispose unmount_surface remove_component programmatic_invoke mutate_input'''.split())
 SMOKE = {
@@ -152,7 +153,7 @@ def foundation(suites):
     """Select whole cases, not individual assertions. Keep adapter proof separate."""
     from coverage_plan import classify
     topology = {r['case']['name'] for r in topology_cases(suites)}
-    result = {'contracts': [], 'processor': [], 'routing': [], 'actions': [], 'outbound': [], 'text': [], 'nodes': [], 'timing': [], 'inbound': [], 'rpc_ui': []}
+    result = {'contracts': [], 'processor': [], 'routing': [], 'actions': [], 'outbound': [], 'text': [], 'nodes': [], 'timing': [], 'inbound': [], 'rpc_ui': [], 'urlSecurity': []}
     for path, cases in suites.items():
         for case in cases:
             if classify(path, case)['phase'] == 'not applicable':
@@ -203,6 +204,8 @@ def foundation(suites):
                 lane = 'contracts'
             elif group == 'catalog' and case['action'] in ('from_json', 'derive', 'round_trip', 'to_json', 'validation_schema'):
                 lane = 'contracts'
+            elif group == 'url_security_policy':
+                lane = 'urlSecurity'
             elif group in ('message_processor_v1_0', 'message_processor_v0_8', 'add_catalog', 'composition_constraints'):
                 if case['name'] not in ('test_v08_data_model_update_path_and_value_map',
                                          'test_v10_get_renderer_data_model_filters_by_surface_protocol_version'):

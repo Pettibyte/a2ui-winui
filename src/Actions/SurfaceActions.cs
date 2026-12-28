@@ -78,15 +78,20 @@ internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingS
         CancellationToken cancellation, JsonObject? metadata = null) =>
         (await InvokeWithResultAsync(action, source, cancellation, metadata)).Succeeded;
 
+    internal async Task<bool> InvokeFunctionAsync(JsonObject action, FrameworkElement source,
+        CancellationToken cancellation, JsonObject? metadata = null) =>
+        (await InvokeWithResultAsync(action, source, cancellation, metadata, directFunction: true)).Succeeded;
+
     internal async Task<ComponentActionResult> InvokeWithResultAsync(JsonObject action, FrameworkElement source,
-        CancellationToken cancellation, JsonObject? metadata)
+        CancellationToken cancellation, JsonObject? metadata, bool directFunction = false)
     {
         if (cancellation.IsCancellationRequested) return Cancelled;
-        ComponentActionResult Reject(string message, FaultCode outboundCode = FaultCode.InvalidAction)
+        ComponentActionResult Reject(string message, FaultCode outboundCode = FaultCode.InvalidAction,
+            FaultCode? localCode = null)
         {
             if (!cancellation.IsCancellationRequested)
             {
-                session.LocalError(FaultCode.InvalidAction, message);
+                session.LocalError(localCode ?? FaultCode.InvalidAction, message);
                 session.Report(surface.Id, outboundCode, message);
             }
             return cancellation.IsCancellationRequested ? Cancelled : Failed();
@@ -153,14 +158,36 @@ internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingS
                 catalog.Functions.IsBuiltin(selected, fn))
             {
                 if (call["args"] is not JsonObject { Count: 1 } args ||
-                    await evaluator.ResolveAsync(args["url"]) is not JsonValue url || !url.TryGetValue<string>(out var address) ||
-                    !TryLink(session.Host.LinkBase, address, out var link))
+                    await evaluator.ResolveAsync(args["url"]) is not JsonValue url || !url.TryGetValue<string>(out var address))
                 {
                     session.LocalError(FaultCode.ExpressionError, "Invalid openUrl argument.");
                     return Failed();
                 }
                 if (session.Host.HasUserActivation?.Invoke(source) != true)
                     return Reject("openUrl requires user activation.", FaultCode.ExpressionError);
+                var approved = catalog.UrlPolicy.Apply(address, UrlContext.Navigation, new UrlCheckInfo
+                {
+                    SurfaceId = surface.Id,
+                    CatalogId = selected,
+                    ComponentId = id,
+                    FunctionName = fn,
+                    PropertyName = "url",
+                });
+                if (approved == null)
+                {
+                    if (directFunction)
+                    {
+                        session.LocalError(FaultCode.ExpressionError, "Invalid openUrl argument.");
+                        return Failed();
+                    }
+                    return Reject($"URL blocked: {UrlSecurityPolicy.Redact(address)}",
+                        FaultCode.ExecutionError, FaultCode.UrlBlocked);
+                }
+                if (!TryLink(session.Host.LinkBase, approved, out var link))
+                {
+                    session.LocalError(FaultCode.ExpressionError, "Invalid openUrl argument.");
+                    return Failed();
+                }
                 if (cancellation.IsCancellationRequested) return Cancelled;
                 return session.Host.OpenUrl?.Invoke(link!) == true ? new(ComponentActionStatus.Succeeded) : Failed();
             }
@@ -195,9 +222,15 @@ internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingS
     {
         result = null;
         if (string.IsNullOrWhiteSpace(address) || address.Any(char.IsControl) || address.Contains('\\')) return false;
-        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) &&
-            (baseUri == null || !Uri.TryCreate(baseUri, address, out uri))) return false;
-        if (uri.Scheme is not ("http" or "https") || uri.Host.Length == 0 || uri.UserInfo.Length != 0) return false;
+        if (!Uri.TryCreate(address, UriKind.RelativeOrAbsolute, out var uri)) return false;
+        if (!uri.IsAbsoluteUri)
+        {
+            if (baseUri == null) return false;
+            if (!Uri.TryCreate(baseUri, address, out uri)) return false;
+        }
+        if (uri.IsAbsoluteUri && uri.Scheme is not ("http" or "https" or "mailto" or "tel")) return false;
+        if (uri.IsAbsoluteUri && (uri.Scheme is "http" or "https") &&
+            (uri.Host.Length == 0 || uri.UserInfo.Length != 0)) return false;
         result = uri;
         return true;
     }

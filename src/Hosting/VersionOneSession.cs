@@ -178,6 +178,12 @@ internal sealed class VersionOneSession : IDisposable
         EvaluationFailed?.Invoke(code.Wire(), detail);
     }
 
+    internal void LocalWarning(string surfaceId, FaultCode code, string detail)
+    {
+        try { _host.Warning?.Invoke(new(surfaceId, code.Wire(), detail)); }
+        catch (Exception) { /* Local observers cannot change delivery or trigger another report. */ }
+    }
+
     internal void ReportFailure(string surfaceId, CallResult result)
     {
         if (result.LocallyCancelled) return;

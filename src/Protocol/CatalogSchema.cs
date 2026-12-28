@@ -18,6 +18,8 @@ internal sealed class CatalogSchema
     internal JsonObject Components { get; }
     internal JsonObject Functions { get; }
     internal JsonObject Export() => _source.DeepClone().AsObject();
+    internal JsonObject Source => _source;
+    internal JsonObject? Component(string type) => Components[type] as JsonObject;
 
     private CatalogSchema(JsonObject source, string id, string version)
     {
@@ -38,6 +40,7 @@ internal sealed class CatalogSchema
         if (version != ProtocolVersions.V08 || source.ContainsKey("protocolVersion")) source["protocolVersion"] = version;
         if (version == ProtocolVersions.V1)
         {
+            UrlCatalog.Validate(source, version);
             ValidateMetadata(source);
             // HostCatalogDocument already validated references in schema positions.
             // A "$ref" inside a default or constant is literal application data.
@@ -205,7 +208,7 @@ internal sealed class CatalogSchema
 
     internal bool MatchHostCall(JsonNode declaration, JsonObject call, BasicSchema common) =>
         common.Function(call) && (!call.ContainsKey("args") || declaration["properties"]?["args"] != null) &&
-        Matches(declaration, call, common);
+        Matches(declaration, call, common, skipUriFormat: (string?)call[EnvelopeKeys.Call] == "openUrl");
 
     internal bool MatchComponent(JsonNode schema, JsonObject authored, BasicSchema common, JsonObject normalized)
     {
@@ -221,7 +224,8 @@ internal sealed class CatalogSchema
 
     internal bool Matches(JsonNode schema, JsonNode? value, BasicSchema common, List<string>? slots = null,
         List<(string Name, bool Boolean)>? properties = null,
-        List<(JsonObject Target, JsonObject Fields)>? defaults = null)
+        List<(JsonObject Target, JsonObject Fields)>? defaults = null,
+        bool skipUriFormat = false)
     {
         // Selected unions own detached copies. Only retain compiled assertions for catalog snapshots.
         var root = schema.Root;
@@ -284,7 +288,7 @@ internal sealed class CatalogSchema
             if (part["pattern"] is JsonValue pattern && data?.GetValueKind() == JsonValueKind.String &&
                 !Regex.IsMatch(data.GetValue<string>(), pattern.GetValue<string>(), RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(100))) return false;
             if (part["format"] is JsonValue format && data?.GetValueKind() == JsonValueKind.String &&
-                !BasicSchema.ValidFormat(format.GetValue<string>(), data.GetValue<string>())) return false;
+                !skipUriFormat && !BasicSchema.ValidFormat(format.GetValue<string>(), data.GetValue<string>())) return false;
             if (data is JsonArray items && part["items"] is { } itemSchema)
                 for (int i = 0; i < items.Count; i++)
                     if (!Match(itemSchema, items[i], depth + 1, slots == null ? "" : new JsonPointer(pointer).Append(i).Value))

@@ -64,7 +64,7 @@ internal sealed class ActionTests : IVersionOnePeer
         if ((string?)test["function"] == "openUrl")
         {
             var call = new JsonObject { ["@call"] = "openUrl", ["args"] = test["args"]!.DeepClone() };
-            var accepted = await actions.InvokeAsync(new JsonObject { ["functionCall"] = call }, source, surface.Token);
+            var accepted = await actions.InvokeFunctionAsync(new JsonObject { ["functionCall"] = call }, source, surface.Token);
             Check(_sent.Count == 0 && accepted == (test["expectError"] == null), "link result");
             if (accepted) Check(test["expect"] == null && local.Count == 0 && opened.Single() == new Uri((string)test["args"]!["url"]!), "link target");
             else Check(opened.Count == 0 && local.Single() == "EXPRESSION_ERROR" && (string?)test["expectError"]!["category"] == "ExpressionError", "invalid scheme");

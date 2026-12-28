@@ -112,6 +112,15 @@ audio and video playback resolves the URI again. Literal address checks
 do not provide equivalent DNS protection. If that risk is unacceptable,
 leave remote playback disabled.
 
+Catalog `x-a2ui-url-context` annotations are enforced after expression
+resolution, including nested arrays and data-bound changes. The shared
+permissive/allowlist policy also covers navigation and embed contexts and
+redacts blocked URLs. A policy-approved rewrite is checked only at the
+baseline boundary, not against the original host list a second time. WinUI
+retains its stricter native transport boundary: default remote-media denial,
+absolute HTTPS playback, DNS pinning, redirect rejection, and bounded SVG
+decoding. These differences are recorded in [conformance gaps](conformance-gaps.md#3-native-url-transport-boundary).
+
 ## Distribution
 
 Keep the sample, tests and conformance inputs outside the runtime package.

@@ -23,6 +23,7 @@ internal enum FaultCode
     ExecutionError,
     InvalidAction,
     ValidationError,
+    UrlBlocked,
 }
 
 internal static class FaultNames
@@ -50,6 +51,7 @@ internal static class FaultNames
         FaultCode.ExecutionError => "EXECUTION_ERROR",
         FaultCode.InvalidAction => "INVALID_ACTION",
         FaultCode.ValidationError => "ValidationError",
+        FaultCode.UrlBlocked => "URL_BLOCKED",
         _ => throw new ArgumentOutOfRangeException(nameof(code)),
     };
 }

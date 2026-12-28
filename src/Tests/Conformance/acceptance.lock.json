@@ -7,13 +7,14 @@
     "regex": 29,
     "shared_checks": 6,
     "shared_views": 24,
-    "topology": 49
+    "topology": 49,
+    "urlSecurity": 45
   },
   "fixtures": "ff77f2af01d848676eddb13145212e880304475840a669a4f7181d6498efd5f8",
-  "provenance": "0e6816332215c385ddfc763229bed17335afb624b73e4a8c72b42362b331fda3",
+  "provenance": "87e1a074479a15b87c7a585b762d098bc4a6ec1f80182fc68e6d8caeaa5abfd1",
   "catalog": "ec812e21c7cbe1482601b941ceae11e9521db497679cef8ab0e48451b07257de",
   "cards": "a8dfc699d4f3f3d26d825108bf80a6ded2ba6ed4de0c8c49b8487752a94b4d91",
-  "cases": "74b63e64e4948cb687caf441d340c2895edf89a1e60666a889ad411db6950e70",
-  "offline": "de5a671af4a90b6b72dc363db5fda70e0b1a4822f19fd7d3901e80f48fc92d64",
+  "cases": "cf93c664fe66a4740fb702db20b54070f3986b25685fda0349c34fe67c296978",
+  "offline": "2293aa05d7df8ad8631ee7d9aca37ed20ea293e903ab2cad416a1ca6ed1cf5fa",
   "expanded": "1843090844ee43682813a394e094b06351d5464b6d90074b4f6534b239b74b06"
 }

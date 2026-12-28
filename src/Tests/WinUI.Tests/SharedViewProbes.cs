@@ -81,7 +81,8 @@ internal sealed class SharedViewProbes(StackPanel panel, string name) : IVersion
             ? A2UI.WinUI.Rendering.Renderers.ButtonAdapter.Factory : button;
         siblings["Tabs"] = TextScenarios.Container with { Children = d => d["tabs"]!.AsArray().Select(t => (string)t!["child"]!) };
         siblings["Modal"] = TextScenarios.Container with { Children = d => [(string)d["trigger"]!, (string)d["content"]!] };
-        var router = CardHarness.Create(panel, "Text", TextRenderer.Factory, siblings, host);
+        var router = CardHarness.Create(panel, "Text", TextRenderer.Factory, siblings, host,
+            mediaPolicy: name == "media_components_bind_url_and_name" ? MediaPolicy.AnyPublicHttps : default);
         if ((bool?)test["strictMode"] == false) router.Validation = new(IgnoreLegacyTheme: true);
         var catalog = router.Catalog!;
         if (test["catalogs"]?[0] is JsonObject custom)

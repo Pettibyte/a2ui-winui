@@ -218,6 +218,21 @@ public sealed class A2UIRouter : IDisposable
             actions, diagnostic, localize, telemetry);
     }
 
+    /// <summary>Create with an explicit URL policy shared by resolution, navigation and native media.</summary>
+    public static A2UIRouter CreateWithPolicy(
+        DispatcherQueue dispatcher,
+        UrlSecurityPolicy urlPolicy,
+        IActionSink? actions = null,
+        Action<A2UILogLevel, string>? diagnostic = null,
+        Func<string, string?>? localize = null,
+        IA2UITelemetry? telemetry = null)
+    {
+        ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(urlPolicy);
+        return new(dispatcher, MediaResolver.Create(urlPolicy, diagnostic), ownedMedia: true,
+            actions, diagnostic, localize, telemetry);
+    }
+
     /// <summary>
     /// Create on the UI thread. The router renders through a caller-supplied
     /// MediaResolver and never disposes it: the caller owns it for its whole

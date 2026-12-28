@@ -43,7 +43,7 @@ internal interface IComponentContext
     /// <summary>Delivers the initial resolved value and subsequent changes on the UI thread as detached values.</summary>
     void Bind(JsonNode? expression, Action<JsonNode?> apply, bool boolean = false);
     Action<T> Protect<T>(Action<T> apply);
-    void ObserveValue(JsonNode? expression, Action<JsonNode?, bool> apply);
+    void ObserveValue(string name, JsonNode? expression, Action<JsonNode?, bool> apply);
     IReadOnlyList<(string Name, bool Boolean)> DynamicProperties { get; }
     /// <summary>Writes through a direct @path binding in the current occurrence. Returns false without mutation
     /// for invalid, computed, inactive or stale writes.</summary>

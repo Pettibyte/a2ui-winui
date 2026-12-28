@@ -25,7 +25,7 @@ internal static class HostCatalogDocument
         "$ref", "type", "properties", "required", "items", "allOf", "anyOf", "oneOf", "const", "enum",
         "minItems", "maxItems", "format", "if", "then", "pattern", "minimum", "maximum", "additionalProperties", "unevaluatedProperties",
         "minLength", "maxLength", "minProperties", "maxProperties", "multipleOf", "exclusiveMinimum", "exclusiveMaximum",
-        "description", "title", "deprecated", "x-deprecated-reason", "default",
+        "description", "title", "deprecated", "x-deprecated-reason", "default", UrlCatalog.Keyword,
     };
     private static readonly HashSet<string> SchemaTypes = new(StringComparer.Ordinal)
     { "object", "array", "string", "boolean", "number", "integer", "null" };
@@ -305,7 +305,7 @@ internal static class HostCatalogDocument
     private static void ValidateSchema(Document document, JsonNode? schema, string path)
     {
         if (schema is not JsonObject obj) throw Invalid($"{path} must be a schema object.");
-        if (obj.ContainsKey("$ref") && obj.Any(p => p.Key is not ("$ref" or "description" or "title" or "default" or "deprecated" or "x-deprecated-reason")))
+        if (obj.ContainsKey("$ref") && obj.Any(p => p.Key is not ("$ref" or "description" or "title" or "default" or "deprecated" or "x-deprecated-reason" or UrlCatalog.Keyword)))
             throw Invalid($"{path} uses unsupported assertions alongside $ref.");
         foreach (var (key, value) in obj)
         {
@@ -383,6 +383,9 @@ internal static class HostCatalogDocument
                     break;
                 case "description": case "title": case "x-deprecated-reason": case "deprecated":
                     ValidateAnnotation(key, value, path);
+                    break;
+                case UrlCatalog.Keyword:
+                    // CatalogSchema.Read validates values, placement and declared types.
                     break;
                 default: // const and default are data or annotations, never descended into.
                     break;

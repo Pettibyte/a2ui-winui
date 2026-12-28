@@ -8,7 +8,7 @@ A passing test run cannot decide which requirements count.
 
 ## Inputs and authority
 
-Start with [a2ui-project/a2ui at 242ac087a3615f91817eb70f60337f19b0e97768](https://github.com/a2ui-project/a2ui/tree/242ac087a3615f91817eb70f60337f19b0e97768).
+Start with [a2ui-project/a2ui at 38458be65c3361420dc0b9e6cce7d8dd916a7ab2](https://github.com/a2ui-project/a2ui/tree/38458be65c3361420dc0b9e6cce7d8dd916a7ab2).
 Pin Git objects, not a branch, a web page or the state of a working directory.
 Keep imported upstream data separate from Windows fixtures and expectations.
 
@@ -33,11 +33,11 @@ These are requirements for the named pin, not results of an execution.
 
 | Population | Target | What earns credit |
 | --- | ---: | --- |
-| Upstream inventory | 975 | Each case has one explicit disposition. |
-| Supported | 727 | The real implementation satisfies the full case, with no failures or skips. |
+| Upstream inventory | 1022 | Each case has one explicit disposition. |
+| Supported | 772 | The real implementation satisfies the full case, with no failures or skips. |
 | Intentional differences | 2 | Each has separate Windows safety evidence. None counts as an upstream pass. |
-| Outside scope | 246 | Give a protocol or applicability reason. Missing evidence is not an exclusion. |
-| Foundation subset | 584 | Whole cases that do not depend on the complete catalog. |
+| Outside scope | 248 | Give a protocol or applicability reason. Missing evidence is not an exclusion. |
+| Foundation subset | 629 | Whole cases that do not depend on the complete catalog. |
 | Shared observations | 115 | Specific assertions on the original input, including mixed cases. Never add these to the case count. |
 | Basic examples | 43 | Verify parsing, surface creation, absence of component errors and actual mounted content separately. |
 
@@ -47,8 +47,8 @@ comparison must still expose those two differences. Do not relax the
 comparison to make it green.
 
 The [Phase 5 Windows run](winui-api-gaps.md#phase-5-results) passed all
-727 supported cases with no missing Phase 1B receipts. The strict diagnostic
-still returned 1 for the two differences above and 246 out-of-scope cases.
+772 supported cases with no missing Phase 1B receipts. The strict diagnostic
+still returned 1 for the two differences above and 248 out-of-scope cases.
 The independent package consumer also ran the public component scenarios.
 Those checks do not add upstream cases.
 

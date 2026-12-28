@@ -17,6 +17,7 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     string? sourceCatalog = null) : IDisposable
 {
     internal string? SourceCatalogId { get; } = sourceCatalog ?? surface.Catalog;
+    internal JsonObject? Definition { get; set; }
     internal MediaLoadBudget MediaBudget { get; init; } = new();
     internal SurfaceContext SurfaceContext => surface;
     // A pending child occupies its position with an inert view until its definition arrives.
@@ -30,9 +31,9 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     private readonly List<MountedComponent> _children = [];
     private bool _disposed;
     internal string DefinitionId => id;
-    internal Uri? ResolvePlayback(string url) => _disposed ? null : catalog.Media?.TryResolveMediaUri(url);
+    internal Uri? ResolvePlayback(string url) => _disposed ? null : catalog.Media?.TryResolveResolvedMediaUri(url);
     internal Task<Microsoft.UI.Xaml.Media.ImageSource?> LoadImageAsync(string url, CancellationToken cancellation) =>
-        !_disposed && catalog.Media is { } media ? media.LoadImageAsync(url, cancellation)
+        !_disposed && catalog.Media is { } media ? media.LoadResolvedImageAsync(url, cancellation)
             : Task.FromResult<Microsoft.UI.Xaml.Media.ImageSource?>(null);
 
     // A parent chooses the axis. An unweighted child keeps its natural size.
@@ -52,10 +53,19 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     private readonly Dictionary<string, JsonNode?> _values = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _paths = new(StringComparer.Ordinal);
     internal JsonNode? ValueOf(string name) => _values[name]?.DeepClone();
+    internal bool TryValueOf(string name, out JsonNode? value)
+    {
+        value = null;
+        if (!_values.ContainsKey(name)) return false;
+        value = _values[name]?.DeepClone();
+        return true;
+    }
     internal bool Writable(string name) => !_disposed && _active && _paths.ContainsKey(name);
     internal bool WriteProperty(string name, JsonNode? value) => Writable(name) && Write(_paths[name], value);
 
     private readonly Dictionary<string, Action<JsonNode?>> _literals = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _reportedUrlBlocks = new(StringComparer.Ordinal);
+    private readonly List<string> _stagedUrlWarnings = [];
 
     internal void SetMetadata(JsonObject? metadata)
     {
@@ -71,6 +81,7 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
         if (input is JsonObject { Count: 1 } binding && binding[EnvelopeKeys.Path] is JsonValue path) _paths.Add(name, path.GetValue<string>());
         void Set(JsonNode? result)
         {
+            result = FilterUrl(name, result);
             if (boolean) result = JsonValue.Create(ValidationResult.Boolean(result));
             if (_values.TryGetValue(name, out var previous) && JsonNode.DeepEquals(result, previous)) return;
             _values[name] = result?.DeepClone();
@@ -342,6 +353,8 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     {
         if (_active || _disposed) return;
         _active = true;
+        foreach (var warning in _stagedUrlWarnings) session?.LocalWarning(surface.Id, FaultCode.UrlBlocked, warning);
+        _stagedUrlWarnings.Clear();
         if (_stagedDiagnostics is { } initial)
         {
             _stagedDiagnostics = null;
@@ -353,6 +366,41 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
         _activateMedia = null;
         foreach (var binding in _bindings) binding.Activate();
         foreach (var child in _children) child.Activate();
+    }
+
+    internal void ObserveProperty(string name, JsonNode? value, Action<JsonNode?, bool> apply) =>
+        Observe(value, (resolved, pending) =>
+        {
+            if (pending) { apply(null, true); return; }
+            apply(FilterUrl(name, resolved), false);
+        });
+
+    private JsonNode? FilterUrl(string name, JsonNode? value)
+    {
+        if (value == null) return null;
+        var component = Definition?["component"]?.GetValue<string>();
+        var plan = catalog.UrlPlan(SourceCatalogId, component, name);
+        if (plan == null) return value;
+        var info = new UrlCheckInfo
+        {
+            SurfaceId = surface.Id,
+            CatalogId = SourceCatalogId,
+            ComponentType = component,
+            ComponentId = DefinitionId,
+            PropertyName = name,
+        };
+        return plan.Apply(value, (text, context) => catalog.UrlPolicy.Apply(text, context, info),
+            (raw, redacted) => ReportUrlBlocked(name, raw, redacted));
+    }
+
+    private void ReportUrlBlocked(string name, string raw, string redacted)
+    {
+        if (session == null) return;
+        // The raw value is used only as an in-memory deduplication key; it is never logged.
+        var key = $"{SourceCatalogId}|{DefinitionId}|{name}|{raw}";
+        if (!_reportedUrlBlocks.Add(key)) return;
+        if (_active) session.LocalWarning(surface.Id, FaultCode.UrlBlocked, redacted);
+        else _stagedUrlWarnings.Add(redacted);
     }
 
     internal void Bind(JsonNode? value, Action<JsonNode?> apply) =>

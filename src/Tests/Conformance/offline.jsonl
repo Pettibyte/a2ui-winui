@@ -671,3 +671,89 @@
 {"count":1,"id":"2f133b67-e567-11aa-a655-42d2773fe601","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"deprecated\")"}
 {"count":1,"id":"b4faf76f-e2c1-6406-37d9-7b9f94521910","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: null)"}
 {"count":1,"id":"14041cb4-5423-e310-9d50-5d8411615812","name":"SessionTests.ActionCatalogUsesOnlyNonDefaultSourceCatalog"}
+{"count":1,"id":"03207f09-7873-c877-c55b-9e97cbf931ce","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"ex%61mple.com\", valid: False)"}
+{"count":1,"id":"086f492a-a1d0-c4ab-65cd-90653ef2fd90","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"fa%C3%9F.de\", valid: False)"}
+{"count":1,"id":"0b491479-1687-e095-8a41-d4e0e35bf55f","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"a@b\", valid: False)"}
+{"count":1,"id":"0e05e5dd-9413-d26f-ff2c-c863f0d15c36","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"data:image/png;base64,SECRET\", expected: \"data:image/png\")"}
+{"count":1,"id":"0e1d71fe-53e5-31e1-113f-d829f11ecb42","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"mailto:SECRET@example.com\", expected: \"mailto:\")"}
+{"count":1,"id":"0e333bde-fb9b-9c45-fbe3-7470639e4753","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://cdn.example.com:0443/x\", expected: \"https:\")"}
+{"count":1,"id":"10ed2c99-9b56-cb64-cc87-f26ad9237ec1","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"https://cdn.example.com\", valid: False)"}
+{"count":1,"id":"1b5055aa-99d1-14a9-c322-01392ef9dcdd","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"vbscript:msgbox(SECRET)\", expected: \"vbscript:\")"}
+{"count":1,"id":"1b5b9052-0a4f-8b5e-e540-fe7a584d7661","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"*.*.example.com\", valid: False)"}
+{"count":1,"id":"26f5cff6-8ceb-0c1d-9dd9-f9ffbbc686c8","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"data:image/svg+xml#SECRET,x\", expected: \"data:\")"}
+{"count":1,"id":"299e3364-85de-3c53-2e21-ae722baaceba","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"example.com:0\", valid: True)"}
+{"count":1,"id":"29fbb04f-0f18-c059-5269-4b04e4e33e74","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://CDN.Example.COM/x\", expected: \"https://cdn.example.com\")"}
+{"count":1,"id":"2be9c9ca-3a3d-cfff-05d4-e1c1ec4449d9","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://example.com:0/a\", expected: \"https://example.com:0\")"}
+{"count":1,"id":"2e52aa95-34d8-8684-3819-baff4160fc63","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"/path?x=SECRET\", expected: \"relative\")"}
+{"count":1,"id":"2fd72c10-d60f-ba74-e4aa-f4cac3f6a733","name":"A2UI.Tests.UrlSecurityPolicyTests.RewriteRunsOnlyAfterAllowAndIsBaselineChecked"}
+{"count":1,"id":"333078f4-b4b7-0102-cf2d-a813c3283283","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"localhost:8080\", valid: True)"}
+{"count":1,"id":"340adf7d-a9b7-d585-9a64-57bb4247bd6f","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"[::%31]\", valid: False)"}
+{"count":1,"id":"34d8efd2-63ad-af57-5ef7-de5242251a4c","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"example.com:+80\", valid: False)"}
+{"count":1,"id":"35146785-ae78-037d-da16-45d3c73ee5db","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \" https://evil.example/SECRET\", expected: \"relative\")"}
+{"count":1,"id":"359961b5-3d9b-79da-6594-7509bfdd0caa","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"[v1.x]\", valid: False)"}
+{"count":1,"id":"3769d0a4-2252-e726-a0cc-eb173c3d31c1","name":"A2UI.Tests.UrlSecurityPolicyTests.AllowlistHostlessSchemesBaselineAndIpv6IsolationMatch"}
+{"count":1,"id":"3e3c2898-67ff-6799-98c1-3f9b09d7150e","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"data:,SECRET\", expected: \"data:\")"}
+{"count":1,"id":"3f353585-6981-4c64-b6d8-1f4151895c70","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://exa\\tmple.com/x\", expected: \"https:\")"}
+{"count":1,"id":"4a24d867-a812-ab5d-1a83-fa4eb825ebaa","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"[::1]:8443\", valid: True)"}
+{"count":1,"id":"529de05b-b7ae-bd4a-016c-b6238af600cf","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://cdn.example.com:/x\", expected: \"https:\")"}
+{"count":1,"id":"55001425-8973-e56d-7d03-4dd5ff9c8126","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://fass%2Ede/x\", expected: \"https://fass.de\")"}
+{"count":1,"id":"59de9815-2ad1-1b60-3b9c-606d2b1f29b3","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"//evil.example/SECRET\", expected: \"relative\")"}
+{"count":1,"id":"5f07d95d-9943-aef1-dbfe-6b3d8e5a389c","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"http://[0:0::1]:8080/x\", expected: \"http://[::1]:8080\")"}
+{"count":1,"id":"614e1a1d-5700-859c-8c63-8eb4d2911df5","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"JaVaScRiPt:alert(1)\", expected: \"javascript:\")"}
+{"count":1,"id":"62246dbc-ee9d-2d3d-7438-7552937768ec","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://faß.de/x\", expected: \"https:\")"}
+{"count":1,"id":"65898848-080c-fdc5-0066-61beb6f9d3cc","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"sk-live-SECRET:rest\", expected: \"other:\")"}
+{"count":1,"id":"66d3786c-60e7-2f99-ff01-93e96c3ac0c4","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"intent://SECRET/#Intent;scheme=zxing;end\", expected: \"other:\")"}
+{"count":1,"id":"6a31fd2f-f7fe-1881-dbb5-20125a888c4b","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"javascript:alert('SECRET')\", expected: \"javascript:\")"}
+{"count":1,"id":"6b64c02c-d929-96ea-0c76-606d9340be2e","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"cdn.example.com.\", valid: False)"}
+{"count":1,"id":"6bd4c060-a83b-607b-39d1-8e31656f8119","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"data:SECRET\", expected: \"data:\")"}
+{"count":1,"id":"6ea0970e-ffaf-4490-f117-e7026092f409","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"\", valid: False)"}
+{"count":1,"id":"70122ae3-f60e-ba48-6d4f-c23b8f1561cb","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://cdn.example.com/a.png?token=SECRET#frag\", expected: \"https://cdn.example.com\")"}
+{"count":1,"id":"758527d0-4c04-f77b-5060-3de380313bd4","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"HTTPS://CDN.Example.COM/x\", expected: \"https://cdn.example.com\")"}
+{"count":1,"id":"7d3374a2-b530-2fe4-ecfd-ce86a401187d","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"::1\", valid: False)"}
+{"count":1,"id":"7f21c090-477d-38da-bb52-260d887259d4","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"example.com:-1\", valid: False)"}
+{"count":1,"id":"8267547c-253d-b8a4-65ac-b022cf0554de","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://[::ffff:127.0.0.1]/a.png?secret=1\", expected: \"https://[::ffff:7f00:1]\")"}
+{"count":1,"id":"89217658-7e0e-c30f-5704-bcea9642b7b2","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"*.10.0.0.1\", valid: False)"}
+{"count":1,"id":"8af464c6-fa51-f1e0-856a-dfa96055a058","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"\", expected: \"relative\")"}
+{"count":1,"id":"96656be4-f05c-c9e7-3b5b-3578c8c4c115","name":"A2UI.Tests.UrlSecurityPolicyTests.ContextsAndBaselineOptInsMatchDirectPolicyCases"}
+{"count":1,"id":"9782d25d-424f-dc0b-3968-72c8ba24ae9a","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://user:SECRET@cdn.example.com:8443/x\", expected: \"https:\")"}
+{"count":1,"id":"9bdf2969-d521-053d-f9c4-04d8d14c3106","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"cdn.example.com\", valid: True)"}
+{"count":1,"id":"9c8cb931-aad3-4575-4695-8d4b87d09ab0","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"http://cdn.example.com:80/x\", expected: \"http://cdn.example.com\")"}
+{"count":1,"id":"9ccaae6d-fa13-0df2-948e-4de8f992709d","name":"A2UI.Tests.UrlSecurityPolicyTests.AllowlistPortsHttpRelativeAndFailClosedRulesMatch"}
+{"count":1,"id":"9cf880aa-8649-f95a-0891-49c9ed891d58","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"tel:+1555SECRET\", expected: \"tel:\")"}
+{"count":1,"id":"a16d883f-a762-3aa8-6ebc-2bf58531da0b","name":"A2UI.Tests.UrlSecurityPolicyTests.AllowlistMatchesExactWildcardIpAndPortEntries"}
+{"count":1,"id":"a1f6bcc5-76c9-b8d1-6eba-95a48caab0d2","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"[::1]\", valid: True)"}
+{"count":1,"id":"a400eaf5-9893-4eed-a79a-458726ff1b63","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"a/b\", valid: False)"}
+{"count":1,"id":"a8d6dd3a-5322-ed58-c52d-27034ea26e9f","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"ftp://files.example.com/SECRET\", expected: \"ftp:\")"}
+{"count":1,"id":"a9897d62-c408-4593-b09d-c56348d517d3","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"http://cdn.example.com:443/x\", expected: \"http://cdn.example.com:443\")"}
+{"count":1,"id":"abe64ca2-6701-a1ce-1377-f0c309757cf2","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"*.com\", valid: False)"}
+{"count":1,"id":"b1016aed-689f-c40b-5e10-2cefc29c369b","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"*.example.com:8080\", valid: True)"}
+{"count":1,"id":"b3b41774-dfcc-9057-80a0-245081b91c79","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"DATA:IMAGE/PNG;base64,SECRET\", expected: \"data:image/png\")"}
+{"count":1,"id":"b45e9b5c-74b6-651a-a968-f279f441fb48","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://example.com./x\", expected: \"https://example.com\")"}
+{"count":1,"id":"b53d4150-5787-9cfa-ec63-516409a90e43","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"example.com:443\", valid: True)"}
+{"count":1,"id":"b7c0f280-2ac1-efaa-c026-378e3726fe5c","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"blob:https://cdn.example.com/SECRET\", expected: \"blob:\")"}
+{"count":1,"id":"b7e385dc-d8eb-6249-32e0-1177e0f8c81e","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://cdn.example.com:SECRET/x\", expected: \"https:\")"}
+{"count":1,"id":"b7f3ef67-dca8-b889-1d06-fcfaa45cfda7","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"CDN.Example.com\", valid: True)"}
+{"count":1,"id":"b98fb0e2-e713-d7d8-12cc-97b3a3992829","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://cdn.example.com:65536/x\", expected: \"https:\")"}
+{"count":1,"id":"bb68f69f-8c81-2f4d-fca2-2e92388a8345","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"FILE:///etc/SECRET\", expected: \"file:\")"}
+{"count":1,"id":"bc5e4541-38fc-ac68-5b7c-9147556d73e1","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"faß.de\", valid: False)"}
+{"count":1,"id":"c0a8aae3-35ee-a521-3f60-d82d8098e4a8","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"*.example.com\", valid: True)"}
+{"count":1,"id":"c3cf971c-a350-5de7-d87c-ddee9cfbdcd4","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"http://127.1/x\", expected: \"http:\")"}
+{"count":1,"id":"c3dd3d70-80f5-682e-95f6-b77b20c670e6","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://cdn.example.com/a\\tb\", expected: \"https:\")"}
+{"count":1,"id":"cb6e2ec9-5416-9a8a-4988-ff47983cb9c6","name":"A2UI.Tests.UrlSecurityPolicyTests.ApplyFailsClosedForCustomPoliciesAndValidatesOptIns"}
+{"count":1,"id":"cbcbec9d-8934-d369-6b61-a60a7d3b6778","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://cdn.example.com:80/x\", expected: \"https://cdn.example.com:80\")"}
+{"count":1,"id":"cf4c4d78-da94-da0d-f085-18192d252497","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"example.com:0080\", valid: False)"}
+{"count":1,"id":"cf5f409f-2fc8-00d1-1356-822210b7b7d4","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"*.[::1]\", valid: False)"}
+{"count":1,"id":"d349f815-0c30-d615-bc07-62102cfa78f8","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"*\", valid: False)"}
+{"count":1,"id":"d986c62a-8404-b655-39c5-fc3a5b24485e","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://cdn.example.com:443/x\", expected: \"https://cdn.example.com\")"}
+{"count":1,"id":"df63d1f3-9191-efa3-5251-4ce88b9bcd17","name":"A2UI.Tests.UrlSecurityPolicyTests.BaselineRejectsMalformedHostsPortsAndNumericHosts"}
+{"count":1,"id":"e3608060-4b79-ee8b-a53b-77d686668f1b","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https:evil.example/SECRET\", expected: \"https:\")"}
+{"count":1,"id":"e50ab812-f109-1685-4026-741e070a452d","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"example.com:\", valid: False)"}
+{"count":1,"id":"e52fef7f-86a3-042e-9353-bf5d7a5440f8","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \".example.com\", valid: False)"}
+{"count":1,"id":"e7689c18-3e93-7313-6627-ebb9c8d54009","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"data:image/png;base64,a\\nb\", expected: \"data:\")"}
+{"count":1,"id":"eb592e5a-119a-c48c-98b0-9edc50f10244","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"127.0.0.1\", valid: True)"}
+{"count":1,"id":"f7896ab4-956c-3a6e-1497-026cd752ffe3","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"*.0x10\", valid: False)"}
+{"count":1,"id":"f7eb4f3a-ab2a-e70c-9bbe-0267c7646bb5","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"data:image/png;charset=SECRET,x\", expected: \"data:image/png\")"}
+{"count":1,"id":"f9deecb4-a9ea-8eff-41ce-820905aa479d","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"example.com:65536\", valid: False)"}
+{"count":1,"id":"fa56d36e-213d-86ec-eddf-fb392f76944c","name":"A2UI.Tests.UrlSecurityPolicyTests.BaselineRejectsSchemesUnsafeCharactersAndAmbiguousAuthorities"}
+{"count":1,"id":"fa79cdd0-8395-4cd2-c39f-287bac8f4ece","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"127.1\", valid: False)"}
+{"count":1,"id":"fc68b1dd-512f-8c9b-86e1-095427309fbe","name":"A2UI.Tests.UrlSecurityPolicyTests.PermissiveBaselineMatchesDirectPolicyCases"}

@@ -39,7 +39,7 @@ def inventory(root):
 
 
 def projection_sizes(inputs):
-    names = ('bindings', 'expressions', 'format', 'regex', 'shared_views', 'topology')
+    names = ('bindings', 'expressions', 'format', 'regex', 'shared_views', 'topology', 'urlSecurity')
     checks = sum(r['suite'] in ('core/expressions.yaml', 'core/validation_result.yaml') for r in inputs['shared_calls'])
     return dict(shared_checks=checks, **{name: len(inputs[name]) for name in names})
 

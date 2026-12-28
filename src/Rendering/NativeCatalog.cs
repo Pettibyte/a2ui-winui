@@ -44,9 +44,12 @@ internal sealed class NativeCatalog
     internal IReadOnlyList<Catalog> Inventory { get; private set; } = Array.Empty<Catalog>();
     // Borrow the same resolver as the legacy registry. A detached test catalog has no media authority.
     internal MediaResolver? Media { get; init; }
+    private static readonly UrlSecurityPolicy s_permissiveUrlPolicy = new PermissiveUrlSecurityPolicy();
+    internal UrlSecurityPolicy UrlPolicy => Media?.UrlPolicy ?? s_permissiveUrlPolicy;
     private readonly Dictionary<string, Dictionary<string, ComponentFactory>> _entries = new(StringComparer.Ordinal);
 
     private readonly Dictionary<string, CatalogSchema> _schemas = new(StringComparer.Ordinal);
+    private readonly Dictionary<(CatalogSchema Schema, string Component, string Property), UrlResolutionPlan?> _urlPlans = [];
 
     private ConditionalWeakTable<FrameworkElement, object> _views = new();
     private HashSet<string> _partial = new(StringComparer.Ordinal);
@@ -176,6 +179,19 @@ internal sealed class NativeCatalog
     }
 
     internal string? ProtocolOf(string id) => _schemas.GetValueOrDefault(id)?.Version;
+
+    internal UrlResolutionPlan? UrlPlan(string? catalogId, string? component, string property)
+    {
+        if (catalogId == null || component == null) return null;
+        var schema = _schemas.GetValueOrDefault(catalogId);
+        var declaration = schema?.Component(component);
+        if (schema == null || declaration == null) return null;
+        var key = (schema, component, property);
+        if (_urlPlans.TryGetValue(key, out var plan)) return plan;
+        plan = UrlResolutionPlan.Create(declaration, schema.Source, property);
+        _urlPlans[key] = plan;
+        return plan;
+    }
 
     internal void AddSchema(CatalogSchema schema)
     {

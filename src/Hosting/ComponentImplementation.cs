@@ -180,7 +180,7 @@ public sealed class ComponentProps
         if (_values.TryGetValue(name, out var existing)) return existing;
         var state = new Value();
         _values.Add(name, state);
-        _context.ObserveValue(_definition[name], (value, pending) =>
+        _context.ObserveValue(name, _definition[name], (value, pending) =>
         {
             state.Ready = !pending;
             state.Current = pending ? null : boolean ? JsonValue.Create(Expressions.ValidationResult.Boolean(value)) : value;

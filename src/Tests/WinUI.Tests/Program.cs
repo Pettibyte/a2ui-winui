@@ -81,6 +81,7 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
             if (Environment.GetEnvironmentVariable("A2UI_CORPUS") is { Length: > 0 } corpus)
             {
                 AccessibilityProbes.Run(panel, corpus);
+                await UrlSecurityTests.RunAsync(panel, corpus);
                 ProcessorTests.Run(panel, corpus);
                 await RoutingTests.RunAsync(corpus);
                 await ActionTests.RunAsync(corpus);

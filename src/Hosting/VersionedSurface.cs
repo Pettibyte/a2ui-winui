@@ -425,6 +425,7 @@ internal sealed class VersionedSurface : IDisposable
 
     private static void Configure(MountedComponent instance, JsonObject def, ComponentFactory factory)
     {
+        instance.Definition = def;
         instance.SetWeight(def["weight"]);
         instance.SetMetadata(def[EnvelopeKeys.Metadata] as JsonObject);
         // Checks are resolved before the factory runs so ObserveChecks sees a truthful initial state.

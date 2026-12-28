@@ -89,7 +89,9 @@ internal sealed class IntegratedViews(StackPanel panel) : IVersionOnePeer
     private async Task ReplayAsync(JsonObject test, JsonArray? transcript)
     {
         using var handler = new ImageTests.StubServer { Fallback = await ImageTests.PngAsync(40, 120, 180) };
-        using var media = new MediaResolver(null, handler);
+        using var media = (string?)test["name"] == "media_components_bind_url_and_name"
+            ? MediaResolver.Create(new PermissiveUrlSecurityPolicy(), null, handler)
+            : new MediaResolver(null, handler);
         using var router = A2UIRouter.CreateWithResolver(panel.DispatcherQueue, media);
         router.EnableVersionOne(new()
         {

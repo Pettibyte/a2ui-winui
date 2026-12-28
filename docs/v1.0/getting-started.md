@@ -334,6 +334,14 @@ resolver. The default remains an empty host list. WinUI keeps DNS pinning,
 the address check, the redirect refusal and the image byte limits under both
 policies.
 
+For the shared media, navigation and embed URL contexts, use
+`A2UIRouter.CreateWithPolicy` with `PermissiveUrlSecurityPolicy` or
+`AllowlistUrlSecurityPolicy`. The policy is applied to final bound values and
+to `openUrl`; blocked component URLs produce local `URL_BLOCKED` warnings
+through `VersionOneHost.Warning`, never a peer warning message. Native media
+keeps the additional Windows safety checks described above. See
+[specs/conformance-urlsecurity.md](../../specs/conformance-urlsecurity.md).
+
 ## Use a source project instead
 
 Reference `src/A2UI.WinUI.csproj` from your

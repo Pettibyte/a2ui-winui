@@ -79,6 +79,7 @@ internal static class HostCatalogRegistration
         // Normalized definitions are immutable and replaced, never edited in place.
         // Weak keys let rejected candidates and retired definitions leave the cache.
         var plans = new ConditionalWeakTable<JsonObject, IReadOnlyList<ChildPlanEntry>>();
+        var urlProperties = UrlResolutionPlan.PropertyNames(spec, schema.Source);
         IReadOnlyList<ChildPlanEntry> Plan(JsonObject definition) => plans.GetValue(definition,
             candidate => Guard(() => component.AutomaticSlots
                 ? ChildPlanResolver.FromSchema(candidate, schema.OrderedChildren(candidate))
@@ -92,7 +93,8 @@ internal static class HostCatalogRegistration
             {
                 var context = new HostComponentContext(mount,
                     mount.SurfaceContext.ComponentMetadata.GetValue(definition, static def => new(def[EnvelopeKeys.Metadata] as JsonObject)),
-                    Plan(definition), schema.ForMount(definition).Properties);
+                    Plan(definition), schema.ForMount(definition).Properties
+                        .Concat(urlProperties.Select(name => (name, false))).Distinct().ToArray());
                 var view = create(definition.DeepClone().AsObject(), context);
                 if (view is null || view.Parent != null || view.XamlRoot != null || !views.TryAdd(view, new object()))
                     throw new SurfaceFault(FaultCode.ValidationFailed, "Expected a fresh, unparented host view.");
@@ -196,7 +198,8 @@ internal sealed class HostComponentContext(MountedComponent mount, LocalMetadata
     // Initial delivery is part of staging and must reject the candidate on failure.
     // A later failure disables only this observer, not the rest of the surface.
     public IReadOnlyList<(string Name, bool Boolean)> DynamicProperties => dynamicProperties;
-    public void ObserveValue(JsonNode? expression, Action<JsonNode?, bool> apply) => mount.Observe(expression, apply);
+    public void ObserveValue(string name, JsonNode? expression, Action<JsonNode?, bool> apply) =>
+        mount.ObserveProperty(name, expression, apply);
 
     public Action<T> Protect<T>(Action<T> apply)
     {

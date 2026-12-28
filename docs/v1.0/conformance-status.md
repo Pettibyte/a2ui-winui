@@ -5,7 +5,7 @@
 ## Scope and method
 
 This report covers only v1.0 support. It uses upstream revision
-`242ac087a3615f91817eb70f60337f19b0e97768`.
+`38458be65c3361420dc0b9e6cce7d8dd916a7ab2`.
 
 The disposition column shows `supported/applicable (percent)`.
 Applicable cases have protocol `1.0` or `shared`.
@@ -25,10 +25,10 @@ execution results are recorded separately below.
 
 | Measure | Result |
 | --- | ---: |
-| Applicable v1.0 and shared cases | 688 |
-| Supported full-credit cases | 686 (100%) |
+| Applicable v1.0 and shared cases | 733 |
+| Supported full-credit cases | 731 (100%) |
 | Intentional differences | 2 |
-| v0.9.x cases outside scope | 246 |
+| v0.9.x cases outside scope | 248 |
 | v0.8-classified cases excluded from this report | 41 |
 
 ## Core suites
@@ -64,6 +64,7 @@ Paths are relative to `../a2ui/conformance/`. `C` means the contract runner and 
 | `core/validation_result.yaml` | 7/7 (100%); 7 M | 0 | Dynamic validation results, Boolean fallback, rule ordering, severity, pending and recovery, and coercion |
 | `core/validator_v0_9.yaml` | N/A | 40 | V0.9 and v0.9.1 envelope, schema, and topology validation |
 | `core/validator_v1_0.yaml` | 50/50 (100%); 50 C | 0 | V1 envelope, schema, and topology validation, including inline components, metadata, IDs, functions, and composition |
+| `core/url_security_policy.yaml` | 45/45 (100%); 45 M | 2 | URL baseline, permissive and allowlist policies, final bound-value resolution, catalog annotations, `openUrl`, entries, and redaction |
 
 ## Adapter and end-to-end suites
 
@@ -145,20 +146,20 @@ Upstream harness self-tests and `conformance/features.yaml` are also outside thi
 
 ## Separate v1.0 schema validations
 
-The upstream schema corpus contains 184 validations across 18 data files. It is not part of the 688-case behavioral denominator. The raw files are imported for provenance, but the WinUI suite does not execute them. This report does not claim WinUI schema conformance for those validations.
+The upstream schema corpus contains 184 validations across 18 data files. It is not part of the 733-case behavioral denominator. The raw files are imported for provenance, but the WinUI suite does not execute them. This report does not claim WinUI schema conformance for those validations.
 
 ## Execution and process
 
 The [conformance process](conformance.md) describes imports, runners, receipts, and reproduction. The [documentation home](../README.md) links to this report.
 
-### Candidate verification at `242ac087a`
+### Candidate verification at `38458be6`
 
-- Offline: 703 passed, including production guards.
-- Expanded: 1,252 passed; report, baseline, and mode/rejection checks passed.
-- Native: 727 supported cases passed with zero failures or skips, two
-  intentional differences, and 246 not-applicable cases. No integrated or
-  Phase 1B gaps were reported. The strict diagnostic retained the two
-  differences and exited 1 as required.
+- Offline: 789 passed, including production guards.
+- Expanded: 1,338 passed; report, baseline, and mode/rejection checks passed.
+- Native: 772 supported cases passed with zero failures or skips, including
+  all 45 applicable URL security cases, two intentional differences, and 248
+  not-applicable cases. No integrated or Phase 1B gaps were reported. The
+  strict diagnostic retained the two differences and exited 1 as required.
 - The full solution build had zero warnings and errors. Package build/pack
   and content inspection passed; the external two-lane consumer proof was not
   run because its proof-lane exports are absent.

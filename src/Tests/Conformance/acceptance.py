@@ -114,7 +114,7 @@ def load(root=HERE):
         match('version', lock['version'], 1)
         match('fields', sorted(lock), ['cards', 'cases', 'catalog', 'expanded', 'fixtures', 'offline', 'projections', 'provenance', 'version'])
         match('projection groups', sorted(lock['projections']),
-              ['bindings', 'expressions', 'format', 'regex', 'shared_checks', 'shared_views', 'topology'])
+              ['bindings', 'expressions', 'format', 'regex', 'shared_checks', 'shared_views', 'topology', 'urlSecurity'])
         if not all(type(n) is int and n > 0 for n in lock['projections'].values()):
             raise ValueError('Invalid projection sizes')
         upstream = read(root / 'upstream.lock.json')

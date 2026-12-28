@@ -21,7 +21,9 @@ public sealed class MediaResolver : IDisposable
     private readonly Action<A2UILogLevel, string>? _logger;
     private readonly HashSet<string> _hostAllowlist = new(StringComparer.OrdinalIgnoreCase);
     private readonly bool _allowAnyHost;
+    private readonly bool _legacyMediaPolicy;
     private readonly HttpClient _http;
+    public UrlSecurityPolicy UrlPolicy { get; }
     private bool _disposed;
     /// <summary>Maximum concurrent SVG decodes; further SVG loads queue for a slot for up to <see cref="SvgRenderTimeout"/>.</summary>
     internal const int SvgDecodeConcurrency = 3;
@@ -37,11 +39,18 @@ public sealed class MediaResolver : IDisposable
     public MediaResolver(MediaPolicy policy, Action<A2UILogLevel, string>? logger = null)
         : this(policy, logger, null) { }
 
+    public static MediaResolver Create(UrlSecurityPolicy policy, Action<A2UILogLevel, string>? logger = null) =>
+        new(policy, logger, null, false);
+
+    internal static MediaResolver Create(UrlSecurityPolicy policy, Action<A2UILogLevel, string>? logger,
+        HttpMessageHandler? handler) => new(policy, logger, handler, false);
+
     // Tests can replace the transport without changing URL authorization.
     internal MediaResolver(Action<A2UILogLevel, string>? logger, HttpMessageHandler? handler)
         : this(default, logger, handler) { }
 
     internal MediaResolver(MediaPolicy policy, Action<A2UILogLevel, string>? logger, HttpMessageHandler? handler)
+        : this(MapPolicy(policy), logger, handler, true)
     {
         _allowAnyHost = policy.AllowAnyHost;
         foreach (var host in policy.AllowedHosts)
@@ -53,14 +62,46 @@ public sealed class MediaResolver : IDisposable
             _hostAllowlist.Add(Uri.CheckHostName(host) == UriHostNameType.IPv6
                 ? $"[{IPAddress.Parse(host)}]" : host);
         }
+    }
+
+    private MediaResolver(UrlSecurityPolicy policy, Action<A2UILogLevel, string>? logger,
+        HttpMessageHandler? handler, bool legacyMediaPolicy)
+    {
+        UrlPolicy = policy ?? throw new ArgumentNullException(nameof(policy));
+        _legacyMediaPolicy = legacyMediaPolicy;
         _logger = logger;
         _http = handler != null
             ? new HttpClient(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(15) }
             : new HttpClient(BuildSafeHandler(logger), disposeHandler: true) { Timeout = TimeSpan.FromSeconds(15) };
-        // Some image hosts (for example the NWS API) reject UA-less clients
-        // with 403. Identify the renderer by default so an allowlisted host
-        // can actually serve the image; policy stays about hosts, not headers.
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("A2UI.WinUI MediaResolver");
+    }
+
+    private static UrlSecurityPolicy MapPolicy(MediaPolicy policy) => new LegacyMediaPolicy(policy);
+
+    // Legacy MediaPolicy governed media only. Keep its navigation behavior while
+    // exposing the same policy to the new resolution and openUrl paths.
+    private sealed class LegacyMediaPolicy : UrlSecurityPolicy
+    {
+        private readonly UrlSecurityPolicy _media;
+        private readonly PermissiveUrlSecurityPolicy _other =
+            new(allowRelative: [UrlContext.Navigation]);
+
+        internal LegacyMediaPolicy(MediaPolicy policy)
+        {
+            _media = policy.AllowAnyHost
+                ? new PermissiveUrlSecurityPolicy()
+                : new AllowlistUrlSecurityPolicy(media: policy.AllowedHosts);
+        }
+
+        public override IReadOnlyCollection<UrlContext> AllowRelative => [UrlContext.Navigation];
+
+        internal void AddMediaHost(string host)
+        {
+            if (_media is AllowlistUrlSecurityPolicy allowlist) allowlist.AddHost(UrlContext.Media, host);
+        }
+
+        public override string? SanitizeUrl(string url, UrlContext context, UrlCheckInfo? info = null) =>
+            context == UrlContext.Media ? _media.SanitizeUrl(url, context, info) : _other.SanitizeUrl(url, context, info);
     }
 
     /// <summary>
@@ -130,22 +171,35 @@ public sealed class MediaResolver : IDisposable
     public void AllowHost(string host)
     {
         if (string.IsNullOrWhiteSpace(host)) return;
+        if (UrlPolicy is LegacyMediaPolicy legacy) legacy.AddMediaHost(host);
+        else if (UrlPolicy is AllowlistUrlSecurityPolicy allowlist) allowlist.AddHost(UrlContext.Media, host);
+        else if (UrlPolicy is not PermissiveUrlSecurityPolicy) _hostAllowlist.Add(host);
         _hostAllowlist.Add(host);
     }
 
     /// <summary>Checks URL policy only. Image connections also validate DNS answers.</summary>
-    public bool IsAllowed(string url) => Rejection(url, image: true, out _) == null;
+    public bool IsAllowed(string url) => Rejection(url, image: true, out _, out _) == null;
 
-    private string? Rejection(string url, bool image, out Uri? uri)
+    private string? Rejection(string url, bool image, out Uri? uri, out string? approved, bool policyApplied = false)
     {
         uri = null;
+        approved = null;
         if (string.IsNullOrWhiteSpace(url)) return "MediaUrlInvalid";
-        if (image && url.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
-            return IsSafeDataImage(url) ? null : "MediaDataImageRejected";
-        if (!Uri.TryCreate(url, UriKind.Absolute, out uri)) return "MediaUrlInvalid";
+        if (_legacyMediaPolicy && Uri.TryCreate(url, UriKind.Absolute, out var original) &&
+            original.Scheme == Uri.UriSchemeHttps && !_allowAnyHost && !_hostAllowlist.Contains(original.Host))
+            return "MediaHostNotAllowed. Configure MediaPolicy.AllowedHosts for trusted hosts.";
+        if (policyApplied)
+        {
+            approved = UrlPolicy.ApplyBaseline(url, UrlContext.Media);
+        }
+        else approved = UrlPolicy.Apply(url, UrlContext.Media);
+        if (approved == null) return "MediaUrlBlocked";
+        if (image && approved.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+            return IsSafeDataImage(approved) ? null : "MediaDataImageRejected";
+        if (!Uri.TryCreate(approved, UriKind.Absolute, out uri)) return "MediaUrlInvalid";
         if (uri.Scheme != Uri.UriSchemeHttps) return "MediaSchemeNotAllowed";
         if (!string.IsNullOrEmpty(uri.UserInfo)) return "MediaCredentialsNotAllowed";
-        if (!_allowAnyHost && !_hostAllowlist.Contains(uri.Host))
+        if (_legacyMediaPolicy && !_allowAnyHost && !_hostAllowlist.Contains(uri.Host))
             return "MediaHostNotAllowed. Configure MediaPolicy.AllowedHosts for trusted hosts.";
         if (uri.IsLoopback || (IPAddress.TryParse(uri.Host, out var ip) && !MediaAddressPolicy.IsPublicAddress(ip)))
             return "MediaAddressNotPublic";
@@ -189,13 +243,20 @@ public sealed class MediaResolver : IDisposable
 
     public Task<ImageSource?> LoadImageAsync(string url) => LoadImageAsync(url, CancellationToken.None);
 
-    public async Task<ImageSource?> LoadImageAsync(string url, CancellationToken cancellationToken)
+    public Task<ImageSource?> LoadImageAsync(string url, CancellationToken cancellationToken) =>
+        LoadImageAsync(url, cancellationToken, policyApplied: false);
+
+    internal Task<ImageSource?> LoadResolvedImageAsync(string url, CancellationToken cancellationToken) =>
+        LoadImageAsync(url, cancellationToken, policyApplied: true);
+
+    private async Task<ImageSource?> LoadImageAsync(string url, CancellationToken cancellationToken, bool policyApplied)
     {
-        if (Rejection(url, image: true, out _) is { } reason)
+        if (Rejection(url, image: true, out _, out var approved, policyApplied) is { } reason)
         {
             _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] Image blocked: {reason}");
             return null;
         }
+        url = approved!;
         try
         {
             byte[] bytes;
@@ -306,9 +367,13 @@ public sealed class MediaResolver : IDisposable
     /// Windows resolves playback hosts independently. Only literal addresses and
     /// known loopback names can be checked here. Prefer explicit host approval.
     /// </summary>
-    public Uri? TryResolveMediaUri(string url)
+    public Uri? TryResolveMediaUri(string url) => ResolveMediaUri(url, policyApplied: false);
+
+    internal Uri? TryResolveResolvedMediaUri(string url) => ResolveMediaUri(url, policyApplied: true);
+
+    private Uri? ResolveMediaUri(string url, bool policyApplied)
     {
-        var reason = Rejection(url, image: false, out var uri);
+        var reason = Rejection(url, image: false, out var uri, out _, policyApplied);
         if (reason == null) return uri;
         _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] Media blocked: {reason}");
         return null;

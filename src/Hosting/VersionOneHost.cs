@@ -32,10 +32,14 @@ public readonly record struct SessionCapacity(int IncomingRemaining, int Assigne
 }
 
 /// <summary>Host authority for a single session. No data leaves the renderer by default.</summary>
+public sealed record SurfaceWarning(string SurfaceId, string Code, string Message);
+
 public sealed class VersionOneHost
 {
     /// <summary>Optional local observer. Must be nonblocking, thread-safe and non-reentrant.</summary>
     public Action<RendererDiagnostic>? Diagnostic { get; init; }
+    /// <summary>Local, redacted surface warnings. These are never sent to the peer.</summary>
+    public Action<SurfaceWarning>? Warning { get; init; }
 
     /// <summary>Complete 1.0 catalog set. Omit for Basic only. Include BasicCatalog.V1 explicitly in a mixed set.</summary>
     public IReadOnlyList<Catalog> Catalogs

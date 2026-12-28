@@ -35,7 +35,8 @@
           "const": "Image"
         },
         "url": {
-          "$ref": "common_types.json#/$defs/DynamicString"
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "x-a2ui-url-context": "media"
         },
         "description": {
           "$ref": "common_types.json#/$defs/DynamicString"
@@ -177,10 +178,12 @@
           "const": "Video"
         },
         "url": {
-          "$ref": "common_types.json#/$defs/DynamicString"
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "x-a2ui-url-context": "media"
         },
         "posterUrl": {
-          "$ref": "common_types.json#/$defs/DynamicString"
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "x-a2ui-url-context": "media"
         },
         "weight": {
           "$ref": "#/$defs/Weight"
@@ -198,7 +201,8 @@
           "const": "AudioPlayer"
         },
         "url": {
-          "$ref": "common_types.json#/$defs/DynamicString"
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "x-a2ui-url-context": "media"
         },
         "description": {
           "$ref": "common_types.json#/$defs/DynamicString"

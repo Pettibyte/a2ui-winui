@@ -37,8 +37,8 @@ Use `offline` on the rehearsal's `contracts.trx` from the matching export too.
 
 The contract-only report does not prove rendering. Follow the [receipt instructions](receipts.md)
 for authorized native runs and the three gates. Keep isolated card runs separate.
-The accepted target is 727 supported cases out of 975, two differences with
-safety evidence and 246 outside scope. Require 584 whole foundation cases,
+The accepted target is 772 supported cases out of 1022, two differences with
+safety evidence and 248 outside scope. Require 629 whole foundation cases,
 115 shared observations, 43 rendered examples and all 17 control selectors.
 Strict comparison must fail only for the two differences.
 
@@ -111,10 +111,10 @@ safety coverage in code first. The normal importer rejects unknown operations.
 `review-files` refuses unresolved issues. It writes only proposed case and
 expanded rows, and prints proposed digests and projection sizes.
 
-Example, read-only comparison with `f00f81913052ff0e9eb597c6f0a4ef310601c9cd`:
-57 additions, seven removals and seven payload changes. The new URL policy
-suite has 47 cases. Five actions need support, including `url_policy_check`.
-This proposal is blocked. It does not update the Windows pin.
+The accepted comparison at `38458be65c3361420dc0b9e6cce7d8dd916a7ab2`
+adds the 47-case URL policy suite and the 45-case applicable `urlSecurity`
+projection. Its five actions are implemented and the reviewed corpus verifies
+1022 cases. A fresh proposal at the accepted pin reports no inventory drift.
 
 For a later, authorized migration:
 
