@@ -83,9 +83,11 @@ catalog separate from production registration. These internal tests do not prove
 
 Create the router on the UI thread. Give each authenticated connection
 its own router and keep its views within one window. On deletion, release
-subscriptions, dialogs, native handlers, media and pending work. A recycled
-row cannot keep the previous item's callbacks. On reconnect, dispose the
-old router before binding a new peer, even if IDs repeat.
+subscriptions, dialogs, native handlers, media and pending work. Function-call
+waits and recycled-row callbacks remain occurrence-bound. An event already
+being resolved is surface-bound so replacing its source cannot change the
+originating catalog; deleting or resetting the surface cancels that event.
+On reconnect, dispose the old router before binding a new peer, even if IDs repeat.
 
 The default host bounds unresolved calls to 64 across both directions and
 waits up to 30 seconds per call. Correlate responses within the session.

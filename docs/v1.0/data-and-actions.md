@@ -89,7 +89,11 @@ against the clicked occurrence, not the first definition with that ID:
 
 The optional `userMessage` must resolve to text when present. Context is
 explicit. The renderer does not need to walk the entire form to infer it.
-A bad context expression must not produce a partial event.
+A bad context expression must not produce a partial event. An event already
+being resolved is bound to the surface lifetime, so replacing its source
+component cannot change the event's originating catalog. Deleting or resetting
+the surface cancels the pending event. Function-call waits remain bound to the
+occurrence lifetime and are canceled when that occurrence is replaced.
 
 For a host-mediated action, use a call instead:
 

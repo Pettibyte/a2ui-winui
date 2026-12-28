@@ -309,10 +309,12 @@ do not reenter the renderer. For connection-wide diagnostics, see
 Use `await node.InvokeWithResultAsync("action")` when the authored function
 has a result. Inspect `Status` before reading `Value`: `Succeeded` can have
 a null answer. `Failed` can carry a local `Reason`, including `Timeout` or
-`DisclosureDenied`. A peer error is not a local cancellation. Retirement
-cancels pending work with `Cancelled`. Neither cancellation nor timeout
-undoes a request already sent. The Boolean and result APIs share the same
-checks, activation, function routing and disclosure policy.
+`DisclosureDenied`. A peer error is not a local cancellation. Function-call
+retirement cancels pending work with `Cancelled`; an event already being
+resolved remains surface-bound across component replacement, and surface
+deletion or reset cancels it. Neither cancellation nor timeout undoes a
+request already sent. The Boolean and result APIs share the same checks,
+activation, function routing and disclosure policy.
 
 For an interactive search, pass resolved data rather than an expression:
 

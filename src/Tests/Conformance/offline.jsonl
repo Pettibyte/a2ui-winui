@@ -670,3 +670,4 @@
 {"count":1,"id":"155226db-9a42-5e61-d86f-24e30f3591f6","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"x-deprecated-reason\")"}
 {"count":1,"id":"2f133b67-e567-11aa-a655-42d2773fe601","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"deprecated\")"}
 {"count":1,"id":"b4faf76f-e2c1-6406-37d9-7b9f94521910","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: null)"}
+{"count":1,"id":"14041cb4-5423-e310-9d50-5d8411615812","name":"SessionTests.ActionCatalogUsesOnlyNonDefaultSourceCatalog"}

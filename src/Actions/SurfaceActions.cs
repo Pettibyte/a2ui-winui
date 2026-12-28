@@ -10,8 +10,11 @@ using Microsoft.UI.Xaml;
 namespace A2UI.WinUI.Actions;
 
 /// <summary>Resolve arguments at invocation, not mount. Never infer activation from a protocol message.</summary>
-internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingScope scope, NativeCatalog catalog, VersionOneSession session)
+internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingScope scope, NativeCatalog catalog, VersionOneSession session,
+    string? sourceCatalog = null)
 {
+    private readonly string? _sourceCatalog = sourceCatalog ?? surface.Catalog;
+
     private JsonObject EventBody(string name, JsonObject context, JsonObject? metadata, string? userMessage)
     {
         var body = new JsonObject
@@ -20,6 +23,9 @@ internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingS
             ["timestamp"] = session.Host.Clock.GetUtcNow().ToString("O"),
             ["context"] = context,
         };
+        if (!string.IsNullOrEmpty(_sourceCatalog) &&
+            !string.Equals(_sourceCatalog, surface.Catalog, StringComparison.Ordinal))
+            body["catalogId"] = _sourceCatalog;
         if (metadata != null) body["metadata"] = metadata.DeepClone();
         if (userMessage != null) body["userMessage"] = userMessage;
         return body;

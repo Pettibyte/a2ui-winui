@@ -240,10 +240,11 @@ internal sealed class VersionedSurface : IDisposable
         MountedComponent Mount(string id, BindingScope scope, Func<bool>? retained = null, string? parentType = null, JsonPointer position = default)
         {
             // Once committed, an initially empty template must see later streamed definitions.
-            var instance = new MountedComponent(id, Context, scope, _catalog, Session) { MediaBudget = mediaBudget };
+            var def = (committed ? _definitions : staged).GetValueOrDefault(id);
+            var instance = new MountedComponent(id, Context, scope, _catalog, Session,
+                (string?)def?[EnvelopeKeys.CatalogId] ?? _defaultCatalog) { MediaBudget = mediaBudget };
             try
             {
-                var def = (committed ? _definitions : staged).GetValueOrDefault(id);
                 if (def != null && _catalog.Resolve(def, _defaultCatalog) is { } factory)
                 {
                     MountedComponent Child(string child, BindingScope childScope, Func<bool>? keep, int slot) =>
@@ -299,7 +300,8 @@ internal sealed class VersionedSurface : IDisposable
         {
             if (--remaining < 0 || ancestors.Count >= SurfaceHost.MaxRenderDepth)
                 throw new SurfaceFault(FaultCode.IntegrityError, "Layout budget exceeded.");
-            var slot = new MountedComponent(id, Context, new("/"), _catalog, null);
+            var slot = new MountedComponent(id, Context, new("/"), _catalog, null,
+                (string?)staged.GetValueOrDefault(id)?[EnvelopeKeys.CatalogId] ?? _defaultCatalog);
             if (ancestors.Contains(id))
             {
                 Present(slot, parentType, staged[id], OccurrenceState.Cyclic, position);
@@ -387,7 +389,8 @@ internal sealed class VersionedSurface : IDisposable
         {
             foreach (var slot in slots)
             {
-                var instance = new MountedComponent(id, Context, slot.Parent.Scope, _catalog, Session) { MediaBudget = slot.Parent.MediaBudget };
+                var instance = new MountedComponent(id, Context, slot.Parent.Scope, _catalog, Session,
+                    (string?)definition[EnvelopeKeys.CatalogId] ?? _defaultCatalog) { MediaBudget = slot.Parent.MediaBudget };
                 replacements.Add(instance);
                 Configure(instance, definition, factory);
             }

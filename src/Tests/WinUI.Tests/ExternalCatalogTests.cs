@@ -151,9 +151,170 @@ internal static class ExternalCatalogTests
         panel.Children.Clear();
     }
 
+    private static async Task CheckPendingActionCatalog(StackPanel panel)
+    {
+        var mounted = new List<RowButton>();
+        var rows = RowButton.CreateCatalog(mounted.Add);
+        var secondary = rows.Derive("secondary");
+        var peer = new RecordingPeer();
+        using var router = A2UIRouter.Create(panel.DispatcherQueue);
+        router.EnableVersionOne(new()
+        {
+            Catalogs = [rows, secondary], Peer = peer, AllowDisclosure = (_, _) => true,
+            AgentRouting = AgentRoutingMode.ExplicitOnly
+        });
+        router.DeclareAgentFunction("secondary", "search", args => args["query"] is JsonValue);
+        router.ConfigureAgentRouting("secondary", null);
+        router.VersionOneCreated += surface => panel.Children.Add(surface.Root);
+
+        JsonObject Definition(string? catalog, bool pending = false)
+        {
+            var component = new JsonObject
+            {
+                ["id"] = "root", ["component"] = "RowButton", ["label"] = "Label",
+                ["value"] = new JsonObject { ["@path"] = "/name" },
+                ["action"] = new JsonObject { ["event"] = new JsonObject { ["name"] = "tap" } }
+            };
+            if (catalog != null) component["@catalogId"] = catalog;
+            if (pending)
+                component["action"] = new JsonObject
+                {
+                    ["event"] = new JsonObject
+                    {
+                        ["name"] = "checkout",
+                        ["context"] = new JsonObject
+                        {
+                            ["token"] = new JsonObject
+                            {
+                                ["@call"] = "search", ["catalogId"] = "secondary",
+                                ["args"] = new JsonObject { ["query"] = "token" }
+                            }
+                        }
+                    }
+                };
+            return component;
+        }
+
+        router.Push(new JsonObject
+        {
+            ["version"] = "1.0",
+            ["createSurface"] = new JsonObject
+            {
+                ["surfaceId"] = "pending", ["catalogId"] = "rows",
+                ["dataModel"] = new JsonObject { ["name"] = "Ada" },
+                ["components"] = new JsonArray(Definition("secondary", true))
+            }
+        }.ToJsonString());
+        var pending = mounted.Single().ConfirmAsync();
+        var call = peer.Messages.Single(message => message["callAgentFunction"] != null);
+        var callId = call["callAgentFunction"]!["functionCallId"]!.DeepClone();
+        router.Push(new JsonObject
+        {
+            ["version"] = "1.0",
+            ["updateComponents"] = new JsonObject
+            {
+                ["surfaceId"] = "pending", ["components"] = new JsonArray(Definition(null))
+            }
+        }.ToJsonString());
+        if (mounted.Count != 2 || !mounted[0].Retired)
+            throw new InvalidOperationException("Pending source replacement did not retire the old occurrence");
+        router.Push(new JsonObject
+        {
+            ["version"] = "1.0",
+            ["agentFunctionResponse"] = new JsonObject { ["functionCallId"] = callId, ["value"] = "token-value" }
+        }.ToJsonString());
+        if (!await pending.WaitAsync(TimeSpan.FromSeconds(5)))
+            throw new InvalidOperationException("Pending event was canceled by component replacement");
+        var action = peer.Messages.Single(message => message["action"] != null)["action"]!.AsObject();
+        if ((string?)action["catalogId"] != "secondary" ||
+            (string?)action["context"]?["token"] != "token-value")
+            throw new InvalidOperationException($"Pending event lost its source catalog: {action}");
+        peer.Messages.Clear();
+        router.Push(new JsonObject
+        {
+            ["version"] = "1.0",
+            ["createSurface"] = new JsonObject
+            {
+                ["surfaceId"] = "reset-pending", ["catalogId"] = "rows",
+                ["dataModel"] = new JsonObject { ["name"] = "Ada" },
+                ["components"] = new JsonArray(Definition("secondary", true))
+            }
+        }.ToJsonString());
+        var resetPending = mounted.Last().ConfirmAsync();
+        var resetCall = peer.Messages.Single(message => message["callAgentFunction"] != null);
+        var resetCallId = resetCall["callAgentFunction"]!["functionCallId"]!.DeepClone();
+        router.ResetAll();
+        if (await resetPending.WaitAsync(TimeSpan.FromSeconds(5)))
+            throw new InvalidOperationException("Surface reset did not cancel the pending event");
+        router.Push(new JsonObject
+        {
+            ["version"] = "1.0",
+            ["agentFunctionResponse"] = new JsonObject { ["functionCallId"] = resetCallId, ["value"] = "stale" }
+        }.ToJsonString());
+        if (peer.Messages.Any(message => message["action"] != null))
+            throw new InvalidOperationException("Reset surface emitted a stale event");
+        panel.Children.Clear();
+        Console.WriteLine("External action catalog: pending replacement preserved origin and reset canceled stale work");
+    }
+
+    private static async Task CheckActionCatalog(StackPanel panel)
+    {
+        var mounted = new List<RowButton>();
+        var rows = RowButton.CreateCatalog(mounted.Add);
+        var secondary = rows.Derive("secondary");
+        var peer = new RecordingPeer();
+        using var router = A2UIRouter.Create(panel.DispatcherQueue);
+        router.EnableVersionOne(new()
+        {
+            Catalogs = [rows, secondary], Peer = peer, AllowDisclosure = (_, _) => true
+        });
+        router.VersionOneCreated += surface => panel.Children.Add(surface.Root);
+
+        void Create(string id, string? defaultCatalog, string? componentCatalog)
+        {
+            var component = new JsonObject
+            {
+                ["id"] = "root", ["component"] = "RowButton", ["label"] = "Label",
+                ["value"] = new JsonObject { ["@path"] = "/name" },
+                ["action"] = new JsonObject { ["event"] = new JsonObject { ["name"] = "tap" } }
+            };
+            if (componentCatalog != null) component["@catalogId"] = componentCatalog;
+            var creation = new JsonObject
+            {
+                ["surfaceId"] = id, ["dataModel"] = new JsonObject { ["name"] = "Ada" },
+                ["components"] = new JsonArray(component)
+            };
+            if (defaultCatalog != null) creation["catalogId"] = defaultCatalog;
+            router.Push(new JsonObject { ["version"] = "1.0", ["createSurface"] = creation }.ToJsonString());
+        }
+
+        Create("implicit", "rows", null);
+        Create("explicit", "rows", "rows");
+        Create("secondary", "rows", "secondary");
+        Create("defaultless", null, "secondary");
+        for (var i = 0; i < mounted.Count; i++)
+        {
+            var sent = i == 2 ? mounted[i].TrySendCommand("tap") : await mounted[i].ConfirmAsync();
+            if (!sent) throw new InvalidOperationException($"Action catalog event {i} was not sent");
+        }
+        if (mounted.Count != 4 || peer.Messages.Count != 4)
+            throw new InvalidOperationException("Action catalog fixtures did not mount and send exactly four events");
+        for (var i = 0; i < peer.Messages.Count; i++)
+        {
+            var action = peer.Messages[i]["action"]!.AsObject();
+            if (i < 2 && action.ContainsKey("catalogId") ||
+                i >= 2 && (string?)action["catalogId"] != "secondary")
+                throw new InvalidOperationException($"Unexpected action catalog for event {i}: {action}");
+        }
+        panel.Children.Clear();
+        Console.WriteLine("External action catalog: default omission and non-default/defaultless emission passed");
+    }
+
     internal static async Task RunAsync(StackPanel panel)
     {
         await ComponentNodeTests.RunAsync(panel);
+        await CheckActionCatalog(panel);
+        await CheckPendingActionCatalog(panel);
         CheckActiveCatalog(panel);
         CheckStringConstraint(panel);
         CheckFallbacks(panel);

@@ -13,8 +13,10 @@ using Microsoft.UI.Xaml.Controls;
 namespace A2UI.WinUI.Rendering;
 
 /// <summary>Manages one native view, its child slots and its lifetime-bound callbacks.</summary>
-internal sealed class MountedComponent(string id, SurfaceContext surface, BindingScope scope, NativeCatalog catalog, VersionOneSession? session) : IDisposable
+internal sealed class MountedComponent(string id, SurfaceContext surface, BindingScope scope, NativeCatalog catalog, VersionOneSession? session,
+    string? sourceCatalog = null) : IDisposable
 {
+    internal string? SourceCatalogId { get; } = sourceCatalog ?? surface.Catalog;
     internal MediaLoadBudget MediaBudget { get; init; } = new();
     internal SurfaceContext SurfaceContext => surface;
     // A pending child occupies its position with an inert view until its definition arrives.
@@ -389,7 +391,7 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     }
 
     private SurfaceActions? Actions => !_disposed && _active && Checks.IsValid && session != null
-        ? new SurfaceActions(id, surface, scope, catalog, session) : null;
+        ? new SurfaceActions(id, surface, scope, catalog, session, SourceCatalogId) : null;
 
     internal bool TryDispatchEvent(string name, JsonObject? context, JsonObject? metadata, string? userMessage)
     {
@@ -417,7 +419,10 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
         if (Actions is not { } actions)
             return _disposed ? new(ComponentActionStatus.Cancelled, Reason: DiagnosticReason.Cancelled)
                 : new(ComponentActionStatus.Failed);
-        var result = await actions.InvokeWithResultAsync(action, View, Lifetime, metadata);
+        // Function calls belong to this occurrence. An event already being resolved
+        // belongs to the surface so component replacement cannot change its origin.
+        var actionLifetime = action["event"] is JsonObject ? surface.Token : Lifetime;
+        var result = await actions.InvokeWithResultAsync(action, View, actionLifetime, metadata);
         if (result.Reason is { } reason) ReportDiagnostic(new("action", reason));
         return result;
     }

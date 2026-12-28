@@ -144,12 +144,12 @@ public sealed class ComponentNode
         CancellationToken cancellation = default, string? catalogId = null) =>
         _context.CallAgentAsync(name, arguments, cancellation, catalogId);
 
-    /// <summary>Invoke an authored property. The occurrence lifetime cancels local waiting on retirement.</summary>
+    /// <summary>Invoke an authored property. Function calls use occurrence lifetime; event actions remain surface-bound across replacement.</summary>
     public Task<ComponentActionResult> InvokeWithResultAsync(string name, JsonObject? metadata = null) =>
         _definition[name] is JsonObject action ? _context.InvokeWithResultAsync(action, metadata)
             : Task.FromResult(new ComponentActionResult(ComponentActionStatus.Failed));
 
-    /// <summary>Invoke an authored action property in this occurrence's current scope.</summary>
+    /// <summary>Invoke an authored action property in this occurrence's current scope. Event actions remain surface-bound across replacement.</summary>
     public Task<bool> InvokeAsync(string name, JsonObject? metadata = null) =>
         _definition[name] is JsonObject action ? _context.InvokeAsync(action, metadata) : Task.FromResult(false);
 }

@@ -1,6 +1,7 @@
 // Recording peer checks. Run dotnet test Tests/Contract.Tests --filter FullyQualifiedName~SessionTests.
 using System.Globalization;
 using System.Text.Json.Nodes;
+using A2UI.WinUI.Actions;
 using A2UI.WinUI.DataModel;
 using A2UI.WinUI.Expressions;
 using A2UI.WinUI.Hosting;
@@ -375,5 +376,29 @@ public sealed class SessionTests
         session.Reset();
         queue.Dequeue()();
         Assert.Empty(peer.Messages);
+    }
+
+    [Fact]
+    public void ActionCatalogUsesOnlyNonDefaultSourceCatalog()
+    {
+        JsonObject Send(string? surfaceCatalog, string? sourceCatalog)
+        {
+            var peer = new Peer();
+            using var surface = new SurfaceContext("same", surfaceCatalog, new SurfaceData(new()), false);
+            using var session = new VersionOneSession(new() { Peer = peer, AllowDisclosure = (_, _) => true },
+                Inline, () => [surface]);
+            var catalog = NativeCatalog.Create(session.Host, [new Catalog("app"), new Catalog("other")], null);
+            var actions = new SurfaceActions("button", surface, new("/"), catalog, session, sourceCatalog);
+            Assert.True(actions.DispatchEvent("tap", null, null, null, default).Succeeded);
+            return peer.Messages.Single()["action"]!.AsObject();
+        }
+
+        Assert.False(Send("app", null).ContainsKey("catalogId"));
+        Assert.False(Send("app", "app").ContainsKey("catalogId"));
+        Assert.False(Send("app", "").ContainsKey("catalogId"));
+        Assert.Equal("other", Send("app", "other")["catalogId"]!.GetValue<string>());
+        Assert.False(Send(null, null).ContainsKey("catalogId"));
+        Assert.False(Send(null, "").ContainsKey("catalogId"));
+        Assert.Equal("other", Send(null, "other")["catalogId"]!.GetValue<string>());
     }
 }

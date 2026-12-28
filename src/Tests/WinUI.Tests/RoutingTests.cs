@@ -106,7 +106,10 @@ internal sealed class RoutingTests : IVersionOnePeer
         }
         MountedComponent? mounted = null;
         SurfaceContext? current = null;
-        catalog.Register("probe", "Source", new(_ => true, _ => [], (_, owner) => { mounted = owner; return source; }));
+        // The upstream source belongs to the surface default catalog. Use a
+        // synthetic probe only when that default cannot own a test factory.
+        string sourceCatalog = (string?)test["surface"]!["catalogId"] is { } catalogId && catalogId != NativeCatalog.Basic ? catalogId : "probe";
+        catalog.Register(sourceCatalog, "Source", new(_ => true, _ => [], (_, owner) => { mounted = owner; return source; }));
         router.VersionedCreated += view => current = view.Context;
         router.SurfaceDeleted += (_, _) => current = null;
         var rejections = new List<string>();
@@ -116,10 +119,12 @@ internal sealed class RoutingTests : IVersionOnePeer
             router.Push(new JsonObject { ["version"] = "1.0", [operation] = body }.ToJsonString());
             Check(rejections.Count == 0, "router rejected " + operation);
         }
+        var root = new JsonObject { ["id"] = "root", ["component"] = "Source" };
+        if (sourceCatalog == "probe") root["@catalogId"] = "probe";
         var create = new JsonObject
         {
             ["surfaceId"] = "s", ["dataModel"] = test["dataModel"]?.DeepClone() ?? new JsonObject(),
-            ["components"] = new JsonArray(new JsonObject { ["id"] = "root", ["component"] = "Source", ["@catalogId"] = "probe" }),
+            ["components"] = new JsonArray(root),
         };
         if (test["surface"]!["catalogId"] != null) create["catalogId"] = test["surface"]!["catalogId"]!.DeepClone();
         Push("createSurface", create);

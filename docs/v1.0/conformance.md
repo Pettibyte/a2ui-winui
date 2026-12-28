@@ -8,7 +8,7 @@ A passing test run cannot decide which requirements count.
 
 ## Inputs and authority
 
-Start with [a2ui-project/a2ui at 15e157e87ce7a82999bfb95d5d0ef45779f3399d](https://github.com/a2ui-project/a2ui/tree/15e157e87ce7a82999bfb95d5d0ef45779f3399d).
+Start with [a2ui-project/a2ui at 242ac087a3615f91817eb70f60337f19b0e97768](https://github.com/a2ui-project/a2ui/tree/242ac087a3615f91817eb70f60337f19b0e97768).
 Pin Git objects, not a branch, a web page or the state of a working directory.
 Keep imported upstream data separate from Windows fixtures and expectations.
 

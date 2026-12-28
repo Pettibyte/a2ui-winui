@@ -5,7 +5,7 @@
 ## Scope and method
 
 This report covers only v1.0 support. It uses upstream revision
-`15e157e87ce7a82999bfb95d5d0ef45779f3399d`.
+`242ac087a3615f91817eb70f60337f19b0e97768`.
 
 The disposition column shows `supported/applicable (percent)`.
 Applicable cases have protocol `1.0` or `shared`.
@@ -151,10 +151,10 @@ The upstream schema corpus contains 184 validations across 18 data files. It is 
 
 The [conformance process](conformance.md) describes imports, runners, receipts, and reproduction. The [documentation home](../README.md) links to this report.
 
-### Candidate verification at `15e157e`
+### Candidate verification at `242ac087a`
 
-- Offline: 702 passed, including production guards.
-- Expanded: 1,251 passed; report, baseline, and mode/rejection checks passed.
+- Offline: 703 passed, including production guards.
+- Expanded: 1,252 passed; report, baseline, and mode/rejection checks passed.
 - Native: 727 supported cases passed with zero failures or skips, two
   intentional differences, and 246 not-applicable cases. No integrated or
   Phase 1B gaps were reported. The strict diagnostic retained the two
@@ -162,5 +162,6 @@ The [conformance process](conformance.md) describes imports, runners, receipts, 
 - The full solution build had zero warnings and errors. Package build/pack
   and content inspection passed; the external two-lane consumer proof was not
   run because its proof-lane exports are absent.
-- The separate upstream schema runner was not completed because its full Yarn
-  dependency installation timed out. It is not counted as a passing check.
+- Upstream Direct JSON and Express transcript verification passed with
+  Python 3.13. The separate upstream schema runner was not run and is not
+  counted as a passing check.
