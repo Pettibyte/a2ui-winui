@@ -168,7 +168,7 @@ def foundation(suites):
                     or case.get('function') == 'regex' and not case.get('protocolVersion')
                     or case['name'] == 'test_function_invalid_argument_schema_error'):
                 lane = 'contracts'
-            elif group == 'message_processor_scaling' and max(case['sizes']) + 1 <= 2000:
+            elif group == 'message_processor_scaling':
                 lane = 'timing'
             elif group == 'node_resolution':
                 lane = 'nodes'

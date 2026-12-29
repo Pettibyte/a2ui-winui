@@ -6,9 +6,9 @@ using A2UI.WinUI.Expressions;
 namespace A2UI.WinUI.Protocol;
 
 /// <summary>Validate complete component batches without constructing a view or executing functions.</summary>
-internal sealed class TopologyValidator
+internal sealed class TopologyValidator(Hosting.RendererLimits? limits = null)
 {
-    private const int MaxDepth = 50;
+    private readonly Hosting.RendererLimits _limits = limits ?? new Hosting.RendererLimits();
     private sealed record Graph(string Root, bool Legacy, Dictionary<string, string[]> Edges);
     private readonly Dictionary<string, Graph> _surfaces = new(StringComparer.Ordinal);
 
@@ -68,7 +68,7 @@ internal sealed class TopologyValidator
 
     private void Create(string id, string root, bool legacy)
     {
-        if (_surfaces.Count >= DataModel.DataModelStore.MaxSurfaces || !_surfaces.TryAdd(id, new(root, legacy, new(StringComparer.Ordinal))))
+        if (!_surfaces.TryAdd(id, new(root, legacy, new(StringComparer.Ordinal))))
             throw new FormatException("Surface ID unavailable.");
     }
 
@@ -87,11 +87,10 @@ internal sealed class TopologyValidator
         foreach (var component in batch)
         {
             if (!seen.Add(component.Id)) throw new FormatException("Duplicate component ID");
-            staged[component.Id] = component.Children;
-            if (staged.Count > Hosting.SurfaceHost.MaxComponentsPerSurface) throw new FormatException("Component cap exceeded.");
+            staged[component.Id] = component.Children.Take(_limits.MaxDynamicChildListSize).ToArray();
         }
-        if (ComponentGraph.Check(staged, graph.Root, MaxDepth, true,
-            maxExpandedNodes: legacy ? (int?)null : ComponentGraph.MaxExpandedNodes) is { } problem)
+        if (ComponentGraph.Check(staged, graph.Root, _limits.MaxDepth, true,
+            maxExpandedNodes: _limits.MaxExpandedNodes) is { } problem)
         {
             if (problem.Issue == GraphIssue.ExpandedNodeLimit)
             {

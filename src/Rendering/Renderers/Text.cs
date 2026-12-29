@@ -10,7 +10,6 @@ namespace A2UI.WinUI.Rendering.Renderers;
 /// <summary>Renders the safe Markdown subset into native inlines, preserving the TextBlock on updates.</summary>
 internal static class Text
 {
-    private const int MaxRuns = 1024;
     private static readonly Regex Markup = new(
         @"(?<heading>^#{1,6} )|(?<list>^[-+*] )|!?\[(?<label>[^\]\n]*)\]\([^\n)]*\)|\*\*(?<bold>[^*\n]+)\*\*|\*(?<italic>[^*\n]+)\*|`(?<code>[^`\n]+)`",
         RegexOptions.NonBacktracking | RegexOptions.Multiline | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
@@ -28,7 +27,6 @@ internal static class Text
     {
         block.Inlines.Clear();
         block.Text = string.Empty;
-        if (text.Length > DataModel.DataModelStore.MaxStringValueLength) return;
         int offset = 0;
         bool heading = false;
         void Plain(string part)
@@ -48,7 +46,6 @@ internal static class Text
         {
             foreach (Match match in Markup.Matches(text))
             {
-                if (block.Inlines.Count >= MaxRuns) { block.Text = text; return; }
                 Plain(text[offset..match.Index]);
                 var groups = match.Groups;
                 if (groups["heading"].Success) heading = true;

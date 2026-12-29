@@ -14,10 +14,9 @@ internal sealed record Invocation(string Name, IReadOnlyDictionary<string, Expre
 internal sealed class ExpressionTemplate(string input)
 {
     private const int MaxDepth = 100;
-    private const int MaxNodes = 4096;
-    private const int MaxLength = 65536;
+    private const int MaxParts = 1000;
+    private const int MaxLength = 10000;
     private int _position;
-    private int _remaining = MaxNodes;
     private char Current => _position < input.Length ? input[_position] : '\0';
 
     internal static IReadOnlyList<Expression> Parse(string input)
@@ -50,6 +49,7 @@ internal sealed class ExpressionTemplate(string input)
         }
         while (_position < input.Length)
         {
+            if (parts.Count >= MaxParts) throw new FormatException("Too many expressions.");
             if (Take("\\${")) text.Append("${");
             else if (Take("${"))
             {
@@ -75,7 +75,6 @@ internal sealed class ExpressionTemplate(string input)
     private Expression Value(int depth)
     {
         if (depth > MaxDepth) throw new FormatException("Max recursion depth exceeded.");
-        if (--_remaining < 0) throw new FormatException("Too many expressions.");
         Space();
         if (Take("${")) return Interpolation(depth + 1);
         if (Current is '\'' or '"') return new Literal(Quoted());

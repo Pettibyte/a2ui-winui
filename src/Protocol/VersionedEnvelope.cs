@@ -125,7 +125,7 @@ internal sealed record VersionedEnvelope(EnvelopeOperation Operation, JsonObject
     internal static bool Metadata(JsonNode? node) => node is JsonObject obj && Only(obj, "extensions")
         && (!obj.ContainsKey("extensions") || obj["extensions"] is JsonObject extensions && extensions.All(p => Identifier.Valid(p.Key)));
 
-    private static bool Components(JsonNode? node) => node is JsonArray { Count: > 0 and <= 2000 } array
+    private static bool Components(JsonNode? node) => node is JsonArray { Count: > 0 } array
         && array.All(item => item is JsonObject component && String(component, "id") && String(component, "component")
             && Identifier.Valid(component["id"]!.GetValue<string>()) && Identifier.Valid(component["component"]!.GetValue<string>())
             && component["component"]!.GetValue<string>() != "Surface" && OptionalString(component, EnvelopeKeys.CatalogId)

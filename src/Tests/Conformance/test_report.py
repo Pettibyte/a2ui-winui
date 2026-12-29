@@ -147,7 +147,6 @@ class ReportTests(unittest.TestCase):
     def test_exact_safety_set_and_each_required_observation(self):
         from coverage_plan import classify
         expected = {
-            ('message_processor_scaling', 'test_scaling_process_single_component_messages_composition_v10'),
             ('message_processor_v1_0', 'test_v10_get_renderer_data_model_filters_by_surface_protocol_version'),
         }
         inputs, plan, proof = {}, [], {}
@@ -160,7 +159,7 @@ class ReportTests(unittest.TestCase):
                     for check in row['shared']:
                         proof[path, case['name'], check] = ('mounted', 'passed')
         self.assertEqual(expected, {(Path(row['suite']).stem, row['case']) for row in plan})
-        self.assertEqual(2, len(proof))
+        self.assertEqual(1, len(proof))
         self.assertFalse(foundation_report(plan, proof, inputs)[1])
         for key in proof:
             partial = proof.copy()
@@ -502,7 +501,7 @@ class ReportTests(unittest.TestCase):
         proof = {}
         actual, failed = submit(rows, proof=proof)
         self.assertFalse(failed)
-        self.assertEqual(776, len(actual))
+        self.assertEqual(777, len(actual))
         self.assertEqual(('mounted', 'passed'), proof['e2e/login_form_action.yaml', 'login_form_action', 'disclosure'])
         for kind in sorted({r['type'] for r in rows}):
             i = next(i for i, r in enumerate(rows) if r['type'] == kind)

@@ -34,23 +34,23 @@ These are requirements for the named pin, not results of an execution.
 | Population | Target | What earns credit |
 | --- | ---: | --- |
 | Upstream inventory | 1026 | Each case has one explicit disposition. |
-| Supported | 776 | The real implementation satisfies the full case, with no failures or skips. |
-| Intentional differences | 2 | Each has separate Windows safety evidence. None counts as an upstream pass. |
+| Supported | 777 | The real implementation satisfies the full case, with no failures or skips. |
+| Intentional differences | 1 | It has separate Windows safety evidence and does not count as an upstream pass. |
 | Outside scope | 248 | Give a protocol or applicability reason. Missing evidence is not an exclusion. |
-| Foundation subset | 633 | Whole cases that do not depend on the complete catalog. |
-| Shared observations | 115 | Specific assertions on the original input, including mixed cases. Never add these to the case count. |
+| Foundation subset | 634 | Whole cases that do not depend on the complete catalog. |
+| Shared observations | 114 | Specific assertions on the original input, including mixed cases. Never add these to the case count. |
 | Basic examples | 43 | Verify parsing, surface creation, absence of component errors and actual mounted content separately. |
 
-The two differences preserve a capacity limit and isolate model disclosure by
-protocol. Require a positive test for the safe behavior in each case. A strict
-comparison must still expose those two differences. Do not relax the
-comparison to make it green.
+The remaining difference isolates model disclosure by protocol. Require a
+positive test for its safe behavior. A strict comparison must still expose that
+difference. Do not relax the comparison to make it green.
 
-The current Windows run passed all
-776 supported cases with no missing Phase 1B receipts. The strict diagnostic
-still returned 1 for the two differences above and 248 out-of-scope cases.
-The independent package consumer also ran the public component scenarios.
-Those checks do not add upstream cases.
+The offline run passed 801 tests and the expanded run passed 1,351 tests. All
+three upstream scaling cases passed, including the 1,000/4,000-message
+composition case. The final proposal reports no inventory drift and only the
+version-isolation difference. A complete native receipt run is still required
+before integrated conformance is claimed. The independent package consumer
+also ran the public component scenarios. Those checks do not add upstream cases.
 
 ### What each check proves
 

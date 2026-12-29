@@ -28,10 +28,11 @@ internal sealed class LocalMetadata(JsonObject? initial)
 }
 
 /// <summary>Identity is the instance, not the reusable surface ID.</summary>
-internal sealed class SurfaceContext(string id, string? catalog, SurfaceData data, bool sync) : IDisposable
+internal sealed class SurfaceContext(string id, string? catalog, SurfaceData data, bool sync, RendererLimits? limits = null) : IDisposable
 {
     private readonly CancellationTokenSource _lifetime = new();
-    internal ReactiveCalls Reactive { get; } = new();
+    internal RendererLimits Limits { get; } = limits ?? data.Limits;
+    internal ReactiveCalls Reactive { get; } = new(limits ?? data.Limits);
     internal string Id { get; } = id;
     internal string? Catalog { get; } = catalog;
     internal SurfaceData Data { get; } = data;
@@ -93,6 +94,7 @@ internal sealed class VersionOneSession : IDisposable
     private readonly SemaphoreSlim _capacity;
     private bool _disposed;
     internal VersionOneHost Host => _host;
+    internal RendererLimits Limits { get; }
     internal void Post(Action run)
     {
         if (!_post(run)) DropPostedWork();
@@ -100,11 +102,13 @@ internal sealed class VersionOneSession : IDisposable
     internal int PendingCount => _pending.Count;
     internal bool IsPending(string id) => _pending.ContainsKey(id);
 
-    internal VersionOneSession(VersionOneHost host, Func<Action, bool> post, Func<IEnumerable<SurfaceContext>> surfaces)
+    internal VersionOneSession(VersionOneHost host, Func<Action, bool> post, Func<IEnumerable<SurfaceContext>> surfaces,
+        RendererLimits? limits = null)
     {
-        if (host.CallLimit is < 1 or > 1024 || host.CallTimeout <= TimeSpan.Zero || host.CallTimeout > TimeSpan.FromHours(1))
+        if (host.CallLimit < 1 || host.CallTimeout <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(host));
         _host = host;
+        Limits = limits ?? new RendererLimits();
         _post = post;
         _surfaces = surfaces;
         _capacity = new(host.CallLimit, host.CallLimit);
@@ -157,8 +161,6 @@ internal sealed class VersionOneSession : IDisposable
             var model = ModelFor(ProtocolVersions.V1);
             JsonObject? metadata = model == null ? null : new JsonObject { ["a2uiRendererDataModel"] = model };
             var message = new JsonObject { ["version"] = ProtocolVersions.V1, [operation] = body.DeepClone() };
-            if ((long)message.ToJsonString().Length + (metadata?.ToJsonString().Length ?? 0) > SessionCapacity.MaxOutboundCharacters)
-                return Reject(DiagnosticReason.MessageTooLarge);
             if (!_host.AllowDisclosure(message.DeepClone().AsObject(), metadata?.DeepClone().AsObject()))
                 return Reject(DiagnosticReason.DisclosureDenied);
             if (_disposed || generation.IsCancellationRequested || cancellation.IsCancellationRequested ||
@@ -312,7 +314,7 @@ internal sealed class VersionOneSession : IDisposable
         try
         {
             // Resolve synchronously before yielding so later envelopes cannot change the argument snapshot.
-            using var isolated = surface == null ? new SurfaceData(null) : null;
+            using var isolated = surface == null ? new SurfaceData(null, Limits) : null;
             var evaluation = new Evaluation(surface?.Data ?? isolated!, new("/"), surface?.Catalog, functions, agent: true);
             var resolved = evaluation.Arguments(call["args"] as JsonObject ?? new());
             if (!function.Valid(resolved))

@@ -189,14 +189,6 @@ public sealed record A2UIAction
 /// </summary>
 public static class A2UIMessageParser
 {
-    /// <summary>
-    /// Per-line cap. Single-line JSON envelopes above this are dropped to keep
-    /// a hostile/malformed payload from forcing the JSON DOM allocator into a
-    /// pathological state. Total stream size is bounded separately at the
-    /// transport / capability boundary.
-    /// </summary>
-    public const int MaxLineLength = 1 * 1024 * 1024;
-
     public static IEnumerable<A2UIMessage> Parse(string jsonl) => Parse(jsonl, logger: null);
 
     public static IEnumerable<A2UIMessage> Parse(string jsonl, Action<A2UILogLevel, string>? logger) =>
@@ -223,23 +215,16 @@ public static class A2UIMessageParser
                 string trimmed = line.Trim();
                 if (trimmed.Length > 0)
                 {
-                    if (trimmed.Length > MaxLineLength)
+                    A2UIMessage? msg = null;
+                    JsonObject? reason = null;
+                    try { msg = ParseLine(trimmed, rejected == null ? null : error => { reason = error; rejected(error); }, catalogVersion, ignoreLegacyTheme); }
+                    catch (Exception ex) when (ex is JsonException or FormatException)
                     {
-                        logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] dropping oversize JSONL line ({trimmed.Length} > {MaxLineLength} chars)");
+                        invalid?.Invoke(ex is FormatException ? ex.Message : "Invalid JSON", (string?)reason?["path"]);
+                        // Input, identifiers and exception messages can contain credentials.
+                        logger?.Invoke(A2UILogLevel.Warning, "[A2UI] dropping malformed JSONL line");
                     }
-                    else
-                    {
-                        A2UIMessage? msg = null;
-                        JsonObject? reason = null;
-                        try { msg = ParseLine(trimmed, rejected == null ? null : error => { reason = error; rejected(error); }, catalogVersion, ignoreLegacyTheme); }
-                        catch (Exception ex) when (ex is JsonException or FormatException)
-                        {
-                            invalid?.Invoke(ex is FormatException ? ex.Message : "Invalid JSON", (string?)reason?["path"]);
-                            // Input, identifiers and exception messages can contain credentials.
-                            logger?.Invoke(A2UILogLevel.Warning, "[A2UI] dropping malformed JSONL line");
-                        }
-                        if (msg != null) yield return msg;
-                    }
+                    if (msg != null) yield return msg;
                 }
             }
 
@@ -256,7 +241,6 @@ public static class A2UIMessageParser
     private static A2UIMessage? ParseLine(string json, Action<JsonObject>? rejected, Func<string, string?>? catalogVersion = null,
         bool ignoreLegacyTheme = false)
     {
-        if (json.Length > MaxLineLength) throw new FormatException("Oversize A2UI message.");
         var node = JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false });
         if (node is not JsonObject root || root.Count == 0) return null;
 

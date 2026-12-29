@@ -1,4 +1,5 @@
 using A2UI.WinUI.Protocol;
+using A2UI.WinUI.Hosting;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -12,33 +13,20 @@ namespace A2UI.WinUI.DataModel;
 /// </summary>
 public sealed class DataModelStore
 {
-    /// <summary>
-    /// Cap on distinct surface ids, including data-only models. The router
-    /// uses this same bound for visual hosts.
-    /// </summary>
-    internal const int MaxSurfaces = 64;
-
-    // Per-update caps. Bounded so an adversarial dataModelUpdate can't drive the
-    // UI thread into an OOM or a million-entry loop. Sized to dwarf realistic
-    // catalogs while still rejecting obvious abuse.
-    internal const int MaxEntriesPerUpdate = 1024;
-    internal const int MaxValueMapDepth = 32;
-    internal const int MaxKeyLength = 256;
-    internal const int MaxStringValueLength = 64 * 1024;
-    // Bound pointer-driven growth, not access to existing elements in supplied arrays.
-    internal const int MaxArrayIndex = 1024;
+    // The v0.8 value schema has an upstream depth of five. Other legacy
+    // per-update size and key caps are renderer-specific and are not retained.
+    private const int MaxValueMapDepth = 5;
+    private readonly RendererLimits _limits;
 
     private readonly object _lock = new();
     private readonly Dictionary<string, SurfaceModel> _surfaces = new(StringComparer.Ordinal);
-    // Versioned models do not use the legacy merge store, but share its ID namespace and budget.
+    // Versioned models share the legacy ID namespace.
     private readonly HashSet<string> _reserved = new(StringComparer.Ordinal);
-
-    private bool CanAddLegacy(string id) => !_reserved.Contains(id) && _surfaces.Count + _reserved.Count < MaxSurfaces;
 
     internal bool TryReserve(string id)
     {
         lock (_lock)
-            return !_surfaces.ContainsKey(id) && CanAddLegacy(id) && _reserved.Add(id);
+            return !_surfaces.ContainsKey(id) && _reserved.Add(id);
     }
 
     internal bool ContainsLegacy(string id)
@@ -54,10 +42,12 @@ public sealed class DataModelStore
     private readonly Action<A2UILogLevel, string>? _diagnostic;
 
     /// <summary>Without a scheduler, notify synchronously on the writing thread.</summary>
-    public DataModelStore(Func<Action, bool>? dispatcher = null, Action<A2UILogLevel, string>? diagnostic = null)
+    public DataModelStore(Func<Action, bool>? dispatcher = null, Action<A2UILogLevel, string>? diagnostic = null,
+        RendererLimits? limits = null)
     {
         _dispatcher = dispatcher;
         _diagnostic = diagnostic;
+        _limits = limits ?? new RendererLimits();
     }
 
     public DataModelObservable GetOrCreate(string surfaceId, JsonObject? seed = null)
@@ -66,28 +56,21 @@ public sealed class DataModelStore
         {
             if (!_surfaces.TryGetValue(surfaceId, out var model))
             {
-                if (!CanAddLegacy(surfaceId))
-                    throw new InvalidOperationException("A2UI surface ID unavailable or surface cap reached.");
-                model = new SurfaceModel(seed != null ? (JsonObject)seed.DeepClone() : new JsonObject());
+                model = new SurfaceModel(seed != null ? (JsonObject)seed.DeepClone() : new JsonObject(), _limits.MaxArrayIndex);
                 _surfaces[surfaceId] = model;
             }
             return new DataModelObservable(model, _dispatcher, _diagnostic);
         }
     }
 
-    /// <summary>
-    /// Keeps an existing surface or creates an empty one while under
-    /// <see cref="MaxSurfaces"/>. Returns false when a new id would pass the cap.
-    /// </summary>
+    /// <summary>Keeps an existing surface or creates an empty one.</summary>
     internal bool TryEnsureSurface(string surfaceId)
     {
         lock (_lock)
         {
             if (_surfaces.ContainsKey(surfaceId))
                 return true;
-            if (!CanAddLegacy(surfaceId))
-                return false;
-            _surfaces[surfaceId] = new SurfaceModel(new JsonObject());
+            _surfaces[surfaceId] = new SurfaceModel(new JsonObject(), _limits.MaxArrayIndex);
             return true;
         }
     }
@@ -99,9 +82,7 @@ public sealed class DataModelStore
         {
             if (!_surfaces.TryGetValue(surfaceId, out model))
             {
-                if (!CanAddLegacy(surfaceId))
-                    return;
-                model = new SurfaceModel(seed != null ? (JsonObject)seed.DeepClone() : new JsonObject());
+                model = new SurfaceModel(seed != null ? (JsonObject)seed.DeepClone() : new JsonObject(), _limits.MaxArrayIndex);
                 _surfaces[surfaceId] = model;
                 return;
             }
@@ -128,11 +109,6 @@ public sealed class DataModelStore
     /// </summary>
     public void ApplyDataModelUpdate(string surfaceId, string? basePath, IReadOnlyList<Protocol.DataModelEntry> entries)
     {
-        // Drop oversize batches at the boundary. Smaller-than-cap batches still
-        // get per-entry sanity checks below.
-        if (entries.Count > MaxEntriesPerUpdate)
-            return;
-
         if (!TryEnsureSurface(surfaceId))
             return;
 
@@ -149,10 +125,6 @@ public sealed class DataModelStore
 
         foreach (var entry in entries)
         {
-            // Per-entry caps: drop the entry rather than aborting the whole batch
-            // (consistent with the existing "skip bad pointer" tolerance).
-            if (entry.Key.Length > MaxKeyLength) continue;
-            if (entry.ValueString != null && entry.ValueString.Length > MaxStringValueLength) continue;
             if (!IsWithinDepth(entry.ValueMap, depth: 1, max: MaxValueMapDepth)) continue;
             if (!IsWithinDepth(entry.ValueArray, depth: 1, max: MaxValueMapDepth)) continue;
 
@@ -228,7 +200,13 @@ public sealed class DataModelStore
         public readonly Dictionary<string, List<Action>> Subscribers = new(StringComparer.Ordinal);
         public JsonObject Root { get; private set; }
 
-        public SurfaceModel(JsonObject root) { Root = root; }
+        private readonly int _maxArrayIndex;
+
+        public SurfaceModel(JsonObject root, int maxArrayIndex)
+        {
+            Root = root;
+            _maxArrayIndex = maxArrayIndex;
+        }
 
         public void Replace(JsonObject newRoot) { lock (Sync) { Root = newRoot; } }
 
@@ -270,7 +248,7 @@ public sealed class DataModelStore
                 }
                 else if (parent is JsonArray pa)
                 {
-                    if (idx >= pa.Count && idx > MaxArrayIndex)
+                    if (idx >= pa.Count && idx > _maxArrayIndex)
                         return;
                     while (pa.Count <= idx) pa.Add(null);
                     pa[idx] = value;
@@ -306,7 +284,7 @@ public sealed class DataModelStore
                 else if (cursor is JsonArray arr)
                 {
                     if (!TryParseArrayIndex(tok, out var ai)) return (null, null, false, -1);
-                    if (createMissing && ai >= arr.Count && ai > MaxArrayIndex) return (null, null, false, -1);
+                    if (createMissing && ai >= arr.Count && ai > _maxArrayIndex) return (null, null, false, -1);
                     while (createMissing && arr.Count <= ai) arr.Add(null);
                     if (ai < 0 || ai >= arr.Count) return (null, null, false, -1);
                     cursor = arr[ai];

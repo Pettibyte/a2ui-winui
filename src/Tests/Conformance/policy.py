@@ -21,7 +21,8 @@ CONTRACT_CHECKS = {
     'SessionTests.StaticNestedAuthorizationPrecedesEveryArgumentAndHandler',
     'SessionTests.RejectedDispatcherDoesNotFallBackToWrongThreadOrRetry',
     'SessionTests.QueuedCompletionsRespectSurfaceAndSessionGenerations',
-    'SurfaceDataTests.SharedBudgetIncludesDataOnlyAndReservedSurfaceIds',
+    'SurfaceDataTests.SurfaceIdsAreNotCapped',
+    'SurfaceDataTests.ArrayGrowthUsesConfiguredInclusiveBoundary',
     'SurfaceDataTests.ReplacementsNotifyOnlyChangedInstancesAndNeverRetainCallerObjects',
     'EvaluationTests.TemplateSizeAndNodeLimitsRecoverOnTheNextParse',
     'EvaluationTests.ScopedTemplateReadsInnermostIndexAndOnlyItsOwnDependencies',
@@ -40,7 +41,7 @@ MOUNTED_CHECKS = (
     'text-adapter', 'session-cancellation', 'missing-surface', 'rpc-stream',
     'nested-event', 'scoped-action', 'depth', 'weighted-slots',
     'guarded-edit', 'template-slots', 'mutation-rollback', 'accessibility',
-    'safety',
+    'safety', 'renderer-limits',
 )
 
 NATIVE_PROBES = {
@@ -51,7 +52,6 @@ NATIVE_PROBES = {
 PROBES = {
     'media-policy': ('TextTests.MediaPolicyAsync', 'Deny remote by default, honor allowlist and address policy, refuse after delete', []),
     'inline-text': ('TextTests.ReferenceAsync', 'Immediate production TextBlock greeting and matching model', ['Card']),
-    'capacity': ('ProcessorTests.Boundaries', 'Reject 4000 without mutation, cap definitions, delete and recover 1000', ['Border']),
     'version-isolation': ('ProcessorTests.Boundaries', 'Reject 0.9, return no legacy model, preserve 1.0', []),
     'automation-properties': ('AccessibilityProbes.Run', 'Explicit and inferred native names, description, live and hidden state per step, stable root and teardown', None),
     'bound-arguments': ('CorpusTests.SharedBinding', 'Resolved value, argument order and exact dependency', []),

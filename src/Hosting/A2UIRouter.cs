@@ -21,12 +21,8 @@ namespace A2UI.WinUI.Hosting;
 /// </summary>
 public sealed class A2UIRouter : IDisposable
 {
-    /// <summary>
-    /// Cap on concurrent surfaces. v0.8 deployments stack a small number of
-    /// related surfaces per window; this bound keeps an adversarial agent from
-    /// driving the host to OOM by creating unique surface IDs in a loop.
-    /// </summary>
-    internal const int MaxSurfaces = DataModelStore.MaxSurfaces;
+    /// <summary>Validation and resolution limits owned by this router.</summary>
+    public RendererLimits Limits { get; }
 
     private readonly DispatcherQueue _dispatcher;
     private readonly DataModelStore _dataModel;
@@ -66,7 +62,7 @@ public sealed class A2UIRouter : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (!_dispatcher.HasThreadAccess || Catalog != null) throw new InvalidOperationException("Configure once on the UI thread.");
         var catalog = NativeCatalog.Create(host, host.Catalogs, _media);
-        Session = new(host, Schedule, () => _versioned.Values.Select(surface => surface.Context));
+        Session = new(host, Schedule, () => _versioned.Values.Select(surface => surface.Context), Limits);
         Catalog = catalog;
     }
 
@@ -176,10 +172,12 @@ public sealed class A2UIRouter : IDisposable
         IActionSink? actions,
         Action<A2UILogLevel, string>? diagnostic,
         Func<string, string?>? localize,
-        IA2UITelemetry? telemetry)
+        IA2UITelemetry? telemetry,
+        RendererLimits? limits)
     {
         _dispatcher = dispatcher;
-        _dataModel = new DataModelStore(Schedule, diagnostic);
+        Limits = limits ?? new RendererLimits();
+        _dataModel = new DataModelStore(Schedule, diagnostic, Limits);
         _ownedMedia = ownedMedia ? media : null;
         _media = media;
         _registry = ComponentRendererRegistry.BuildDefault(media);
@@ -200,8 +198,9 @@ public sealed class A2UIRouter : IDisposable
         IActionSink? actions = null,
         Action<A2UILogLevel, string>? diagnostic = null,
         Func<string, string?>? localize = null,
-        IA2UITelemetry? telemetry = null)
-        => Create(dispatcher, default(MediaPolicy), actions, diagnostic, localize, telemetry);
+        IA2UITelemetry? telemetry = null,
+        RendererLimits? limits = null)
+        => Create(dispatcher, default(MediaPolicy), actions, diagnostic, localize, telemetry, limits);
 
     /// <summary>Create on the UI thread. The router owns the resolver and copies
     /// the application's approved media hosts at creation.</summary>
@@ -211,11 +210,12 @@ public sealed class A2UIRouter : IDisposable
         IActionSink? actions = null,
         Action<A2UILogLevel, string>? diagnostic = null,
         Func<string, string?>? localize = null,
-        IA2UITelemetry? telemetry = null)
+        IA2UITelemetry? telemetry = null,
+        RendererLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(dispatcher);
         return new(dispatcher, new MediaResolver(mediaPolicy, diagnostic), ownedMedia: true,
-            actions, diagnostic, localize, telemetry);
+            actions, diagnostic, localize, telemetry, limits);
     }
 
     /// <summary>Create with an explicit URL policy shared by resolution, navigation and native media.</summary>
@@ -225,12 +225,13 @@ public sealed class A2UIRouter : IDisposable
         IActionSink? actions = null,
         Action<A2UILogLevel, string>? diagnostic = null,
         Func<string, string?>? localize = null,
-        IA2UITelemetry? telemetry = null)
+        IA2UITelemetry? telemetry = null,
+        RendererLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(dispatcher);
         ArgumentNullException.ThrowIfNull(urlPolicy);
         return new(dispatcher, MediaResolver.Create(urlPolicy, diagnostic), ownedMedia: true,
-            actions, diagnostic, localize, telemetry);
+            actions, diagnostic, localize, telemetry, limits);
     }
 
     /// <summary>
@@ -245,12 +246,13 @@ public sealed class A2UIRouter : IDisposable
         IActionSink? actions = null,
         Action<A2UILogLevel, string>? diagnostic = null,
         Func<string, string?>? localize = null,
-        IA2UITelemetry? telemetry = null)
+        IA2UITelemetry? telemetry = null,
+        RendererLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(dispatcher);
         ArgumentNullException.ThrowIfNull(media);
         return new(dispatcher, media, ownedMedia: false,
-            actions, diagnostic, localize, telemetry);
+            actions, diagnostic, localize, telemetry, limits);
     }
 
     /// <summary>
@@ -417,7 +419,7 @@ public sealed class A2UIRouter : IDisposable
             case SurfaceUpdateMessage su:
             {
                 var host = GetOrCreateSurface(su.SurfaceId);
-                if (host == null) break; // cap reached; logged inside GetOrCreateSurface
+                if (host == null) break; // The surface ID reservation failed.
                 host.ApplyComponents(su.Components);
                 _telemetry.Push(string.Empty, "surfaceUpdate", su.Components.Count);
                 break;
@@ -435,12 +437,8 @@ public sealed class A2UIRouter : IDisposable
 
             case DataModelUpdateMessage dmu:
             {
-                // Data-only ids are not hosts, so the host count is not the cap.
-                if (!_dataModel.TryEnsureSurface(dmu.SurfaceId))
-                {
-                    _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] surface cap ({MaxSurfaces}) reached; dropping update");
-                    break;
-                }
+                // Data-only IDs do not require a native host.
+                _dataModel.TryEnsureSurface(dmu.SurfaceId);
                 _dataModel.ApplyDataModelUpdate(dmu.SurfaceId, dmu.Path, dmu.Contents);
                 _telemetry.Push(string.Empty, "dataModelUpdate", dmu.Contents.Count);
                 break;
@@ -570,19 +568,10 @@ public sealed class A2UIRouter : IDisposable
     private SurfaceHost? GetOrCreateSurface(string surfaceId)
     {
         if (_surfaces.TryGetValue(surfaceId, out var existing)) return existing;
-        if (_surfaces.Count >= MaxSurfaces || !_dataModel.TryEnsureSurface(surfaceId))
-        {
-            // Cap reached. The previous "degraded fallback" returned the first
-            // existing surface, which corrupted unrelated surface state — a
-            // surfaceUpdate aimed at the new id would clobber the components
-            // of an entirely different surface. Skip the message instead and
-            // let the cap log + telemetry counter signal the misbehavior.
-            _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] surface cap ({MaxSurfaces}) reached; dropping update");
-            return null;
-        }
+        if (!_dataModel.TryEnsureSurface(surfaceId)) return null;
 
         var observable = _dataModel.GetOrCreate(surfaceId);
-        var host = new SurfaceHost(surfaceId, observable, _registry, _actions, _logger, _localize);
+        var host = new SurfaceHost(surfaceId, observable, _registry, _actions, _logger, _localize, Limits);
         _surfaces[surfaceId] = host;
         SurfaceCreated?.Invoke(this, host);
         return host;

@@ -48,20 +48,19 @@ public sealed class LeakCanaryTests
     public void Parser_Canary_NeverLogsWireData()
     {
         var captured = new List<(A2UILogLevel Level, string Message)>();
-        var oversize = "{\"text\":{\"literalString\":\"" + Malformed + "\"}}"
-                       + new string('a', A2UIMessageParser.MaxLineLength);
+        var large = "{\"text\":{\"literalString\":\"" + Malformed + "\"}}"
+                    + new string('a', 1024 * 1024);
         // Materialize before asserting: Parse is lazy and the log calls happen
         // during enumeration.
         var parsed = A2UIMessageParser.Parse(string.Join('\n',
             "{\"" + Malformed + "\": truncated json",
-            oversize,
+            large,
             "{\"surfaceUpdate\":{\"surfaceId\":\"" + Surface + "\",\"components\":[{\"id\":\"" + Component + "\",\"component\":{\"Text\":{}}}]}}",
             "{\"" + Kind + "\":{}}"),
             (level, message) => captured.Add((level, message))).ToList();
 
         Assert.Contains(parsed, m => m is SurfaceUpdateMessage { SurfaceId: Surface });
         Assert.Contains(captured, c => c.Message == "[A2UI] dropping malformed JSONL line");
-        Assert.Contains(captured, c => c.Message.StartsWith("[A2UI] dropping oversize JSONL line", StringComparison.Ordinal));
         AssertNoLeak(captured);
     }
 

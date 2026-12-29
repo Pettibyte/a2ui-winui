@@ -2,6 +2,7 @@
 using System.Text.Json.Nodes;
 using A2UI.WinUI.DataModel;
 using A2UI.WinUI.Protocol;
+using A2UI.WinUI.Hosting;
 using Xunit;
 
 public sealed class SurfaceDataTests(Xunit.Abstractions.ITestOutputHelper output)
@@ -85,16 +86,23 @@ public sealed class SurfaceDataTests(Xunit.Abstractions.ITestOutputHelper output
     }
 
     [Fact]
-    public void SharedBudgetIncludesDataOnlyAndReservedSurfaceIds()
+    public void SurfaceIdsAreNotCapped()
     {
         var store = new DataModelStore();
         store.GetOrCreate("legacy");
         Assert.False(store.TryReserve("legacy"));
-        for (int i = 0; i < 63; i++) Assert.True(store.TryReserve(i.ToString()));
-        Assert.False(store.TryReserve("overflow"));
-        Assert.False(store.TryEnsureSurface("overflow"));
+        for (int i = 0; i < 70; i++) Assert.True(store.TryReserve(i.ToString()));
+        Assert.True(store.TryEnsureSurface("overflow"));
         store.Release("0");
         Assert.True(store.TryEnsureSurface("0"));
-        Assert.False(store.TryEnsureSurface("1"));
+    }
+
+    [Fact]
+    public void ArrayGrowthUsesConfiguredInclusiveBoundary()
+    {
+        using var data = new SurfaceData(new JsonObject(), new RendererLimits { MaxArrayIndex = 2 });
+        Assert.True(data.Write("/items/2", "two"));
+        Assert.False(data.Write("/items/3", "three"));
+        Assert.Equal("two", data.Read("/items/2")!.GetValue<string>());
     }
 }

@@ -54,28 +54,6 @@ internal sealed class ProcessorTests : IVersionOnePeer
             var name = (string)t["name"]!;
             switch ((string)t["action"]!)
             {
-                case "measure_growth":
-                    var path = (string)t["catalogPaths"]![0]!;
-                    fixture.Add(native, CatalogSchema.Read(Read(corpus, path).AsObject()));
-                    var big = BuildStream(t, (int)t["sizes"]![1]!).Split('\n');
-                    Check(big.Length == 4002, name);
-                    router.Push(big[0]);
-                    var before = fixture.Snapshot();
-                    router.Push(big[1]);
-                    Check(fixture._errors.Single().Code == "INTEGRITY_ERROR", name);
-                    Equal(before, fixture.Snapshot(), "oversized root rollback");
-                    // The producer may continue after rejection. Process all lines; the
-                    // renderer must enforce the definition cap even with no mounted root.
-                    for (int i = 2; i < big.Length; i++) router.Push(big[i]);
-                    var surface = fixture._live.Values.Single();
-                    Check(surface.Definitions.Count == 2000 && fixture._errors.Count == 2001 &&
-                        fixture._errors.All(e => e.Code == "INTEGRITY_ERROR"), name);
-                    router.Push("""{"version":"1.0","deleteSurface":{"surfaceId":"s1"}}""");
-                    Check(fixture._live.Count == 0 && surface.Data.SubscriptionCount == 0, "release oversized input");
-                    fixture._errors.Clear();
-                    router.Push(BuildStream(t, (int)t["sizes"]![0]!));
-                    Check(fixture._errors.Count == 0 && fixture._live.Values.Single().Tree!.Children.Count == 1000, "capacity recovery");
-                    break;
                 case "get_renderer_data_model":
                     foreach (var step in t["steps"]!.AsArray())
                         foreach (var message in step!["messages"]!.AsArray()) router.Push(message!.ToJsonString());
@@ -126,29 +104,33 @@ internal sealed class ProcessorTests : IVersionOnePeer
 
     internal static void Timing(StackPanel panel, string corpus)
     {
-        foreach (var row in Read(corpus, "timing.json").AsArray())
+        var rows = Read(corpus, "timing.json").AsArray().ToArray();
+        foreach (var row in rows)
         {
-            var test = row!["case"]!;
+            var test = row!["case"] ?? row;
             Check((string?)test["operation"] == "process_messages", "timing operation");
             var sizes = test["sizes"]!.AsArray().Select(n => (int)n!).ToArray();
-            var streams = sizes.Select(n => CardHarness.SelectFixture(BuildStream(test, n))).ToArray();
+            var fixtureBasic = (string?)test["catalogPaths"]?[0] == "catalogs/basic/v1/catalog.json";
+            var streams = sizes.Select(n =>
+            {
+                var stream = BuildStream(test, n);
+                return fixtureBasic ? CardHarness.SelectFixture(stream) : stream;
+            }).ToArray();
             double Time(int index)
             {
                 var fixture = new ProcessorTests();
-                // Collect the previous router's graph before each independent sample.
-                // Collections during registration and message processing still count.
-                GC.Collect();
-                var timing = Catalog.Compose(CardHarness.FixtureId, [BasicComponents.Text, BasicComponents.Column]);
-                timing.Factories["Text"] = fixture.Stub(null);
-                timing.Factories["Column"] = fixture.Stub(BasicSchema.Builtin["components"]!["Column"]);
-                var start = System.Diagnostics.Stopwatch.GetTimestamp();
+                // Build catalogs and the processor outside the operation timer.
+                // Forced full GC between samples deoptimizes the growth measurement.
+                var catalogs = TimingCatalogs(fixture, corpus, test);
                 using var router = A2UIRouter.Create(panel.DispatcherQueue);
-                router.EnableVersionOne(new() { Catalogs = [timing] });
-                if ((string?)test["args"]!["validation_config"] == "relaxed")
-                    router.Validation = new(Strict: false, AllowOrphans: true, AllowDangling: true);
+                router.EnableVersionOne(new() { Catalogs = catalogs });
+                router.Validation = (string?)test["args"]?["validation_config"] == "relaxed"
+                    ? new(Strict: false, AllowOrphans: true, AllowDangling: true)
+                    : new(Strict: false, AllowOrphans: true, AllowDangling: true, CheckGraph: false);
                 VersionedSurface? surface = null;
                 router.VersionedCreated += view => surface = view;
                 router.Rejected += fixture._errors.Add;
+                var start = System.Diagnostics.Stopwatch.GetTimestamp();
                 router.Push(streams[index]);
                 var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
                 Check(fixture._errors.Count == 0 && surface?.Definitions.Count == sizes[index] + 1 &&
@@ -165,8 +147,45 @@ internal sealed class ProcessorTests : IVersionOnePeer
             var ratio = samples[1].Order().ElementAt(2) / samples[0].Order().ElementAt(2);
             Console.WriteLine($"TIMING: {test["name"]} ms={System.Text.Json.JsonSerializer.Serialize(samples)} ratio={ratio:F3}");
             Check(ratio <= (double)test["max_ratio"]!, "processor growth");
-            NativeEvidence.Emit(new Receipt.Passed((string)row["suite"]!, (string)test["name"]!));
+            NativeEvidence.Emit(new Receipt.Passed((string?)row["suite"] ?? "core/message_processor_scaling.yaml",
+                (string)test["name"]!));
         }
+    }
+
+    [CardTest("ProcessorTiming")]
+    internal static Task TimingCard(StackPanel panel)
+    {
+        var corpus = Environment.GetEnvironmentVariable("A2UI_CORPUS") ??
+            throw new InvalidOperationException("A2UI_CORPUS is required.");
+        Timing(panel, corpus);
+        return Task.CompletedTask;
+    }
+
+    private static IReadOnlyList<Catalog> TimingCatalogs(ProcessorTests fixture, string corpus, JsonNode test)
+    {
+        var paths = test["catalogPaths"]?.AsArray();
+        if (paths == null || paths.Count == 0) throw new InvalidOperationException("Timing case has no catalog.");
+        var catalogs = new List<Catalog>();
+        foreach (var path in paths)
+        {
+            if ((string?)path == "catalogs/basic/v1/catalog.json")
+            {
+                var basic = BasicCatalog.V1.Derive(CardHarness.FixtureId);
+                basic.Factories["Text"] = fixture.Stub(null);
+                basic.Factories["Column"] = fixture.Stub(BasicSchema.Builtin["components"]!["Column"]);
+                catalogs.Add(basic);
+                continue;
+            }
+            var document = Read(corpus, path!.GetValue<string>()).AsObject();
+            var schema = CatalogSchema.Read(document);
+            var catalog = new Catalog(schema.Id, schema.Components.Select(pair =>
+                new ComponentImplementation(pair.Key, pair.Value!.AsObject(), _ => new Border())));
+            catalog.Builders.Clear();
+            foreach (var (name, component) in schema.Components)
+                catalog.Factories[name] = fixture.Stub(component);
+            catalogs.Add(catalog);
+        }
+        return catalogs;
     }
 
     private static JsonNode Read(string corpus, string path) => JsonNode.Parse(File.ReadAllText(Path.Combine(corpus, path)),

@@ -6,11 +6,11 @@ using A2UI.WinUI.Expressions;
 namespace A2UI.WinUI.Protocol;
 
 /// <summary>Local schema and graph diagnostics for ordered 1.0 messages. No network lookups.</summary>
-internal sealed class DocumentValidator(IEnumerable<CatalogSchema> catalogs)
+internal sealed class DocumentValidator(IEnumerable<CatalogSchema> catalogs, Hosting.RendererLimits? limits = null)
 {
     private readonly Dictionary<string, CatalogSchema?> _schemas = catalogs.ToDictionary(c => c.Id, c => (CatalogSchema?)c, StringComparer.Ordinal);
     private readonly Dictionary<string, string?> _defaults = new(StringComparer.Ordinal);
-    private readonly TopologyValidator _graph = new();
+    private readonly TopologyValidator _graph = new(limits);
     internal string? SurfaceId { get; private set; }
 
     internal SurfaceFault? AcceptBatch(JsonArray messages, bool strict)

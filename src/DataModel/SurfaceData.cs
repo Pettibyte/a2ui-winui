@@ -1,5 +1,6 @@
 // Per-surface 1.0 model. A mount owns the lease returned by Watch and releases it on detach.
 using A2UI.WinUI.Protocol;
+using A2UI.WinUI.Hosting;
 using System.Globalization;
 using System.Text.Json.Nodes;
 
@@ -20,14 +21,17 @@ internal readonly record struct BindingScope(string BasePath, int? Index = null)
 }
 
 /// <summary>UI-thread JSON state with replacement semantics. Never aliases caller-owned JSON.</summary>
-internal sealed class SurfaceData(JsonObject? seed) : IDisposable
+internal sealed class SurfaceData(JsonObject? seed, RendererLimits? limits = null) : IDisposable
 {
-
+    internal RendererLimits Limits { get; } = limits ?? new RendererLimits();
     private readonly HashSet<WatchLease> _watchers = [];
     private JsonNode _root = seed?.DeepClone() ?? new JsonObject();
     private bool _disposed;
     private bool _preparing;
     internal Func<JsonNode, bool>? Admit { get; set; }
+    internal Action? BeforeWrite { get; set; }
+    internal Action? AfterWrite { get; set; }
+    internal Action? RollbackWrite { get; set; }
     internal long Revision { get; private set; }
     internal int SubscriptionCount => _watchers.Count;
 
@@ -120,14 +124,18 @@ internal sealed class SurfaceData(JsonObject? seed) : IDisposable
             return false;
         }
         var next = segments.Length == 0 ? value?.DeepClone() ?? new JsonObject() : _root.DeepClone();
-        if (segments.Length != 0 && !Replace(next, segments, value, ref error)) return false;
-        // Bound cumulative growth, including many small updates and deeply nested replacements.
-        try
-        {
-            if (next.ToJsonString().Length > Protocol.A2UIMessageParser.MaxLineLength) return false;
-        }
-        catch (System.Text.Json.JsonException) { return false; }
+        if (segments.Length != 0 && !Replace(next, segments, value, Limits.MaxArrayIndex, ref error)) return false;
         if (Admit != null && !Admit(next)) return false;
+        var transactionStarted = false;
+        var transactionRolledBack = false;
+        void Rollback()
+        {
+            if (!transactionStarted || transactionRolledBack) return;
+            transactionRolledBack = true;
+            RollbackWrite?.Invoke();
+        }
+        BeforeWrite?.Invoke();
+        transactionStarted = true;
         var before = _root;
         var watchers = _watchers.ToArray();
         var expansions = new List<Action<bool>>();
@@ -141,7 +149,7 @@ internal sealed class SurfaceData(JsonObject? seed) : IDisposable
                 if (watcher.Prepare?.Invoke() is { } finish) expansions.Add(finish);
             prepared = true;
         }
-        catch (FormatException) { return false; }
+        catch (FormatException) { Rollback(); return false; }
         finally
         {
             _preparing = false;
@@ -150,15 +158,18 @@ internal sealed class SurfaceData(JsonObject? seed) : IDisposable
                 _root = before;
                 Revision--;
                 foreach (var finish in expansions) finish(false);
+                Rollback();
             }
         }
         error = null;
         foreach (var finish in expansions) finish(true);
         foreach (var watcher in watchers) watcher.Notify(before, next, segments);
+        AfterWrite?.Invoke();
+        transactionStarted = false;
         return true;
     }
 
-    private static bool Replace(JsonNode parent, string[] segments, JsonNode? value, ref WriteError? error)
+    private static bool Replace(JsonNode parent, string[] segments, JsonNode? value, int maxArrayIndex, ref WriteError? error)
     {
         for (int i = 0; i < segments.Length; i++)
         {
@@ -186,7 +197,7 @@ internal sealed class SurfaceData(JsonObject? seed) : IDisposable
                 if (index >= list.Count)
                 {
                     if (value is null) return true;
-                    if (index > DataModelStore.MaxArrayIndex) return false;
+                    if (index > maxArrayIndex) return false;
                     while (list.Count <= index) list.Add(null);
                 }
                 if (last)

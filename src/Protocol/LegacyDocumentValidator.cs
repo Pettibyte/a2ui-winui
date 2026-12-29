@@ -6,9 +6,9 @@ using System.Text.Json.Nodes;
 namespace A2UI.WinUI.Protocol;
 
 /// <summary>Validate ordered legacy messages against a host-provided local catalog and closed graph.</summary>
-internal sealed class LegacyDocumentValidator(CatalogSchema catalog)
+internal sealed class LegacyDocumentValidator(CatalogSchema catalog, Hosting.RendererLimits? limits = null)
 {
-    private readonly TopologyValidator _graph = new();
+    private readonly TopologyValidator _graph = new(limits);
     private readonly BasicSchema _common = new(null);
 
     internal SurfaceFault? AcceptBatch(JsonArray messages)

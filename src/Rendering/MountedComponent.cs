@@ -14,8 +14,12 @@ namespace A2UI.WinUI.Rendering;
 
 /// <summary>Manages one native view, its child slots and its lifetime-bound callbacks.</summary>
 internal sealed class MountedComponent(string id, SurfaceContext surface, BindingScope scope, NativeCatalog catalog, VersionOneSession? session,
-    string? sourceCatalog = null) : IDisposable
+    string? sourceCatalog = null, ResolverBudget? budget = null, bool counted = false) : IDisposable
 {
+    private ResolverBudget? _budget = budget;
+    private bool _ownsBudget = counted;
+    internal bool Disposed => _disposed;
+    internal bool BudgetedOccurrence => _ownsBudget;
     internal string? SourceCatalogId { get; } = sourceCatalog ?? surface.Catalog;
     internal JsonObject? Definition { get; set; }
     internal MediaLoadBudget MediaBudget { get; init; } = new();
@@ -31,6 +35,14 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     private readonly List<MountedComponent> _children = [];
     private bool _disposed;
     internal string DefinitionId => id;
+
+    internal void TransferBudgetTo(MountedComponent replacement)
+    {
+        if (_budget == null || !ReferenceEquals(_budget, replacement._budget) || replacement._ownsBudget) return;
+        replacement._budget = _budget;
+        replacement._ownsBudget = true;
+        _ownsBudget = false;
+    }
     internal Uri? ResolvePlayback(string url) => _disposed ? null : catalog.Media?.TryResolveResolvedMediaUri(url);
     internal Task<Microsoft.UI.Xaml.Media.ImageSource?> LoadImageAsync(string url, CancellationToken cancellation) =>
         !_disposed && catalog.Media is { } media ? media.LoadResolvedImageAsync(url, cancellation)
@@ -131,7 +143,7 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     }
     internal event Action? ChildrenChanged;
 
-    internal void Repeat(ChildTemplate template, Func<string, BindingScope, Func<bool>, MountedComponent> create,
+    internal void Repeat(ChildTemplate template, Func<string, BindingScope, Func<bool>, MountedComponent?> create,
         Func<bool>? retained)
     {
         var absolute = scope.Resolve(template.Path);
@@ -140,17 +152,25 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
             // An absolute inner binding can grow in the same write that removes
             // its enclosing row. Only materialize occurrences admitted by Fits.
             if (_disposed || retained?.Invoke() == false) return null;
-            var count = surface.Data.ListCount(absolute);
+            var count = Math.Min(surface.Data.ListCount(absolute), surface.Limits.MaxDynamicChildListSize);
             var previous = _children.Count;
-            if (count == previous) return null;
+            if (count == previous && _budget?.HasTruncated != true) return null;
             var additions = new List<MountedComponent>();
+            var truncated = false;
             try
             {
                 for (int i = previous; i < count; i++)
                 {
                     int row = i;
-                    additions.Add(create(template.ComponentId, scope.Item(template.Path, row),
-                        () => retained?.Invoke() != false && row < surface.Data.ListCount(absolute)));
+                    var child = create(template.ComponentId, scope.Item(template.Path, row),
+                        () => retained?.Invoke() != false && row < surface.Data.ListCount(absolute));
+                    if (child == null)
+                    {
+                        truncated = true;
+                        _budget?.MarkTruncated(this, true);
+                        break;
+                    }
+                    additions.Add(child);
                 }
             }
             catch
@@ -175,6 +195,7 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
                     foreach (var child in additions) child.InheritHidden(true);
                 ChildrenChanged?.Invoke();
                 if (_active) foreach (var child in additions) child.Activate();
+                if (!truncated) _budget?.MarkTruncated(this, false);
             };
         }
         Own(surface.Data.WatchExpansion(absolute, Prepare));
@@ -185,12 +206,12 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     // compute positions. One reconciling commit per model revision keeps sibling slots
     // from staging against a stale child list.
     private IReadOnlyList<ChildPlanEntry>? _plan;
-    private Func<string, BindingScope, Func<bool>?, int, MountedComponent>? _expand;
+    private Func<string, BindingScope, Func<bool>?, int, MountedComponent?>? _expand;
     private Func<bool>? _admitted;
     private int[] _templateCounts = [];
 
     internal void SetPlan(IReadOnlyList<ChildPlanEntry> plan,
-        Func<string, BindingScope, Func<bool>?, int, MountedComponent> create, Func<bool>? admitted)
+        Func<string, BindingScope, Func<bool>?, int, MountedComponent?> create, Func<bool>? admitted)
     {
         _plan = plan;
         _expand = create;
@@ -210,17 +231,25 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
             var entry = plan[i];
             if (!entry.IsTemplate)
             {
-                _children.Add(_expand!(entry.ComponentId, scope, _admitted, i));
+                var child = _expand!(entry.ComponentId, scope, _admitted, i);
+                if (child == null) _budget?.MarkTruncated(this, true);
+                else _children.Add(child);
                 continue;
             }
             var absolute = scope.Resolve(entry.ModelPath!);
-            var count = surface.Data.ListCount(absolute);
+            var count = Math.Min(surface.Data.ListCount(absolute), surface.Limits.MaxDynamicChildListSize);
             _templateCounts[i] = count;
             for (int row = 0; row < count; row++)
             {
                 int index = row;
-                _children.Add(_expand!(entry.ComponentId, scope.Item(entry.ModelPath!, index),
-                    () => _admitted?.Invoke() != false && index < surface.Data.ListCount(absolute), i));
+                var child = _expand!(entry.ComponentId, scope.Item(entry.ModelPath!, index),
+                    () => _admitted?.Invoke() != false && index < surface.Data.ListCount(absolute), i);
+                if (child == null)
+                {
+                    _budget?.MarkTruncated(this, true);
+                    break;
+                }
+                _children.Add(child);
             }
         }
     }
@@ -244,7 +273,7 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
                 changed = true;
                 break;
             }
-        if (!changed) return null;
+        if (!changed && _budget?.HasTruncated != true) return null;
         return Stage(plan);
     }
 
@@ -256,64 +285,88 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     {
         var kept = new List<MountedComponent>();
         var added = new List<MountedComponent>();
-        var matched = new HashSet<MountedComponent>();
-        var cursor = 0;
-        MountedComponent? Take(string id, BindingScope slotScope)
-        {
-            for (int i = cursor; i < _children.Count; i++)
-            {
-                if (!matched.Contains(_children[i]) && _children[i].DefinitionId == id && _children[i].Scope == slotScope)
-                {
-                    matched.Add(_children[i]);
-                    cursor = i + 1;
-                    return _children[i];
-                }
-            }
-            return null;
-        }
+        var removed = new List<MountedComponent>();
+        var truncated = false;
+        var reserved = false;
         try
         {
-            for (int i = 0; i < plan.Count; i++)
+            // Match existing edges first. Stale subtrees reserve their capacity
+            // before any replacement is allocated, so recovery works at the cap.
+            var planned = new List<(string Id, BindingScope Scope, Func<bool>? Retained, int Slot,
+                MountedComponent? Existing)>();
+            var plannedMatched = new HashSet<MountedComponent>();
+            var plannedCursor = 0;
+            MountedComponent? TakePlanned(string id, BindingScope slotScope)
+            {
+                for (var i = plannedCursor; i < _children.Count; i++)
+                {
+                    if (!plannedMatched.Contains(_children[i]) && _children[i].DefinitionId == id &&
+                        _children[i].Scope == slotScope)
+                    {
+                        plannedMatched.Add(_children[i]);
+                        plannedCursor = i + 1;
+                        return _children[i];
+                    }
+                }
+                return null;
+            }
+            void Plan(string childId, BindingScope childScope, Func<bool>? retained, int slot)
+            {
+                var existing = TakePlanned(childId, childScope);
+                planned.Add((childId, childScope, retained, slot, existing));
+            }
+            for (var i = 0; i < plan.Count; i++)
             {
                 var entry = plan[i];
                 if (!entry.IsTemplate)
                 {
-                    var existing = Take(entry.ComponentId, scope);
-                    var occurrence = existing ?? _expand!(entry.ComponentId, scope, _admitted, i);
-                    kept.Add(occurrence);
-                    if (existing == null) added.Add(occurrence);
+                    Plan(entry.ComponentId, scope, _admitted, i);
                     continue;
                 }
                 var absolute = scope.Resolve(entry.ModelPath!);
-                var count = surface.Data.ListCount(absolute);
-                for (int row = 0; row < count; row++)
+                var count = Math.Min(surface.Data.ListCount(absolute), surface.Limits.MaxDynamicChildListSize);
+                for (var row = 0; row < count; row++)
                 {
-                    int index = row;
-                    var rowScope = scope.Item(entry.ModelPath!, index);
-                    var existing = Take(entry.ComponentId, rowScope);
-                    if (existing != null)
-                    {
-                        kept.Add(existing);
-                        continue;
-                    }
-                    var occurrence = _expand!(entry.ComponentId, rowScope,
+                    var index = row;
+                    Plan(entry.ComponentId, scope.Item(entry.ModelPath!, index),
                         () => _admitted?.Invoke() != false && index < surface.Data.ListCount(absolute), i);
-                    kept.Add(occurrence);
-                    added.Add(occurrence);
                 }
+            }
+            removed.AddRange(_children.Where(child => !plannedMatched.Contains(child)));
+            int BudgetedCount(MountedComponent node) => (node.BudgetedOccurrence ? 1 : 0) +
+                node.Children.Sum(BudgetedCount);
+            var reserve = removed.Sum(BudgetedCount);
+            if (reserve > 0 && _budget != null)
+            {
+                _budget.Reserve(reserve);
+                reserved = true;
+            }
+
+            foreach (var (childId, childScope, retained, slot, existing) in planned)
+            {
+                var occurrence = existing ?? _expand!(childId, childScope, retained, slot);
+                if (occurrence == null)
+                {
+                    truncated = true;
+                    _budget?.MarkTruncated(this, true);
+                    continue;
+                }
+                kept.Add(occurrence);
+                if (existing == null) added.Add(occurrence);
             }
         }
         catch
         {
             foreach (var occurrence in added) occurrence.Dispose();
+            if (reserved) _budget?.ClearReserve();
             throw;
         }
-        var removed = _children.Where(child => !matched.Contains(child)).ToList();
         return commit =>
         {
             if (!commit || _disposed)
             {
                 foreach (var occurrence in added) occurrence.Dispose();
+                if (reserved) _budget?.ClearReserve();
                 return;
             }
             if (_hidden || _ancestorHidden)
@@ -321,10 +374,13 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
             _children.Clear();
             _children.AddRange(kept);
             foreach (var child in removed) child.Dispose();
-            for (int i = 0; i < plan.Count; i++)
-                if (plan[i].IsTemplate) _templateCounts[i] = surface.Data.ListCount(scope.Resolve(plan[i].ModelPath!));
+            if (reserved) _budget?.ClearReserve();
+            for (var i = 0; i < plan.Count; i++)
+                if (plan[i].IsTemplate) _templateCounts[i] = Math.Min(
+                    surface.Data.ListCount(scope.Resolve(plan[i].ModelPath!)), surface.Limits.MaxDynamicChildListSize);
             ChildrenChanged?.Invoke();
             if (_active) foreach (var occurrence in added) occurrence.Activate();
+            if (!truncated) _budget?.MarkTruncated(this, false);
         };
     }
     internal bool DependsOn(HashSet<string> changed) => changed.Contains(id) || _children.Any(c => c.DependsOn(changed));
@@ -554,6 +610,12 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     {
         if (_disposed) return;
         _disposed = true;
+        if (_ownsBudget)
+        {
+            _ownsBudget = false;
+            _budget?.Release(this);
+        }
+        _budget = null;
         OnRetire?.Invoke();
         OnRetire = null;
         OnPresentation = null;

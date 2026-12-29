@@ -201,6 +201,30 @@ public class GraphTests
         Assert.Null(ComponentGraph.Check(closedOrphans, "root", 2, true, true, 2));
     }
 
+    private static void ConfiguredExpandedLimitIsSharedByStrictAndRelaxedValidation()
+    {
+        const string catalog = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
+        var json = """
+            [{"version":"1.0","createSurface":{"surfaceId":"s","catalogId":"__CATALOG__",
+              "components":[
+                {"id":"root","component":"Column","children":["a","b","c"]},
+                {"id":"a","component":"Text","text":"a"},
+                {"id":"b","component":"Text","text":"b"},
+                {"id":"c","component":"Text","text":"c"}
+              ]}}]
+            """.Replace("__CATALOG__", catalog);
+        var messages = JsonNode.Parse(json)!.AsArray();
+        foreach (var strict in new[] { true, false })
+        {
+            var validator = new DocumentValidator([CatalogSchema.Read(BasicSchema.Builtin)],
+                new RendererLimits { MaxExpandedNodes = 3 });
+            Assert.Equal("RECURSION_LIMIT_EXCEEDED", validator.AcceptBatch(messages, strict)?.Code);
+            validator = new DocumentValidator([CatalogSchema.Read(BasicSchema.Builtin)],
+                new RendererLimits { MaxExpandedNodes = 4 });
+            Assert.Null(validator.AcceptBatch(messages, strict));
+        }
+    }
+
     [Fact]
     public void ExpandedNodeLimitMapsToRecursionFault()
     {
@@ -212,5 +236,6 @@ public class GraphTests
         Assert.Equal(("RECURSION_LIMIT_EXCEEDED", "Expanded component tree limit exceeded", false),
             (fault.Code, fault.Message, fault.RejectedReplacement));
         Assert.Equal("RecursionError", fault.Category);
+        ConfiguredExpandedLimitIsSharedByStrictAndRelaxedValidation();
     }
 }

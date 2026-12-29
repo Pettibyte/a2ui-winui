@@ -164,8 +164,10 @@ implementations and this repo make pragmatic choices:
 
 - **Line-delimited JSON parsing** must tolerate malformed lines gracefully -
   a single bad line MUST NOT abort the stream. Both impls log + skip.
-- **Size caps** on lines, components per surface, data-model entries.
-  WinUI applies hard caps (1 MiB / 2000 / 1024); Lit does not.
+- **Capacity limits**: WinUI has no independent line-length, component-count,
+  surface-count, or data-model-entry cap. Its configurable graph and resolver
+  limits are separate from raw JSON parsing recursion; Lit does not apply a
+  corresponding renderer cap either.
 - **Modal lifecycle**: spec defines `entryPointChild` + `contentChild` but
   not _when_ the modal is open. Lit uses `<dialog>.showModal()` driven by
   internal state; WinUI uses a `ContentDialog` triggered by entry click.

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using A2UI.WinUI.DataModel;
 using A2UI.WinUI.Expressions;
+using A2UI.WinUI.Hosting;
 using Xunit;
 
 public sealed class EvaluationTests
@@ -100,24 +101,27 @@ public sealed class EvaluationTests
             for (int i = 0; i < depth; i++) input = new JsonArray(input);
             return input;
         }
-        Assert.Equal(256, Resolve(Paths(256))!.AsArray().Count);
-        Assert.Equal("Too many bindings.", Assert.Throws<FormatException>(() => Resolve(Paths(257))).Message);
-        Assert.NotNull(Resolve(Nested(64)));
-        Assert.Equal("Expression limit exceeded.", Assert.Throws<FormatException>(() => Resolve(Nested(65))).Message);
-        Assert.Equal(4095, Resolve(new JsonArray(new JsonNode?[4095]))!.AsArray().Count);
-        Assert.Equal("Expression limit exceeded.", Assert.Throws<FormatException>(() =>
-            Resolve(new JsonArray(new JsonNode?[4096]))).Message);
+        Assert.Equal(257, Resolve(Paths(257))!.AsArray().Count);
+        Assert.NotNull(Resolve(Nested(1000)));
+        Assert.Equal("Expression limit exceeded.", Assert.Throws<FormatException>(() => Resolve(Nested(1001))).Message);
+        Assert.Equal(4096, Resolve(new JsonArray(new JsonNode?[4096]))!.AsArray().Count);
+        Assert.Equal(5000, Resolve(new JsonArray(new JsonNode?[5000]))!.AsArray().Count);
         Assert.Equal("ready", (string?)Resolve(new JsonObject { ["@path"] = "/ok" }));
+
+        using var limited = new SurfaceData(new JsonObject(), new RendererLimits { MaxDynamicValueDepth = 2 });
+        JsonNode? ResolveLimited(JsonNode input) => new Evaluation(limited, new("/"), PureFunctions.Basic, functions).Resolve(input);
+        Assert.NotNull(ResolveLimited(Nested(2)));
+        Assert.Throws<FormatException>(() => ResolveLimited(Nested(3)));
     }
 
     [Fact]
     public void TemplateSizeAndNodeLimitsRecoverOnTheNextParse()
     {
-        Assert.Single(ExpressionTemplate.Parse(new string('x', 65536)));
+        Assert.Single(ExpressionTemplate.Parse(new string('x', 10000)));
         Assert.Equal("Template is too long.", Assert.Throws<FormatException>(() =>
-            ExpressionTemplate.Parse(new string('x', 65537))).Message);
-        var full = string.Concat(Enumerable.Repeat("${a}", 4096));
-        Assert.Equal(4096, ExpressionTemplate.Parse(full).Count);
+            ExpressionTemplate.Parse(new string('x', 10001))).Message);
+        var full = string.Concat(Enumerable.Repeat("${a}", 1000));
+        Assert.Equal(1000, ExpressionTemplate.Parse(full).Count);
         Assert.Equal("Too many expressions.", Assert.Throws<FormatException>(() =>
             ExpressionTemplate.Parse(full + "${a}")).Message);
         Assert.Single(ExpressionTemplate.Parse("${ok}"));
@@ -150,8 +154,7 @@ public sealed class EvaluationTests
         var input = new string('a', 4096);
         Assert.True(RestrictedRegex.Matches("a", input));
         Assert.False(RestrictedRegex.Matches("a", input + "a"));
-        Assert.Equal("REGEX_WORK_LIMIT", Assert.Throws<FormatException>(() =>
-            RestrictedRegex.Matches(new string('a', 256), input)).Message);
+        Assert.Throws<FormatException>(() => RestrictedRegex.Matches("a{65536}", "a"));
         Assert.True(RestrictedRegex.Matches("^a$", "a"));
     }
 
@@ -159,7 +162,6 @@ public sealed class EvaluationTests
     [InlineData("""{"@call":"@index"}""")]
     [InlineData("""{"@call":"openUrl","args":{"url":"https://example.org"}}""")]
     [InlineData("""{"@call":"formatString","args":{"value":"${openUrl(url: 'https://example.org')}"}}""")]
-    [InlineData("""{"@call":"formatString","args":{"value":"${/large}${/large}"}}""")]
     [InlineData("""{"@path":"/large","@call":"probe"}""")]
     [InlineData("""{"@call":"formatString","catalogId":"unknown","args":{"value":"test"}}""")]
     public void InvalidOrUnsafePassiveExpressionFailsClosed(string input)

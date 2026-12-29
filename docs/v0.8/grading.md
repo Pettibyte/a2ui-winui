@@ -195,18 +195,17 @@ defense for media playback.
 
 `Protocol/A2UIProtocol.cs:176–367` and `Hosting/A2UIRouter.cs`:
 
-| Cap | Value |
+| Limit | Value |
 | --- | --- |
-| Max line length | 1 MiB |
-| Max components per surface | 2000 |
-| Max entries per `dataModelUpdate` | 1024 |
-| Max key length | 256 |
-| Max string value | 64 KiB |
-| Max `valueMap` depth | 32 |
-| Max render depth | 64 |
+| Expanded occurrences / live resolver nodes | 10,000 each, independently configurable |
+| Max `valueMap` depth | 5 (upstream v0.8 schema) |
+| Max render depth | 50 |
+| Max pointer-driven array index | 10,000 |
 
-All limits log + drop, never throw. Cycle detection in `_renderingIds`
-prevents id-loops in malformed surfaces.
+There is no independent line-length, definition-count, surface-count, update-
+entry, key-length, or string-value cap. Malformed JSONL lines still log and
+skip. Configured graph and resolver failures use the renderer's fault paths.
+Cycle detection in `_renderingIds` prevents id-loops in malformed surfaces.
 
 ### Component diff on `surfaceUpdate`
 

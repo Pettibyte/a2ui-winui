@@ -28,7 +28,6 @@ public readonly record struct SessionCapacity(int IncomingRemaining, int Assigne
 {
     public const int HistoryLimit = 16384;
     public const int MaxIdLength = 256;
-    public const int MaxOutboundCharacters = Protocol.A2UIMessageParser.MaxLineLength;
 }
 
 /// <summary>Host authority for a single session. No data leaves the renderer by default.</summary>

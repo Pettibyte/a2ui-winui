@@ -77,6 +77,8 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
             NativeEvidence.Emit(new Receipt.Check("text-adapter"));
             await new SessionTests().RunAsync(panel);
             SlotTests.Run(panel);
+            RendererLimitTests.Run(panel);
+            NativeEvidence.Emit(new Receipt.Check("renderer-limits"));
             MutationTests.Run(panel);
             bool integrated = true;
             if (Environment.GetEnvironmentVariable("A2UI_CORPUS") is { Length: > 0 } corpus)

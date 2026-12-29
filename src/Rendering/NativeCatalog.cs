@@ -344,7 +344,6 @@ internal sealed class NativeCatalog
             {
                 if (!validate(arguments.DeepClone().AsObject())) throw new FormatException();
             }
-            if (arguments.ToJsonString().Length > A2UIMessageParser.MaxLineLength) throw new FormatException();
         }
         catch (Exception ex) when (ex is ArgumentException or FormatException or System.Text.Json.JsonException)
         {
@@ -360,7 +359,6 @@ internal sealed class NativeCatalog
         var plans = new List<(JsonObject Target, JsonObject Fields)>();
         var common = new BasicSchema(catalog.Id);
         if (!catalog.Matches(schema, arguments, common, defaults: plans)) throw new FormatException();
-        int remaining = A2UIMessageParser.MaxLineLength;
         // A default can itself introduce objects with optional properties. Append
         // their plans without revisiting unrelated arguments or touching the schema.
         for (int i = 0; i < plans.Count; i++)
@@ -370,8 +368,6 @@ internal sealed class NativeCatalog
             {
                 if (target.ContainsKey(key) || spec is not JsonObject field ||
                     !field.TryGetPropertyValue("default", out var value)) continue;
-                remaining -= key.Length + (value?.ToJsonString().Length ?? 4);
-                if (remaining < 0) throw new FormatException();
                 var copy = value?.DeepClone();
                 target.Add(key, copy);
                 if (copy is JsonObject or JsonArray && !catalog.Matches(field, copy, common, defaults: plans))

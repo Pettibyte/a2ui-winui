@@ -7,8 +7,9 @@ using System.Text.Json.Nodes;
 namespace A2UI.WinUI.Hosting;
 
 /// <summary>Coalesce live reads. Only completed successful answers enter the bounded cache.</summary>
-internal sealed class ReactiveCalls : IDisposable
+internal sealed class ReactiveCalls(RendererLimits? limits = null) : IDisposable
 {
+    private readonly RendererLimits _limits = limits ?? new RendererLimits();
     private sealed class Pending(CancellationTokenSource source, Task<CallResult> task)
     {
         internal readonly CancellationTokenSource Source = source;
@@ -16,19 +17,15 @@ internal sealed class ReactiveCalls : IDisposable
         internal int Readers;
     }
 
-    private const int MaxEntries = 128;
-    private const int MaxBytes = 1024 * 1024;
     private readonly Dictionary<string, Pending> _pending = new(StringComparer.Ordinal);
     private readonly Dictionary<string, JsonNode?> _answers = new(StringComparer.Ordinal);
-    private readonly Queue<(string Key, int Size)> _order = new();
-    private int _bytes;
+    private readonly Queue<string> _order = new();
     private bool _disposed;
 
-    internal static string Key(JsonObject call)
+    internal string Key(JsonObject call)
     {
         using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, new() { MaxDepth = 64 })) Write(writer, call);
-        if (buffer.Length > MaxBytes) throw new FormatException("Function arguments too large.");
+        using (var writer = new Utf8JsonWriter(buffer, new() { MaxDepth = _limits.MaxDynamicValueDepth })) Write(writer, call);
         return Convert.ToHexString(SHA256.HashData(buffer.GetBuffer().AsSpan(0, (int)buffer.Length)));
 
         static void Write(Utf8JsonWriter writer, JsonNode? node)
@@ -89,17 +86,10 @@ internal sealed class ReactiveCalls : IDisposable
 
     private void Remember(string key, JsonNode? value)
     {
-        int size = value == null ? 4 : JsonSerializer.SerializeToUtf8Bytes(value).Length;
-        if (size > MaxBytes) return;
-        while (_order.Count >= MaxEntries || _bytes + size > MaxBytes)
-        {
-            var evicted = _order.Dequeue();
-            _answers.Remove(evicted.Key);
-            _bytes -= evicted.Size;
-        }
-        _order.Enqueue((key, size));
+        while (_order.Count >= _limits.MaxAgentCallCacheEntries)
+            _answers.Remove(_order.Dequeue());
+        _order.Enqueue(key);
         _answers.Add(key, value?.DeepClone());
-        _bytes += size;
     }
 
     internal void CancelPending()
@@ -115,6 +105,5 @@ internal sealed class ReactiveCalls : IDisposable
         CancelPending();
         _answers.Clear();
         _order.Clear();
-        _bytes = 0;
     }
 }

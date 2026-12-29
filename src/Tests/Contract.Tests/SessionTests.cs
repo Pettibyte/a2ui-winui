@@ -36,7 +36,7 @@ public sealed class SessionTests
     };
 
     [Fact]
-    public void CombinedMetadataCannotStarveDeliverySilently()
+    public void LargeMetadataIsNotTruncatedAndDisclosureRemainsAtomic()
     {
         var peer = new Peer();
         var diagnostics = new List<RendererDiagnostic>();
@@ -49,20 +49,19 @@ public sealed class SessionTests
             AllowDisclosure = (_, _) => disclose, Diagnostic = diagnostics.Add };
         using var session = new VersionOneSession(host, Inline, () => live);
         var body = new JsonObject { ["surfaceId"] = unrelated.Id };
-        Assert.False(session.Send("action", body, unrelated));
-        Assert.Equal(new RendererDiagnostic("action", DiagnosticReason.MessageTooLarge), Assert.Single(diagnostics));
-        Assert.True(second.Data.Write("/s", new string('<', 90000))); // Escaped UTF-16 expands to six characters.
-        Assert.False(session.Send("action", body, unrelated));
-        Assert.Equal(DiagnosticReason.MessageTooLarge, diagnostics.Last().Reason);
+        Assert.True(session.Send("action", body, unrelated));
+        Assert.Empty(diagnostics);
+        Assert.True(second.Data.Write("/s", new string('<', 90000)));
+        Assert.True(session.Send("action", body, unrelated));
         Assert.True(second.Data.Write("/s", new string('é', 90000)));
-        Assert.False(session.Send("action", body, unrelated));
-        Assert.Equal(DiagnosticReason.MessageTooLarge, diagnostics.Last().Reason);
+        Assert.True(session.Send("action", body, unrelated));
         live.Remove(second);
         disclose = false;
         Assert.False(session.Send("action", body, unrelated));
         Assert.Equal(DiagnosticReason.DisclosureDenied, diagnostics.Last().Reason);
         disclose = true;
         peer.Accept = false;
+        peer.Messages.Clear();
         Assert.False(session.Send("action", body, unrelated));
         Assert.Equal(DiagnosticReason.PeerRejected, diagnostics.Last().Reason);
         Assert.Empty(peer.Messages);
@@ -74,15 +73,6 @@ public sealed class SessionTests
             """)!;
         expected["a2uiRendererDataModel"]!["surfaces"]!["a"]!["s"] = new string('a', 550000);
         Assert.True(JsonNode.DeepEquals(expected, peer.Metadata));
-
-        // Keep the metadata fixed and consume exactly the remaining envelope space.
-        int used = peer.Messages.Single().ToJsonString().Length + peer.Metadata!.ToJsonString().Length;
-        body["surfaceId"] = new string('x', unrelated.Id.Length + 1048576 - used);
-        Assert.True(session.Send("action", body, unrelated));
-        body["surfaceId"] = (string)body["surfaceId"]! + "x";
-        Assert.False(session.Send("action", body, unrelated));
-        Assert.Equal(DiagnosticReason.MessageTooLarge, diagnostics.Last().Reason);
-        Assert.Equal(2, peer.Messages.Count);
     }
 
     [Fact]

@@ -1,7 +1,6 @@
 """Pinned shared assertions. lookup(suite, case) does not consult execution results."""
 
 DIFFERENCES = {
-    ('core/message_processor_scaling.yaml', 'test_scaling_process_single_component_messages_composition_v10'): 'capacity',
     ('core/message_processor_v1_0.yaml', 'test_v10_get_renderer_data_model_filters_by_surface_protocol_version'): 'version-isolation',
 }
 

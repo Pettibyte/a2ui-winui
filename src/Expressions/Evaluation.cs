@@ -113,9 +113,6 @@ internal sealed class PureFunctions(FunctionEnvironment environment, bool standa
 /// <summary>One bounded evaluation. Model reads and peer results are data, never executable expressions.</summary>
 internal sealed class Evaluation(SurfaceData data, BindingScope scope, string? defaultCatalog, PureFunctions functions, bool agent = false)
 {
-    private const int MaxDepth = 64;
-    private const int MaxOperations = 4096;
-    private const int MaxDependencies = 256;
     internal Func<string, string, JsonObject, Func<bool>?, ValueTask<JsonNode?>>? Remote { get; init; }
     internal IReadOnlySet<string>? AvailableCatalogs { get; init; }
     internal Func<bool>? ActionActivation { get; init; }
@@ -123,8 +120,6 @@ internal sealed class Evaluation(SurfaceData data, BindingScope scope, string? d
     internal Action? OnMissing { get; init; }
     internal Action<string>? OnRead { get; init; }
     internal Action<string>? TemplateFailure { get; init; }
-    private int _remaining = MaxOperations;
-    private int _characters = DataModelStore.MaxStringValueLength;
     internal HashSet<string> Dependencies { get; } = new(StringComparer.Ordinal);
 
     // Only for native display. Wire payloads and size accounting use the default JSON encoder.
@@ -138,14 +133,13 @@ internal sealed class Evaluation(SurfaceData data, BindingScope scope, string? d
 
     private void Charge(int depth)
     {
-        if (depth > MaxDepth || --_remaining < 0) throw new FormatException("Expression limit exceeded.");
+        if (depth > data.Limits.MaxDynamicValueDepth) throw new FormatException("Expression limit exceeded.");
     }
 
     private JsonNode? Read(string path)
     {
         var key = scope.Resolve(path);
         Dependencies.Add(key);
-        if (Dependencies.Count > MaxDependencies) throw new FormatException("Too many bindings.");
         OnRead?.Invoke(key);
         var value = data.Read(key, out bool found);
         if (!found) OnMissing?.Invoke();
@@ -322,7 +316,6 @@ internal sealed class Evaluation(SurfaceData data, BindingScope scope, string? d
         foreach (var part in parts)
         {
             var text = Display(await Evaluate(part, catalog, depth + 1));
-            if ((_characters -= text.Length) < 0) throw new FormatException("Expansion too long.");
             output.Append(text);
         }
         return output.ToString();

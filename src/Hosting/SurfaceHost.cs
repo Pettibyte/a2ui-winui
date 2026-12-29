@@ -24,11 +24,7 @@ namespace A2UI.WinUI.Hosting;
 /// </summary>
 public sealed class SurfaceHost : IDisposable
 {
-    // Hard caps that keep an adversarial / buggy agent from collapsing the UI thread.
-    // Cycle and depth guards above; component count guards a million-node fan-out.
-    internal const int MaxRenderDepth = 64;
-    internal const int MaxComponentsPerSurface = 2000;
-
+    private readonly RendererLimits _limits;
     private readonly DataModelObservable _dataModel;
     private readonly ComponentRendererRegistry _registry;
     private readonly IActionSink? _actions;
@@ -55,9 +51,11 @@ public sealed class SurfaceHost : IDisposable
         DataModelObservable dataModel,
         ComponentRendererRegistry registry,
         IActionSink? actions,
-        Action<A2UILogLevel, string>? logger, Func<string, string?>? localize)
+        Action<A2UILogLevel, string>? logger, Func<string, string?>? localize,
+        RendererLimits? limits = null)
     {
         SurfaceId = surfaceId;
+        _limits = limits ?? new RendererLimits();
         _dataModel = dataModel;
         _registry = registry;
         _actions = actions;
@@ -82,14 +80,6 @@ public sealed class SurfaceHost : IDisposable
         bool anyChanged = false;
         foreach (var def in components)
         {
-            if (_defs.Count >= MaxComponentsPerSurface && !_defs.ContainsKey(def.Id))
-            {
-                // Cap the dictionary at the same bound the renderer enforces, so a
-                // malicious surfaceUpdate can't fill memory with definitions that
-                // never render anyway.
-                _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] component cap ({MaxComponentsPerSurface})");
-                continue;
-            }
             if (!_defs.TryGetValue(def.Id, out var existing) || !ComponentsEqual(existing, def))
             {
                 _defs[def.Id] = def;
@@ -103,9 +93,8 @@ public sealed class SurfaceHost : IDisposable
     {
         if (!string.Equals(a.ComponentName, b.ComponentName, StringComparison.Ordinal)) return false;
         if (a.Weight != b.Weight) return false;
-        // JsonObject equality: serialize and compare. Properties are small
-        // (per-component < a few KiB after the M5 size caps) so the cost is
-        // negligible compared to the XAML rebuild it might avoid.
+        // JsonObject equality: serialize and compare without retaining
+        // caller-owned JSON. Avoid the XAML rebuild when nothing changed.
         var sa = a.Properties.ToJsonString();
         var sb = b.Properties.ToJsonString();
         return string.Equals(sa, sb, StringComparison.Ordinal);
@@ -202,15 +191,15 @@ public sealed class SurfaceHost : IDisposable
             _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] cycle detected");
             return BuildErrorPlaceholder(def.ComponentName, "cycle detected");
         }
-        if (_renderDepth >= MaxRenderDepth)
+        if (_renderDepth > _limits.MaxDepth)
         {
-            _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] depth cap ({MaxRenderDepth})");
-            return BuildErrorPlaceholder(def.ComponentName, $"depth cap ({MaxRenderDepth})");
+            _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] depth cap ({_limits.MaxDepth})");
+            return BuildErrorPlaceholder(def.ComponentName, $"depth cap ({_limits.MaxDepth})");
         }
-        if (_renderCount >= MaxComponentsPerSurface)
+        if (_renderCount >= _limits.EffectiveMaxNodes)
         {
-            _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] component cap ({MaxComponentsPerSurface})");
-            return BuildErrorPlaceholder(def.ComponentName, $"component cap ({MaxComponentsPerSurface})");
+            _logger?.Invoke(A2UILogLevel.Warning, $"[A2UI] occurrence cap ({_limits.EffectiveMaxNodes})");
+            return BuildErrorPlaceholder(def.ComponentName, $"occurrence cap ({_limits.EffectiveMaxNodes})");
         }
 
         _renderingIds.Add(id);

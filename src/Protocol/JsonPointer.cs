@@ -15,16 +15,11 @@ internal readonly record struct JsonPointer
     internal static string Escape(string segment) => segment.Replace("~", "~0").Replace("/", "~1");
     internal static string Unescape(string segment) => segment.Replace("~1", "/").Replace("~0", "~");
 
-    private const int MaxSegments = 64;
     internal static bool IsValid(string path)
     {
         if (path.Length != 0 && path[0] != '/') return false;
-        var depth = 0;
         for (var i = 0; i < path.Length; i++)
-        {
-            if (path[i] == '/' && ++depth > MaxSegments) return false;
             if (path[i] == '~' && (++i == path.Length || path[i] is not ('0' or '1'))) return false;
-        }
         return true;
     }
 }

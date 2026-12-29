@@ -7,7 +7,7 @@ namespace A2UI.WinUI.Protocol;
 
 /// <summary>Controls closed-document checks without changing the streaming default.</summary>
 internal sealed record ValidationPolicy(bool Strict = false, bool AllowOrphans = true, bool AllowDangling = true,
-    bool IgnoreLegacyTheme = false);
+    bool IgnoreLegacyTheme = false, bool CheckGraph = true);
 
 /// <summary>A local validation result. Only bounded structural details may reach the disclosure policy.</summary>
 internal sealed class SurfaceFault(FaultCode code, string message, string? path = null) : Exception(message)

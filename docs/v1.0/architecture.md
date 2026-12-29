@@ -26,18 +26,19 @@ native controls. No application singleton belongs in a component factory.
 1. `A2UIRouter.Push` parses lines on the calling thread. Schedule native
    work on the UI dispatcher. A returned `Push` is not a rendering receipt.
 2. Route legacy envelopes through the v0.8 parser and registry. Only an
-   explicit opt-in enables the v1.0 session. Preserve one shared ID and
-   capacity boundary without merging the two data models.
+   explicit opt-in enables the v1.0 session. Preserve one shared ID namespace
+   without merging the two data models or imposing a renderer surface cap.
 3. Capture the surface catalog. Resolve component and function names against
    registered handlers and validate the candidate definitions. A declaration
    does not supply an implementation or grant caller authority.
-4. Check the candidate graph, including template expansion and the
-   [Windows limits](protocol.md#component-graph). Prepare changes before
+4. Check the candidate graph with the router's
+   [configured limits](protocol.md#component-graph). Prepare changes before
    committing. A failed update must leave the prior view usable. V1.0 validation
    counts expanded occurrences, including repeated shared-child references and
-   missing placeholders, and rejects more than 10,000 in strict, complete graphs
-   before mounting. Relaxed streaming retains its 2,000-occurrence safety
-   boundary; the 2,000-definition cap and legacy v0.8 behavior remain separate.
+   missing placeholders, using the same effective limits in strict and relaxed
+   modes. Live resolution separately applies `MaxNodes`: it truncates over-limit
+   occurrences, reports `MAX_NODES_EXCEEDED`, and retries truncated parents when
+   capacity becomes available.
 5. Mount each occurrence in its own scope. Bind properties, checks, native
    events and accessibility to that lifetime. The host receives a stable
    root even when the first content arrives in a later message.

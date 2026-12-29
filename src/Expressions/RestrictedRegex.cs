@@ -9,7 +9,8 @@ internal sealed class RestrictedRegex(int[] source)
 {
     private const int MaxPattern = 256;
     private const int MaxValue = 4096;
-    private const int MaxWork = 1_000_000;
+    private const int MaxQuantifierBound = 65_535;
+    private const int MaxWork = 4 * MaxValue * MaxValue;
     private int _cursor;
     private int Current => _cursor < source.Length ? source[_cursor] : -1;
     private static FormatException Unsupported() => new("UNSUPPORTED_SYNTAX");
@@ -64,7 +65,6 @@ internal sealed class RestrictedRegex(int[] source)
 
     private Node Alternatives(int depth)
     {
-        if (depth > 64) throw Unsupported();
         List<Node> branches = [];
         List<Interval> first = [];
         bool ambiguous = false;
@@ -124,7 +124,12 @@ internal sealed class RestrictedRegex(int[] source)
     {
         if (Current is < '0' or > '9') throw Unsupported();
         var n = 0;
-        while (Current is >= '0' and <= '9') n = Math.Min(MaxValue + 1, n * 10 + Next() - '0');
+        while (Current is >= '0' and <= '9')
+        {
+            var digit = Next() - '0';
+            if (n > (MaxQuantifierBound - digit) / 10) throw Unsupported();
+            n = n * 10 + digit;
+        }
         return n;
     }
 

@@ -98,6 +98,8 @@ internal static class TextTests
                 }, name);
             NativeEvidence.Emit(new Receipt.Passed("adapter/markdown_subset.yaml", name));
         }
+        current.Data.Write("/name", string.Join("", Enumerable.Repeat("**x**", 1100)));
+        Check(caption.Inlines.Count >= 1100, "Markdown was degraded by a renderer-only run cap");
         router.Push("""{"version":"1.0","updateComponents":{"surfaceId":"greeting","components":[{"component":"Text","id":"root","text":{"@call":"formatString","args":{"value":{"@path":"/pattern"}}}}]}}""");
         Check(errors.SequenceEqual(["VALIDATION_FAILED"]) && current.Data.SubscriptionCount == 1, "failed staging cleanup");
         errors.Clear();

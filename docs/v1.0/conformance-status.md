@@ -26,8 +26,8 @@ execution results are recorded separately below.
 | Measure | Result |
 | --- | ---: |
 | Applicable v1.0 and shared cases | 737 |
-| Supported full-credit cases | 735 (99.7%) |
-| Intentional differences | 2 |
+| Supported full-credit cases | 736 (99.9%) |
+| Intentional differences | 1 |
 | v0.9.x cases outside scope | 248 |
 | v0.8-classified cases excluded from this report | 41 |
 
@@ -54,7 +54,7 @@ Paths are relative to `../a2ui/conformance/`. `C` means the contract runner and 
 | `core/expressions.yaml` | 111/111 (100%); 105 C + 6 M | 0 | Expression parsing, literals, bindings, calls, nested interpolation, escaping, parse errors, and validation |
 | `core/functions.yaml` | 150/150 (100%); 148 C + 2 M | 10 | Basic functions and surface and catalog resolution, including formatting, regex, length, numeric, email, required, boolean functions, pluralize, and `openUrl` |
 | `core/index_function.yaml` | 4/4 (100%); 4 M | 0 | `@index` in collection templates, offsets, nested paths, and outside-loop errors |
-| `core/message_processor_scaling.yaml` | 2/3 (67%); 2 M; 1 D | 0 | Timing growth for incremental component messages, with and without validation |
+| `core/message_processor_scaling.yaml` | 3/3 (100%); 3 M | 0 | Timing growth for incremental component messages, with and without validation and composition constraints |
 | `core/message_processor_v0_9.yaml` | N/A | 48 | V0.9 and v0.9.1 surface lifecycle, catalogs, themes, data model, topology, paths, and capabilities |
 | `core/message_processor_v1_0.yaml` | 85/86 (99%); 85 M; 1 D | 1 | V1 surface lifecycle, inline and catalogless creation, updates, deletion, batching, catalogs, functions, capabilities, and data model |
 | `core/multi_catalog.yaml` | 8/8 (100%); 8 C | 0 | Explicit and default catalog selection, cross-catalog composition, function resolution, and version mismatches |
@@ -83,11 +83,10 @@ Paths are relative to `../a2ui/conformance/`. `C` means the contract runner and 
 
 ## Intentional differences
 
-Each of the two intentional differences has a separate WinUI safety check and receives no upstream pass credit.
+The remaining intentional difference has a separate WinUI safety check and receives no upstream pass credit.
 
 | Suite and case | Difference | WinUI safety behavior |
 | --- | --- | --- |
-| `core/message_processor_scaling.yaml` / `test_scaling_process_single_component_messages_composition_v10` | Capacity | Reject 4000 without mutation, cap definitions, delete, and recover 1000 |
 | `core/message_processor_v1_0.yaml` / `test_v10_get_renderer_data_model_filters_by_surface_protocol_version` | Version isolation | Reject v0.9, return no legacy model, and preserve v1.0 |
 
 ## Omitted agent suites
@@ -154,13 +153,15 @@ The [conformance process](conformance.md) describes imports, runners, receipts, 
 
 ### Expanded node limit conformance at `061a5719`
 
-The offline run passed 797 tests and the expanded run passed 1,347.
-The integrated comparison passed 776 cases including 41 legacy cases
-excluded from the v1.0 summary. All three new expanded-node cases passed.
-The foundation report contained 633 whole cases, 115 shared observations,
-and 43 rendered examples. Integrated gaps were `[]` and missing Phase 1B
-receipts were `{}`. Strict comparison exited 1 for the two intentional
-differences above. The full native runner exited 0 with 545 fresh receipt rows.
+The offline run passed 801 tests and the expanded run passed 1,351 tests.
+The contract comparison accounted for 777 supported cases including 41 legacy
+cases excluded from the v1.0 summary. All three new expanded-node cases and
+all three scaling cases passed in their real runners. The foundation report
+contained 634 whole cases, 114 shared observations, and 43 rendered examples.
+The final proposal reported no inventory drift and only the version-isolation
+difference above. A complete native receipt run was not completed because an
+unrelated routing fixture failed during serialization; integrated native
+conformance is therefore not claimed from that incomplete run.
 
 ### Unicode identifier conformance at `64e7a9d5`
 

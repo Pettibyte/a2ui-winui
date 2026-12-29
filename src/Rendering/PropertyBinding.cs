@@ -97,7 +97,7 @@ internal sealed class PropertyBinding(SurfaceContext surface, BindingScope scope
     {
         if (_disposed || revision != _revision) throw new OperationCanceledException();
         var token = (_running ??= new()).Token;
-        var key = ReactiveCalls.Key(call);
+        var key = surface.Reactive.Key(call);
         _requested.Add(key);
         if (_failed.Contains(key)) throw new OperationCanceledException();
         async Task<JsonNode?> ReadAsync()

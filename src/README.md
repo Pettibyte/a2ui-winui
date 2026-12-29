@@ -149,11 +149,41 @@ renderer.SurfaceDeleted += (_, id) =>
 ```
 
 Version 1.0 uses the exact string `"1.0"`. Each message contains one operation.
-Both versions share the 64-surface limit. Delete a surface before reusing its ID.
-A 1.0 surface allows 2,000 definitions. Strict, complete graphs allow 10,000
-mounted occurrences; relaxed streaming retains the 2,000-occurrence safety
-boundary. The native tree depth limit is 64. Missing children can arrive in a
-later message.
+Missing children can arrive in a later message. Delete a surface before reusing
+its ID. There is no renderer-owned definition or surface-count cap.
+
+### Renderer limits
+
+`A2UIRouter` owns a `RendererLimits` object. Pass it when creating the router:
+
+```csharp
+var limits = new RendererLimits
+{
+    MaxExpandedNodes = 10_000,
+    MaxDepth = 50,
+    MaxNodes = 10_000,
+    MaxArrayIndex = 10_000,
+    MaxDynamicValueDepth = 1_000,
+    MaxDynamicChildListSize = 10_000,
+    MaxAgentCallCacheEntries = 256,
+};
+using var router = A2UIRouter.Create(DispatcherQueue, limits: limits);
+```
+
+Every supplied value must be a positive integer. `MaxNodes` has its own
+10,000 default and does not inherit a custom `MaxExpandedNodes`. The defaults
+are shown above. There is no `Infinity` or nullable unlimited mode. Strict and relaxed validation use
+the same effective limits. Closed topology rejects excessive expanded graphs;
+live resolution instead omits occurrences beyond `MaxNodes`, reports
+`MAX_NODES_EXCEEDED` once per truncation episode, and retries omitted parents
+when rows shrink. Dynamic child lists retain the first configured number of
+items. Raw message recursion remains a separate fixed upstream contract.
+
+The router does not retain the old 2,000-definition/occurrence policy, the
+64-surface cap, the 1,024 array-index cap, or legacy WinUI compatibility
+shims. v0.8/v0.9 support is unchanged. Action/RPC delivery queues, host
+schema-validation guards, regex/parser timeouts, and native URL/media security
+policies are separate host concerns, not upstream graph limits.
 
 ## Register host catalogs
 
@@ -564,14 +594,12 @@ See `Tests/WinUI.Tests/SessionTests.cs` for the recording peer.
 Set `VersionOneHost.Diagnostic` to a nonblocking, thread-safe callback. Record
 the operation and `DiagnosticReason`, not the payload. Do not call back into
 the router. A binding can report `MissingData` (absent, not explicit null),
-`Pending` or `EvaluationFailed`. A send can report `DisclosureDenied`,
-`MessageTooLarge` or `PeerRejected`. No diagnostic sends another message.
+`Pending` or `EvaluationFailed`. A send can report `DisclosureDenied` or
+`PeerRejected`. No diagnostic sends another message.
 
-The serialized envelope plus metadata must fit in 1,048,576 UTF-16 code units,
-including escaping. A valid model update can leave too little space for even
-an unrelated action, error or reply. The renderer accepts the update and
-rejects the whole send before enqueue. Reduce or remove a synchronized model
-and leave space for the largest expected payload. No model is silently omitted.
+The renderer does not impose a WinUI-only 1 MiB envelope or model-size cap.
+A host transport may impose its own explicit resource policy. Disclosure
+checks still apply to the complete envelope and metadata.
 
 Read `router.Capacity` on the UI thread. Incoming requests and explicitly
 assigned outbound calls each have 16,384 single-use IDs of at most 256 UTF-16
@@ -669,8 +697,8 @@ shared assertions, safety checks and gallery stages. A missing test stays
 missing. `winui.coverage.json` records the first obligation (`phase`), the
 whole-case deadline (`fullPhase`), protocol, runner, dependencies and exact
 differences. A shared pass does not change `winui.jsonl`. The strict
-`--require-complete` diagnostic includes all unsupported cases, even the
-four intentional differences. It is not a Windows acceptance gate. The manifest distinguishes unsupported cases from out-of-scope
+`--require-complete` diagnostic includes all unsupported cases, including the
+remaining version-isolation difference. It is not a Windows acceptance gate. The manifest distinguishes unsupported cases from out-of-scope
 versions in the skip reason. This is not an upstream harness registration.
 
 See [receipt protocol v1](Tests/Conformance/receipts.md) for the two transports,

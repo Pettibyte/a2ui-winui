@@ -61,7 +61,8 @@ internal static class SlotTests
 
     private static void DepthRecovery(StackPanel panel)
     {
-        using var router = A2UIRouter.Create(panel.DispatcherQueue);
+        using var router = A2UIRouter.Create(panel.DispatcherQueue,
+            limits: new RendererLimits { MaxDepth = 63, MaxExpandedNodes = 100 });
         router.EnableVersionOne(new());
         router.Catalog!.Register("test", "Link", new(_ => true,
             def => def["child"] is { } child ? [(string)child!] : [],
@@ -121,7 +122,8 @@ internal static class SlotTests
     {
         DepthRecovery(panel);
         Sizing(panel);
-        using var router = A2UIRouter.Create(panel.DispatcherQueue);
+        using var router = A2UIRouter.Create(panel.DispatcherQueue,
+            limits: new RendererLimits { MaxNodes = 10, MaxExpandedNodes = 100 });
         router.EnableVersionOne(new());
         var catalog = router.Catalog!;
         var inputs = new List<MountedComponent>();
@@ -191,8 +193,9 @@ internal static class SlotTests
             active.All(mount => !mount.Write("name", "stale")) && model.SubscriptionCount == 2, "remove reordered slots");
         second.Text = "detached";
         Check(detached == inputs.Count - 1 && edits == 1 && model.Read("/rows/1") == null, "owned handlers released");
-        var tooMany = new JsonArray(Enumerable.Range(0, 2000).Select(_ => new JsonObject()).ToArray());
-        Check(!model.Write("/rows", tooMany) && stack.Children.Count == 1, "expanded budget");
+        var tooMany = new JsonArray(Enumerable.Range(0, 11).Select(_ => new JsonObject()).ToArray());
+        Check(model.Write("/rows", tooMany) && stack.Children.Count == 9, "resolver truncation");
+        Check(model.Write("/rows", JsonNode.Parse("""[{"name":"Ada"}]""")), "restore single row");
         router.Push("""{"version":"1.0","updateComponents":{"surfaceId":"items","components":[{"id":"root","component":"Repeater","children":["root"]}]}}""");
         router.Push("""{"version":"1.0","updateComponents":{"surfaceId":"items","components":[{"id":"root","component":"Editor"}]}}""");
         Check(errors.SequenceEqual(["INTEGRITY_ERROR", "UNALLOWED_PARENT"]) && stack.Children.Single() == first, "invalid changes atomic");
