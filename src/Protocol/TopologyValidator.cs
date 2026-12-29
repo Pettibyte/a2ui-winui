@@ -90,8 +90,14 @@ internal sealed class TopologyValidator
             staged[component.Id] = component.Children;
             if (staged.Count > Hosting.SurfaceHost.MaxComponentsPerSurface) throw new FormatException("Component cap exceeded.");
         }
-        if (ComponentGraph.Check(staged, graph.Root, MaxDepth, true) is { } problem)
+        if (ComponentGraph.Check(staged, graph.Root, MaxDepth, true,
+            maxExpandedNodes: legacy ? (int?)null : ComponentGraph.MaxExpandedNodes) is { } problem)
         {
+            if (problem.Issue == GraphIssue.ExpandedNodeLimit)
+            {
+                var fault = Hosting.VersionedSurface.GraphFallback(problem, false, false, false);
+                throw fault;
+            }
             if (graph.Edges.Count > 0 && problem.Issue == GraphIssue.Cycle)
                 throw new FormatException("Circular reference detected in update");
             throw new FormatException(describe?.Invoke(problem) ?? problem.Message);

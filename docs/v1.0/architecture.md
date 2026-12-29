@@ -33,7 +33,11 @@ native controls. No application singleton belongs in a component factory.
    does not supply an implementation or grant caller authority.
 4. Check the candidate graph, including template expansion and the
    [Windows limits](protocol.md#component-graph). Prepare changes before
-   committing. A failed update must leave the prior view usable.
+   committing. A failed update must leave the prior view usable. V1.0 validation
+   counts expanded occurrences, including repeated shared-child references and
+   missing placeholders, and rejects more than 10,000 in strict, complete graphs
+   before mounting. Relaxed streaming retains its 2,000-occurrence safety
+   boundary; the 2,000-definition cap and legacy v0.8 behavior remain separate.
 5. Mount each occurrence in its own scope. Bind properties, checks, native
    events and accessibility to that lifetime. The host receives a stable
    root even when the first content arrives in a later message.

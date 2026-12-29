@@ -116,4 +116,101 @@ public class GraphTests
         Check(ComponentGraph.Check(dag, "r", 2, false), GraphIssue.DepthLimit, "a", "Global recursion limit exceeded");
         Assert.Null(ComponentGraph.Check(dag, "r", 3, false));
     }
+
+    [Fact]
+    public void ExpandedNodeLimitCountsSharedDagOccurrences()
+    {
+        var dag = new Dictionary<string, string[]>
+        {
+            ["r"] = ["a", "b"],
+            ["a"] = ["shared"],
+            ["b"] = ["shared"],
+            ["shared"] = [],
+        };
+        Assert.Null(ComponentGraph.Check(dag, "r", 2, true, maxExpandedNodes: 5));
+        var problem = ComponentGraph.Check(dag, "r", 2, true, maxExpandedNodes: 4);
+        Assert.NotNull(problem);
+        Assert.Equal(GraphIssue.ExpandedNodeLimit, problem.Issue);
+        Assert.Equal("Expanded component tree limit exceeded", problem.Message);
+    }
+
+    [Fact]
+    public void ExpandedNodeLimitCountsMissingReferencesAsPlaceholders()
+    {
+        var graph = new Dictionary<string, string[]> { ["r"] = ["missing", "missing"] };
+        Assert.Null(ComponentGraph.Check(graph, "r", 1, false, maxExpandedNodes: 3));
+        var problem = ComponentGraph.Check(graph, "r", 1, false, maxExpandedNodes: 2);
+        Assert.NotNull(problem);
+        Assert.Equal(GraphIssue.ExpandedNodeLimit, problem.Issue);
+    }
+
+    [Fact]
+    public void ExpandedNodeLimitAcceptsTenThousandAndRejectsTenThousandOne()
+    {
+        const int limit = 10_000;
+        var graph = new Dictionary<string, string[]>
+        {
+            ["root"] = new string[limit - 1],
+            ["leaf"] = [],
+        };
+        Array.Fill(graph["root"], "leaf");
+        Assert.Null(ComponentGraph.Check(graph, "root", 1, true, maxExpandedNodes: limit));
+
+        graph["root"] = new string[limit];
+        Array.Fill(graph["root"], "leaf");
+        var problem = ComponentGraph.Check(graph, "root", 1, true, maxExpandedNodes: limit);
+        Assert.NotNull(problem);
+        Assert.Equal(GraphIssue.ExpandedNodeLimit, problem.Issue);
+        Assert.Equal("Expanded component tree limit exceeded", problem.Message);
+    }
+
+    [Fact]
+    public void ExpandedNodeLimitRejectsDagBomb()
+    {
+        var dag = new Dictionary<string, string[]> { ["root"] = Enumerable.Repeat("L11", 4).ToArray() };
+        for (var i = 11; i >= 2; i--)
+            dag[$"L{i:00}"] = Enumerable.Repeat($"L{i - 1:00}", 4).ToArray();
+        dag["L01"] = Enumerable.Repeat("leaf", 4).ToArray();
+        dag["leaf"] = [];
+        var problem = ComponentGraph.Check(dag, "root", 12, true, maxExpandedNodes: 10_000);
+        Assert.NotNull(problem);
+        Assert.Equal(GraphIssue.ExpandedNodeLimit, problem.Issue);
+        Assert.Equal("Expanded component tree limit exceeded", problem.Message);
+    }
+
+    [Fact]
+    public void ExpandedNodeLimitChecksAllowedOrphanSubtrees()
+    {
+        var graph = new Dictionary<string, string[]>
+        {
+            ["root"] = ["leaf"], ["leaf"] = [],
+            ["orphan"] = ["shared", "shared"], ["shared"] = ["missing", "missing"],
+        };
+        Assert.Null(ComponentGraph.Check(graph, "root", 2, false, true, 7));
+        var problem = ComponentGraph.Check(graph, "root", 2, false, true, 6);
+        Assert.NotNull(problem);
+        Assert.Equal(GraphIssue.ExpandedNodeLimit, problem.Issue);
+
+        // With a present root and only orphans allowed, upstream counts the
+        // root subtree, not every allowed orphan subtree.
+        var closedOrphans = new Dictionary<string, string[]>
+        {
+            ["root"] = ["leaf"], ["leaf"] = [],
+            ["orphan"] = ["shared"], ["shared"] = ["leaf"],
+        };
+        Assert.Null(ComponentGraph.Check(closedOrphans, "root", 2, true, true, 2));
+    }
+
+    [Fact]
+    public void ExpandedNodeLimitMapsToRecursionFault()
+    {
+        var graph = new Dictionary<string, string[]> { ["r"] = ["leaf"], ["leaf"] = [] };
+        var problem = ComponentGraph.Check(graph, "r", 1, true, maxExpandedNodes: 1)!;
+        var fault = Assert.Throws<SurfaceFault>(() =>
+            VersionedSurface.GraphFallback(problem, false, false, true));
+        Assert.Equal(GraphIssue.ExpandedNodeLimit, fault.GraphIssue);
+        Assert.Equal(("RECURSION_LIMIT_EXCEEDED", "Expanded component tree limit exceeded", false),
+            (fault.Code, fault.Message, fault.RejectedReplacement));
+        Assert.Equal("RecursionError", fault.Category);
+    }
 }

@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/a2ui-project/a2ui",
-  "revision": "64e7a9d541b549ea663b1bf57a92c2e36c04a9b1",
+  "revision": "061a57192c2873c7abbc0659ac9f08913d90a830",
   "examples": 43,
   "suites": {
     "adapter/adapter_conformance_v0_9.yaml": 16,
@@ -25,7 +25,7 @@
     "core/message_processor_scaling.yaml": 3,
     "core/message_processor_v0_8.yaml": 9,
     "core/message_processor_v0_9.yaml": 48,
-    "core/message_processor_v1_0.yaml": 84,
+    "core/message_processor_v1_0.yaml": 87,
     "core/multi_catalog.yaml": 8,
     "core/node_resolution.yaml": 34,
     "core/reserved_keys.yaml": 10,
@@ -118,7 +118,7 @@
     "conformance/core/message_processor_scaling.yaml": "d8fa8ed17e1f5eccf86c76fead674a21a8550e8cfe67b0b11d6ca3f5f20b6122",
     "conformance/core/message_processor_v0_8.yaml": "8fd349ce06b373b4be13c1ab1b4f286ee5d4dfd2e3dd82337dd316245fa3c7f9",
     "conformance/core/message_processor_v0_9.yaml": "ec6285377de2aa529bdf8c65edbb38f8b50283e106db114d19a1dd596756e7b2",
-    "conformance/core/message_processor_v1_0.yaml": "c991be41c0d19303c0dea800dc10c6a4187934efd791accde878f3e38243dc09",
+    "conformance/core/message_processor_v1_0.yaml": "5be0d4e336a4edc78f262bd6cfbb80370539d5f9d29142e842cd775da505a5f6",
     "conformance/core/multi_catalog.yaml": "a5f0cce1746ba3125d9970cb6b7743821f097d17e5131e6be26716b2132cd012",
     "conformance/core/node_resolution.md": "2b8eed7b8966ee7398212a971c86de32d5d00ed0ae56713e2a39a13ac70e99cc",
     "conformance/core/node_resolution.yaml": "eb036a6f8e33a6ab86e1d40b6235368e6487c09286aaa130e984077ccb0f1043",

@@ -50,11 +50,13 @@ description in the tree. References use IDs, not array positions. The
 renderer starts at `root` and follows child references in declared order.
 A template can therefore yield many controls from one definition.
 
-Windows allows 64 surfaces across versions, 2,000 definitions and 2,000
-mounted occurrences per v1.0 surface, and tree depth 64. Check expansion on
-model changes too. A short list definition can exceed the limit when data
-arrives. Default streaming permits a missing child to arrive later. Strict
-validation can reject dangling references and unreachable definitions.
+Windows allows 64 surfaces across versions and 2,000 definitions per v1.0
+surface. Strict, complete graphs allow 10,000 mounted occurrences; relaxed
+streaming retains the 2,000-occurrence safety boundary. Tree depth is 64.
+Check expansion on model changes too. A short list definition can exceed the
+limit when data arrives. Default streaming permits a missing child to arrive
+later. Strict validation can reject dangling references and unreachable
+definitions.
 
 ### Calls, responses and events
 

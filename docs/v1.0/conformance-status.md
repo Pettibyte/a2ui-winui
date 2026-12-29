@@ -5,7 +5,7 @@
 ## Scope and method
 
 This report covers only v1.0 support. It uses upstream revision
-`64e7a9d541b549ea663b1bf57a92c2e36c04a9b1`.
+`061a57192c2873c7abbc0659ac9f08913d90a830`.
 
 The disposition column shows `supported/applicable (percent)`.
 Applicable cases have protocol `1.0` or `shared`.
@@ -25,8 +25,8 @@ execution results are recorded separately below.
 
 | Measure | Result |
 | --- | ---: |
-| Applicable v1.0 and shared cases | 734 |
-| Supported full-credit cases | 732 (99.7%) |
+| Applicable v1.0 and shared cases | 737 |
+| Supported full-credit cases | 735 (99.7%) |
 | Intentional differences | 2 |
 | v0.9.x cases outside scope | 248 |
 | v0.8-classified cases excluded from this report | 41 |
@@ -56,7 +56,7 @@ Paths are relative to `../a2ui/conformance/`. `C` means the contract runner and 
 | `core/index_function.yaml` | 4/4 (100%); 4 M | 0 | `@index` in collection templates, offsets, nested paths, and outside-loop errors |
 | `core/message_processor_scaling.yaml` | 2/3 (67%); 2 M; 1 D | 0 | Timing growth for incremental component messages, with and without validation |
 | `core/message_processor_v0_9.yaml` | N/A | 48 | V0.9 and v0.9.1 surface lifecycle, catalogs, themes, data model, topology, paths, and capabilities |
-| `core/message_processor_v1_0.yaml` | 82/83 (99%); 82 M; 1 D | 1 | V1 surface lifecycle, inline and catalogless creation, updates, deletion, batching, catalogs, functions, capabilities, and data model |
+| `core/message_processor_v1_0.yaml` | 85/86 (99%); 85 M; 1 D | 1 | V1 surface lifecycle, inline and catalogless creation, updates, deletion, batching, catalogs, functions, capabilities, and data model |
 | `core/multi_catalog.yaml` | 8/8 (100%); 8 C | 0 | Explicit and default catalog selection, cross-catalog composition, function resolution, and version mismatches |
 | `core/node_resolution.yaml` | 8/8 (100%); 8 M | 26 | Reactive node trees, templates, scoped bindings, incremental streams, cycles, orphan recovery, actions, and disposal |
 | `core/reserved_keys.yaml` | 10/10 (100%); 10 M | 0 | Reserved `@path`, `@call`, and `@index` keys, unknown `@` keys, and `@@` unescaping |
@@ -146,11 +146,21 @@ Upstream harness self-tests and `conformance/features.yaml` are also outside thi
 
 ## Separate v1.0 schema validations
 
-The upstream schema corpus contains 184 validations across 18 data files. It is not part of the 734-case behavioral denominator. The raw files are imported for provenance, but the WinUI suite does not execute them. This report does not claim WinUI schema conformance for those validations.
+The upstream schema corpus contains 184 validations across 18 data files. It is not part of the 737-case behavioral denominator. The raw files are imported for provenance, but the WinUI suite does not execute them. This report does not claim WinUI schema conformance for those validations.
 
 ## Execution and process
 
 The [conformance process](conformance.md) describes imports, runners, receipts, and reproduction. The [documentation home](../README.md) links to this report.
+
+### Expanded node limit conformance at `061a5719`
+
+The offline run passed 797 tests and the expanded run passed 1,347.
+The integrated comparison passed 776 cases including 41 legacy cases
+excluded from the v1.0 summary. All three new expanded-node cases passed.
+The foundation report contained 633 whole cases, 115 shared observations,
+and 43 rendered examples. Integrated gaps were `[]` and missing Phase 1B
+receipts were `{}`. Strict comparison exited 1 for the two intentional
+differences above. The full native runner exited 0 with 545 fresh receipt rows.
 
 ### Unicode identifier conformance at `64e7a9d5`
 

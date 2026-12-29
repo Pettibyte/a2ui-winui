@@ -6,6 +6,10 @@
   **Reference:** `../a2ui/conformance/core/message_processor_scaling.yaml`, case `test_scaling_process_single_component_messages_composition_v10`, lines 72–91.
 
 - **WinUI behavior:** The capacity boundary instead rejects the oversized mutation without changing the prior snapshot, enforces a definition cap—the boundary check verifies 2,000 definitions—supports deletion and cleanup, and recovers with a fresh 1,000-message scenario. It does not substitute this safety check for the upstream timing measurement.  
+  Strict, complete v1.0 graphs use the separate 10,000 expanded-occurrence
+  budget; relaxed streaming retains the 2,000-occurrence safety boundary. This
+  difference remains the definition-scaling/streaming boundary, not the new
+  strict shared-DAG topology case.
   **References:** `src/Tests/Conformance/policy.py:57`; `docs/v1.0/conformance-status.md:89`; `src/Tests/WinUI.Tests/ProcessorTests.cs:40-77`; `docs/v1.0/protocol.md:53-54`.
 
 - **Documented reason:** The differences preserve a **capacity limit**. The architecture also requires changes to be prepared before commitment so a failed update leaves the prior view usable.  
@@ -35,6 +39,6 @@
 
 ## 4. Deferred host URL-property overrides
 
-- **Upstream difference:** Later Web, Swift, and Flutter feature branches expose host-supplied `urlProperties` overrides in addition to catalog `x-a2ui-url-context` annotations. The pinned `64e7a9d5` proposal and its conformance suite do not include that API or any case for it.
+- **Upstream difference:** Later Web, Swift, and Flutter feature branches expose host-supplied `urlProperties` overrides in addition to catalog `x-a2ui-url-context` annotations. The pinned `061a5719` proposal and its conformance suite do not include that API or any case for it.
 - **WinUI behavior:** This branch deliberately keeps catalog-driven annotations and custom policies. It does not claim support for the later `urlProperties` API. A host can mark a custom catalog or check unmarked URLs in its own component. A custom policy alone never sees an unmarked property. See the [API backlog](../../specs/urlProperties-api.md).
 - **Documented reason:** This is a deferred later-API surface, not a hidden conformance exclusion. The 45 applicable cases at the pinned revision pass without it; adopting it would require a separate API and compatibility review.

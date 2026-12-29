@@ -759,3 +759,9 @@
 {"count":1,"id":"fc68b1dd-512f-8c9b-86e1-095427309fbe","name":"A2UI.Tests.UrlSecurityPolicyTests.PermissiveBaselineMatchesDirectPolicyCases"}
 {"count":1,"id":"01528090-4431-1e13-82af-0310e58ba061","name":"A2UI.Tests.UrlSecurityPolicyTests.AdditionalPropertiesAppliesIndependentlyAcrossAllOfBranches"}
 {"count":1,"id":"74b2cde3-5352-56df-8673-e065f7e2c8d5","name":"A2UI.Tests.MediaPolicyTests.InlineSvgRequiresAnExactApprovedMediaType"}
+{"count":1,"id":"c17ad17d-9c31-8acb-489a-92afff3156c8","name":"GraphTests.ExpandedNodeLimitAcceptsTenThousandAndRejectsTenThousandOne"}
+{"count":1,"id":"fed73382-dbe3-aecf-1caf-cd50809993ac","name":"GraphTests.ExpandedNodeLimitChecksAllowedOrphanSubtrees"}
+{"count":1,"id":"dd144eb8-02ef-1420-57a6-2c2fc7c7e2f5","name":"GraphTests.ExpandedNodeLimitCountsMissingReferencesAsPlaceholders"}
+{"count":1,"id":"b29a3988-7554-b00a-67f9-81d3fed1e831","name":"GraphTests.ExpandedNodeLimitCountsSharedDagOccurrences"}
+{"count":1,"id":"16b3a8fe-52e5-09e9-14e9-e848d9b46382","name":"GraphTests.ExpandedNodeLimitMapsToRecursionFault"}
+{"count":1,"id":"d653aac1-2f3b-c1a6-ff74-f145609b4eae","name":"GraphTests.ExpandedNodeLimitRejectsDagBomb"}

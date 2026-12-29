@@ -150,8 +150,10 @@ renderer.SurfaceDeleted += (_, id) =>
 
 Version 1.0 uses the exact string `"1.0"`. Each message contains one operation.
 Both versions share the 64-surface limit. Delete a surface before reusing its ID.
-A 1.0 surface allows 2,000 definitions and 2,000 mounted occurrences. The native
-tree depth limit is 64. Missing children can arrive in a later message.
+A 1.0 surface allows 2,000 definitions. Strict, complete graphs allow 10,000
+mounted occurrences; relaxed streaming retains the 2,000-occurrence safety
+boundary. The native tree depth limit is 64. Missing children can arrive in a
+later message.
 
 ## Register host catalogs
 

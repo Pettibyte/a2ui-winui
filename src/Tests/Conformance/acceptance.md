@@ -37,8 +37,8 @@ Use `offline` on the rehearsal's `contracts.trx` from the matching export too.
 
 The contract-only report does not prove rendering. Follow the [receipt instructions](receipts.md)
 for authorized native runs and the three gates. Keep isolated card runs separate.
-The accepted target is 773 supported cases out of 1023, two differences with
-safety evidence and 248 outside scope. Require 630 whole foundation cases,
+The accepted target is 776 supported cases out of 1026, two differences with
+safety evidence and 248 outside scope. Require 633 whole foundation cases,
 115 shared observations, 43 rendered examples and all 17 control selectors.
 Strict comparison must fail only for the two differences.
 
@@ -111,11 +111,11 @@ safety coverage in code first. The normal importer rejects unknown operations.
 `review-files` refuses unresolved issues. It writes only proposed case and
 expanded rows, and prints proposed digests and projection sizes.
 
-The accepted comparison at `64e7a9d541b549ea663b1bf57a92c2e36c04a9b1`
-adds the Unicode `ComponentId` case to `core/common_types.yaml`. Its contract
-action is implemented and the reviewed corpus verifies 1023 cases. Projection
-counts are unchanged. A fresh proposal at the accepted pin reports no inventory
-drift.
+The accepted comparison at `061a57192c2873c7abbc0659ac9f08913d90a830`
+adds three expanded-node-limit cases to `core/message_processor_v1_0.yaml`.
+Their topology actions are implemented and the reviewed corpus verifies 1026
+cases. Projection counts are unchanged. A fresh proposal at the accepted pin
+reports no inventory drift.
 
 For a later, authorized migration:
 

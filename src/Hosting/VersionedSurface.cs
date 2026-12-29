@@ -134,6 +134,12 @@ internal sealed class VersionedSurface : IDisposable
             };
         if (allowFallback && problem.IsCycle)
             return new(FaultCode.CyclicReference, "Circular component reference.");
+        if (problem.Issue == GraphIssue.ExpandedNodeLimit)
+            throw new SurfaceFault(FaultCode.RecursionLimitExceeded, problem.Message)
+            {
+                GraphIssue = problem.Issue,
+                RejectedReplacement = false,
+            };
         throw new SurfaceFault(FaultCode.IntegrityError, problem.Message) { GraphIssue = problem.Issue };
     }
 
@@ -144,6 +150,11 @@ internal sealed class VersionedSurface : IDisposable
         if (components is null) return null;
         var allowFallback = initialDiagnostics != null && !_active && !policy.Strict &&
             policy.AllowOrphans && policy.AllowDangling && _defaultCatalog == NativeCatalog.Basic;
+        // Relaxed streaming retains the Windows 2,000-occurrence safety boundary.
+        // Strict, complete v1.0 graphs use the upstream 10,000 expanded-node limit.
+        var expansionLimit = policy.AllowDangling || policy.AllowOrphans
+            ? SurfaceHost.MaxComponentsPerSurface
+            : ComponentGraph.MaxExpandedNodes;
         // A streamed leaf can fill an indexed hole without copying the whole growing graph.
         Dictionary<string, JsonObject>? candidate = null;
         Dictionary<string, JsonObject> Stage() => candidate ??= new(_definitions, StringComparer.Ordinal);
@@ -214,14 +225,15 @@ internal sealed class VersionedSurface : IDisposable
         var edges = staged.ToDictionary(pair => pair.Key, pair => References(pair.Value).ToArray(),
             StringComparer.Ordinal);
         if (ComponentGraph.Check(edges, "root", SurfaceHost.MaxRenderDepth - 1,
-            complete: !policy.AllowDangling, allowOrphans: policy.AllowOrphans) is { } problem)
+            complete: !policy.AllowDangling, allowOrphans: policy.AllowOrphans,
+            maxExpandedNodes: ComponentGraph.MaxExpandedNodes) is { } problem)
         {
             var fallback = GraphFallback(problem, policy.Strict, allowFallback, _tree != null);
             initialDiagnostics!.Add(fallback);
         }
         if (initialDiagnostics is { Count: > 0 }) return ShowInertLayout(staged);
         if (changed.Count == 0) return null;
-        if (!Fits(staged, Data.Read("/")!)) return FaultCode.IntegrityError;
+        if (!Fits(staged, Data.Read("/")!, expansionLimit)) return FaultCode.IntegrityError;
         if (_tree != null && !_tree.DependsOn(changed))
         {
             _holes.Clear();
@@ -281,7 +293,7 @@ internal sealed class VersionedSurface : IDisposable
         _definitions = staged;
         IndexPendingSlots(next);
         committed = true;
-        Data.Admit = model => Fits(_definitions, model);
+        Data.Admit = model => Fits(_definitions, model, expansionLimit);
         if (_active) next.Activate();
         return null;
     }
@@ -501,9 +513,9 @@ internal sealed class VersionedSurface : IDisposable
         if (failures != null) throw new AggregateException(failures);
     }
 
-    private bool Fits(Dictionary<string, JsonObject> definitions, JsonNode model)
+    private bool Fits(Dictionary<string, JsonObject> definitions, JsonNode model, int expansionLimit)
     {
-        var remaining = SurfaceHost.MaxComponentsPerSurface;
+        var remaining = expansionLimit;
         bool Visit(string id, BindingScope scope)
         {
             if (--remaining < 0) return false;
