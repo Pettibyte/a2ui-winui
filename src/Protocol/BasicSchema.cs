@@ -162,6 +162,8 @@ internal sealed class BasicSchema(string? surfaceCatalog, Func<string, string, b
         if (schema["if"] is { } condition && Matches(condition, value) && !Matches(schema["then"]!, value)) return false;
         if (schema["format"] is JsonValue format && value?.GetValueKind() == JsonValueKind.String &&
             !ValidFormat(format.GetValue<string>(), value.GetValue<string>())) return false;
+        if (schema["pattern"] is JsonValue pattern && value?.GetValueKind() == JsonValueKind.String &&
+            Identifier.IsXidPattern(pattern.GetValue<string>()) && !ValidComponentId(value)) return false;
         switch (schema["type"]?.GetValue<string>())
         {
             case null: return true;

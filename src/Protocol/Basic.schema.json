@@ -1273,7 +1273,8 @@
       "$ref": "#/$defs/ComponentId"
     },
     "ComponentId": {
-      "type": "string"
+      "type": "string",
+      "pattern": "^[\\p{XID_Start}_][\\p{XID_Continue}]*$"
     },
     "CheckRule": {
       "type": "object",

@@ -38,6 +38,14 @@ native controls. No application singleton belongs in a component factory.
    events and accessibility to that lifetime. The host receives a stable
    root even when the first content arrives in a later message.
 
+### Component identifiers
+
+The v1.0 `ComponentId` contract uses the UAX #31 identifier profile. WinUI
+publishes the upstream pattern and evaluates that exact pattern with its
+rune-based XID tables. It does not pass the pattern to .NET regex. The rule
+covers component definitions and typed references. Legacy v0.8 schemas retain
+their existing behavior.
+
 ## Reuse without translation
 
 Extract a native helper when both versions need the same WinUI behavior.

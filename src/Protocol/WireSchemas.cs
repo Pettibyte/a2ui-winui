@@ -272,7 +272,12 @@ internal static class WireSchemas
         surface.Add("allowedParents", new JsonArray());
         document["$defs"] = new JsonObject
         {
-            ["ComponentId"] = Text("The unique identifier for a component, used for both definitions and references within the same surface."),
+            ["ComponentId"] = new JsonObject
+            {
+                ["type"] = "string",
+                ["description"] = "The unique identifier for a component, used for both definitions and references within the same surface.",
+                ["pattern"] = Identifier.XidPattern,
+            },
             ["CallId"] = Text("The unique identifier for a function call."),
             ["AccessibilityAttributes"] = Accessibility(),
             ["Extensions"] = extensions,

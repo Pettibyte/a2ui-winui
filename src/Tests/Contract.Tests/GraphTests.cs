@@ -75,7 +75,10 @@ public class GraphTests
         var fault = validator.AcceptBatch(messages, strict);
         Assert.NotNull(fault);
         Assert.Equal("VALIDATION_FAILED", fault.Code);
-        Assert.Equal($"Dangling reference: component references non-existent component '{child}'{suffix}", fault.Message);
+        if (child == "late'id")
+            Assert.Equal("Invalid slots", fault.Message);
+        else
+            Assert.Equal($"Dangling reference: component references non-existent component '{child}'{suffix}", fault.Message);
         slots.Clear();
         Assert.Null(validator.AcceptBatch(messages, strict));
     }

@@ -13,9 +13,9 @@ shipping how-to, see [Test a renderer extension](../../src/README.md#test-a-rend
 
 ## What 1.0 requires
 
-Use the pinned [protocol](https://github.com/a2ui-project/a2ui/blob/38458be65c3361420dc0b9e6cce7d8dd916a7ab2/specification/v1_0/docs/a2ui_protocol.md#the-component-catalog)
-and [JSON schemas](https://github.com/a2ui-project/a2ui/tree/38458be65c3361420dc0b9e6cce7d8dd916a7ab2/specification/v1_0/json).
-The [SDK architecture](https://github.com/a2ui-project/a2ui/blob/38458be65c3361420dc0b9e6cce7d8dd916a7ab2/specification/v1_0/docs/sdks_spec.md)
+Use the pinned [protocol](https://github.com/a2ui-project/a2ui/blob/64e7a9d541b549ea663b1bf57a92c2e36c04a9b1/specification/v1_0/docs/a2ui_protocol.md#the-component-catalog)
+and [JSON schemas](https://github.com/a2ui-project/a2ui/tree/64e7a9d541b549ea663b1bf57a92c2e36c04a9b1/specification/v1_0/json).
+The [SDK architecture](https://github.com/a2ui-project/a2ui/blob/64e7a9d541b549ea663b1bf57a92c2e36c04a9b1/specification/v1_0/docs/sdks_spec.md)
 separates validation and state from framework views. It does not prescribe
 C# visibility, a registration method or a plug-in loader.
 
@@ -26,12 +26,12 @@ C# visibility, a registration method or a plug-in loader.
 
 Follow the production renderers at the same pin:
 
-- On macOS and iOS, SwiftUI's [ComponentImplementation](https://github.com/a2ui-project/a2ui/blob/38458be65c3361420dc0b9e6cce7d8dd916a7ab2/swift/swiftui/Sources/A2UISwiftUI/ComponentImplementation.swift)
+- On macOS and iOS, SwiftUI's [ComponentImplementation](https://github.com/a2ui-project/a2ui/blob/64e7a9d541b549ea663b1bf57a92c2e36c04a9b1/swift/swiftui/Sources/A2UISwiftUI/ComponentImplementation.swift)
   pairs a schema and constraints with a main-actor builder. Core's
-  [NodeResolver](https://github.com/a2ui-project/a2ui/blob/38458be65c3361420dc0b9e6cce7d8dd916a7ab2/swift/core/Sources/A2UICore/Resolution/NodeResolver.swift)
+  [NodeResolver](https://github.com/a2ui-project/a2ui/blob/64e7a9d541b549ea663b1bf57a92c2e36c04a9b1/swift/core/Sources/A2UICore/Resolution/NodeResolver.swift)
   identifies typed references and creates scoped template instances.
-- On the web, [Catalog.derive and validationSchema](https://github.com/a2ui-project/a2ui/blob/38458be65c3361420dc0b9e6cce7d8dd916a7ab2/typescript/core/web_core/src/catalog/types.ts)
-  separate catalog composition from rendering. React's [view](https://github.com/a2ui-project/a2ui/blob/38458be65c3361420dc0b9e6cce7d8dd916a7ab2/typescript/renderers/react/src/react_component_implementation.ts)
+- On the web, [Catalog.derive and validationSchema](https://github.com/a2ui-project/a2ui/blob/64e7a9d541b549ea663b1bf57a92c2e36c04a9b1/typescript/core/web_core/src/catalog/types.ts)
+  separate catalog composition from rendering. React's [view](https://github.com/a2ui-project/a2ui/blob/64e7a9d541b549ea663b1bf57a92c2e36c04a9b1/typescript/renderers/react/src/react_component_implementation.ts)
   receives a node and `buildChild`. WinUI can supply mounted child views instead
   of exposing recursive construction.
 - On Flutter, `A2uiSurface` builds a `NodeResolver` over the Dart `SurfaceModel`;
@@ -302,7 +302,7 @@ Schema or A2UI requirements.
 
 ## Compatibility with reference renderers
 
-The comparison pin is [Google A2UI `38458be6`](https://github.com/a2ui-project/a2ui/tree/38458be65c3361420dc0b9e6cce7d8dd916a7ab2).
+The comparison pin is [Google A2UI `64e7a9d5`](https://github.com/a2ui-project/a2ui/tree/64e7a9d541b549ea663b1bf57a92c2e36c04a9b1).
 The Web, Flutter and Swift columns are source comparisons at that pin, not
 runs; WinUI results come from the standalone test suites. A difference from
 one renderer is not necessarily a protocol violation: compare like host
@@ -318,7 +318,7 @@ results rather than assuming the other renderers agree.
 | S3: item defaults in arrays and local references | Defaults apply before forwarding; rejected alternatives contribute nothing | `ForwardOnlyApplicableItemDefaultsAndPreserveNull` observes `[{"quantity":1},{"quantity":null}]` through a local reference. |
 | S4: child or text across applicable branches | Only successful branches contribute child slots and bindings | `OnlyMatchingVariantsContributeChildSlots` and `MountPlanKeepsEverySuccessButNeverAProbeOrFailedBinding` keep child order and omit probe and failed-binding annotations. |
 | B1: multi-selection order | References append in selection order | Native chips keep the selection sequence through list edits, dependent text and outbound context; reselecting appends. |
-| B2: `℘item` identifiers | Unicode 17.0.0 XID Start/Continue governs names | `WireAndExpressionsUseTheSameIdentifierProfile` checks IDs, extensions, function and argument names. Regenerate with `Tests/Conformance/generate_xid.py` and the pinned `DerivedCoreProperties.txt`. |
+| B2: `℘item` identifiers | Unicode 17.0.0 XID Start/Continue governs names | `WireAndExpressionsUseTheSameIdentifierProfile` checks IDs, extensions, function and argument names. The v1.0 common-types case and `UnicodeIdentifier` native card cover definitions and references. Regenerate with `Tests/Conformance/generate_xid.py` and the pinned `DerivedCoreProperties.txt`. |
 | B3: Image `variant: header` with `fit: contain` | An explicit fit is honored; `scaleDown` never enlarges | `ImageTests` verifies the full 48×12 image in a square header and both `scaleDown` directions. |
 | B5: `pluralize` with explicit `two` | Explicit zero, one and two precede locale categories | Russian, Polish and Japanese cases pass; omitting the exact form restores the locale result. |
 | B7: `formatNumber(1.23456)`, precision omitted | Web's decimal default: at most three fractional digits in en-US | `formatNumberTests`: `1.235` in en-US, `1,235` in de-DE, no padding for `1.2`; explicit `decimals` is kept. |

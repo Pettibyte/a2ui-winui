@@ -20,7 +20,16 @@ public sealed class HostCatalogTests
     public void WireAndExpressionsUseTheSameIdentifierProfile(string name, bool valid)
     {
         var basic = new BasicSchema(null, validateChildIds: true);
+        var common = new BasicSchema("common", (_, _) => true);
         Assert.Equal(valid, basic.Common("ComponentId", name));
+        foreach (var (id, expected) in new[]
+        {
+            ("root", true), ("user_card", true), ("userCard", true), ("_private", true), ("ünïcode", true),
+            ("user-card", false), ("1st_item", false), ("has space", false), ("root\n", false), ("", false),
+        })
+            Assert.Equal(expected, common.Common("ComponentId", id));
+        Assert.Equal(Identifier.XidPattern, WireSchemas.CommonTypes()["$defs"]!["ComponentId"]!["pattern"]!.GetValue<string>());
+        Assert.Equal(Identifier.XidPattern, BasicSchema.Builtin["types"]!["ComponentId"]!["pattern"]!.GetValue<string>());
         Assert.Equal(valid, basic.Common("Extensions", new JsonObject { [name] = true }));
         var expression = "${" + name + "(" + name + ": 1)}";
         if (valid) Assert.NotEmpty(ExpressionTemplate.Parse(expression));
@@ -406,8 +415,14 @@ public sealed class HostCatalogTests
         frame["heading"] = "bad-id";
         Assert.Throws<SurfaceFault>(() => surface.Normalize(frame, 0, false));
         frame["heading"] = "pending";
+        frame["body"] = new JsonArray("ünïcode");
+        surface.Normalize(frame, 0, false);
         frame["body"] = new JsonArray("");
         Assert.Throws<SurfaceFault>(() => surface.Normalize(frame, 0, false));
+        frame["body"] = new JsonArray("bad-id");
+        Assert.Throws<SurfaceFault>(() => surface.Normalize(frame, 0, false));
+        frame["body"] = Parse("""{"componentId":"ünïcode","path":"/rows"}""");
+        surface.Normalize(frame, 0, false);
         frame["body"] = Parse("""{"componentId":"1bad","path":"/rows"}""");
         Assert.Throws<SurfaceFault>(() => surface.Normalize(frame, 0, false));
     }

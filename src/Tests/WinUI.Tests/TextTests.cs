@@ -22,6 +22,7 @@ internal static class TextTests
         if (Environment.GetEnvironmentVariable("A2UI_CORPUS") is { Length: > 0 } corpus)
             await ReplayExamplesAsync(panel, corpus);
         await ReferenceAsync(panel);
+        await UnicodeIdentifier(panel);
         await MediaPolicyAsync(panel);
     }
 
@@ -227,6 +228,39 @@ internal static class TextTests
             var digest = System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file));
             NativeEvidence.Emit(new Receipt.Rendered(Path.GetFileName(file), Convert.ToHexStringLower(digest)));
         }
+    }
+
+    [CardTest("UnicodeIdentifier")]
+    internal static async Task UnicodeIdentifier(StackPanel panel)
+    {
+        using var router = CardHarness.Create(panel, "Text", A2UI.WinUI.Rendering.Renderers.Text.Factory,
+            new Dictionary<string, ComponentFactory>
+            {
+                ["Card"] = new(d => d["child"] is JsonValue, d => [d["child"]!.GetValue<string>()],
+                    (_, mount) => new Border { Child = mount.Children.Single().View }),
+            });
+        var errors = new List<string>();
+        VersionedSurface? current = null;
+        router.Rejected += fault => errors.Add(fault.Code);
+        router.VersionedCreated += surface => { current = surface; panel.Children.Add(surface.Root); };
+        router.SurfaceDeleted += (_, id) =>
+        {
+            if (current?.Id == id) { panel.Children.Remove(current.Root); current = null; }
+        };
+        router.PushFixture("""{"version":"1.0","createSurface":{"surfaceId":"unicode","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","components":[{"id":"root","component":"Card","child":"ünïcode"},{"id":"ünïcode","component":"Text","text":"before"}]}}""");
+        await Task.Yield();
+        var original = current ?? throw new InvalidOperationException("No Unicode surface");
+        var card = (Border)((Border)original.Root).Child;
+        var text = (TextBlock)card.Child;
+        Check(text.Text == "before", "Unicode component ID mounts");
+        router.Push("""{"version":"1.0","updateComponents":{"surfaceId":"unicode","components":[{"id":"bad-id","component":"Text","text":"after"}]}}""");
+        await Task.Yield();
+        Check(errors.SequenceEqual(["VALIDATION_FAILED"]) && text.Text == "before" && ReferenceEquals(card.Child, text), "invalid ID preserves the prior view");
+        router.Push("""{"version":"1.0","updateComponents":{"surfaceId":"unicode","components":[{"id":"ünïcode","component":"Text","text":"after"}]}}""");
+        await Task.Yield();
+        Check(errors.Count == 1 && text.Text == "after", "Unicode update remains usable");
+        router.ResetAll();
+        Check(panel.Children.Count == 0, "Unicode surface cleanup");
     }
 
     private static async Task CheckRenderedAsync(TextBlock text, string expected)

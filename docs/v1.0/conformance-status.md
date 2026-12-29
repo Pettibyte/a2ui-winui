@@ -5,7 +5,7 @@
 ## Scope and method
 
 This report covers only v1.0 support. It uses upstream revision
-`38458be65c3361420dc0b9e6cce7d8dd916a7ab2`.
+`64e7a9d541b549ea663b1bf57a92c2e36c04a9b1`.
 
 The disposition column shows `supported/applicable (percent)`.
 Applicable cases have protocol `1.0` or `shared`.
@@ -25,8 +25,8 @@ execution results are recorded separately below.
 
 | Measure | Result |
 | --- | ---: |
-| Applicable v1.0 and shared cases | 733 |
-| Supported full-credit cases | 731 (99.7%) |
+| Applicable v1.0 and shared cases | 734 |
+| Supported full-credit cases | 732 (99.7%) |
 | Intentional differences | 2 |
 | v0.9.x cases outside scope | 248 |
 | v0.8-classified cases excluded from this report | 41 |
@@ -44,7 +44,7 @@ Paths are relative to `../a2ui/conformance/`. `C` means the contract runner and 
 | `core/agent_function_routing.yaml` | 42/42 (100%); 42 M | 1 | Fallback routing to agents, catalog selection, pending values, responses, errors, caching, cancellation, and activation |
 | `core/agent_to_renderer.yaml` | 1/1 (100%); 1 C | 2 | Generated agent-to-renderer schemas compared with published schemas |
 | `core/catalog.yaml` | 54/54 (100%); 54 C | 21 | Catalog loading, serialization, round trips, validation schemas, derivation, published-catalog equivalence, and custom identifiers |
-| `core/common_types.yaml` | 13/13 (100%); 13 C | 10 | Generated common-type schemas and validation of common-type values |
+| `core/common_types.yaml` | 14/14 (100%); 14 C | 10 | Generated common-type schemas and validation of common-type values, including Unicode component identifiers |
 | `core/composition_constraints.yaml` | 10/10 (100%); 10 M | 0 | Allowed and disallowed parent and child composition, surface parents, and partial updates |
 | `core/data_context.yaml` | N/A | 11 | Scoped relative, nested, empty, dot, and absolute JSON Pointer resolution |
 | `core/data_deletion.yaml` | 7/7 (100%); 7 C | 0 | Deleting data-model paths with `null`, including child and sibling deletion behavior |
@@ -146,11 +146,27 @@ Upstream harness self-tests and `conformance/features.yaml` are also outside thi
 
 ## Separate v1.0 schema validations
 
-The upstream schema corpus contains 184 validations across 18 data files. It is not part of the 733-case behavioral denominator. The raw files are imported for provenance, but the WinUI suite does not execute them. This report does not claim WinUI schema conformance for those validations.
+The upstream schema corpus contains 184 validations across 18 data files. It is not part of the 734-case behavioral denominator. The raw files are imported for provenance, but the WinUI suite does not execute them. This report does not claim WinUI schema conformance for those validations.
 
 ## Execution and process
 
 The [conformance process](conformance.md) describes imports, runners, receipts, and reproduction. The [documentation home](../README.md) links to this report.
+
+### Unicode identifier conformance at `64e7a9d5`
+
+The offline run passed 791 tests and the expanded run passed 1,341.
+The integrated comparison passed 773 cases including 41 legacy cases
+excluded from the v1.0 summary. All 14 applicable common-type cases passed.
+The foundation report contained 630 whole cases, 115 shared observations,
+and 43 rendered examples. Integrated gaps were `[]` and missing Phase 1B
+receipts were `{}`. Strict comparison exited 1 for the two intentional
+differences above.
+
+The full native runner exited 0 with fresh receipts. Mode and rejection
+controls passed. The full solution build had zero warnings and errors.
+Package build/pack and content inspection passed. Upstream Direct JSON and
+Express transcript verification passed with Python 3.13. The separate upstream
+schema runner was not run because Yarn and Ajv are unavailable.
 
 ### URL security follow-up at `38458be6`
 

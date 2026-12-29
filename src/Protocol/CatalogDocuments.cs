@@ -52,6 +52,8 @@ internal static class CatalogDocuments
             }
         }
         Bundle(document, definitions);
+        if (schema.Version != ProtocolVersions.V1 && definitions["ComponentId"] is JsonObject componentId)
+            componentId.Remove("pattern");
         return document;
     }
 

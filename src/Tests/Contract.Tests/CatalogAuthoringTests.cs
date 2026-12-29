@@ -97,6 +97,14 @@ public sealed class CatalogAuthoringTests
         Assert.Equal(["c", "d", "a", "a"], factory.References(def));
         var number = surface.Normalize(Parse("""{"id":"root","component":"Panel","footer":1}"""), 0, false);
         Assert.Empty(native.Resolve(number, "test")!.References(number));
+
+        var xid = new JsonObject { ["type"] = "string", ["pattern"] = Identifier.XidPattern };
+        var authored = catalog.ToJson();
+        authored["$defs"] ??= new JsonObject();
+        authored["$defs"]!["ComponentId"] = xid;
+        var hostSchema = HostCatalogDocument.Read(authored);
+        Assert.True(hostSchema.Matches(xid, "ünïcode", new BasicSchema(null)));
+        Assert.False(hostSchema.Matches(xid, "bad-id", new BasicSchema(null)));
     }
 
     [Fact]

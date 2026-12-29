@@ -285,8 +285,16 @@ internal sealed class CatalogSchema
             if (part["anyOf"] is JsonArray any && (slots == null && defaults == null && evaluated == null ? !any.Any(Variant) : any.Count(Variant) == 0)) return false;
             if (part["oneOf"] is JsonArray one && one.Count(Variant) != 1) return false;
             if (!assertions.Accepts(part, data)) return false;
-            if (part["pattern"] is JsonValue pattern && data?.GetValueKind() == JsonValueKind.String &&
-                !Regex.IsMatch(data.GetValue<string>(), pattern.GetValue<string>(), RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(100))) return false;
+            if (part["pattern"] is JsonValue pattern && data?.GetValueKind() == JsonValueKind.String)
+            {
+                var expression = pattern.GetValue<string>();
+                var text = data.GetValue<string>();
+                if (Identifier.IsXidPattern(expression))
+                {
+                    if (!Identifier.Valid(text)) return false;
+                }
+                else if (!Regex.IsMatch(text, expression, RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(100))) return false;
+            }
             if (part["format"] is JsonValue format && data?.GetValueKind() == JsonValueKind.String &&
                 !skipUriFormat && !BasicSchema.ValidFormat(format.GetValue<string>(), data.GetValue<string>())) return false;
             if (data is JsonArray items && part["items"] is { } itemSchema)

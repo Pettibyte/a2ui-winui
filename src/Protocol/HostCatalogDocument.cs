@@ -368,10 +368,13 @@ internal static class HostCatalogDocument
                     break;
                 case "pattern":
                     if (value is not JsonValue pattern || !pattern.TryGetValue<string>(out var expression)) throw Invalid($"{path}/pattern must be a string.");
-                    try { _ = new Regex(expression, RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(100)); }
-                    catch (Exception error) when (error is ArgumentException or NotSupportedException)
+                    if (!Identifier.IsXidPattern(expression))
                     {
-                        throw Invalid($"{path}/pattern is invalid or unsupported.");
+                        try { _ = new Regex(expression, RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(100)); }
+                        catch (Exception error) when (error is ArgumentException or NotSupportedException)
+                        {
+                            throw Invalid($"{path}/pattern is invalid or unsupported.");
+                        }
                     }
                     break;
                 case "multipleOf":
