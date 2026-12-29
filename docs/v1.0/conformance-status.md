@@ -13,7 +13,7 @@ Supported cases have a full-credit disposition in the documented baseline.
 Differences are not supported cases.
 The v0.9.x column counts `v0.9` and `v0.9.1` cases.
 `N/A` means that a suite has no applicable v1.0 or shared cases.
-Percentages are rounded to whole percent.
+Percentages below 100% that would round to 100% use one decimal place.
 
 All 41 v0.8-classified cases in the imported behavioral inventory are excluded
 from the v1.0 tables. The two v0.8-only suites,
@@ -26,7 +26,7 @@ execution results are recorded separately below.
 | Measure | Result |
 | --- | ---: |
 | Applicable v1.0 and shared cases | 733 |
-| Supported full-credit cases | 731 (100%) |
+| Supported full-credit cases | 731 (99.7%) |
 | Intentional differences | 2 |
 | v0.9.x cases outside scope | 248 |
 | v0.8-classified cases excluded from this report | 41 |
@@ -83,7 +83,7 @@ Paths are relative to `../a2ui/conformance/`. `C` means the contract runner and 
 
 ## Intentional differences
 
-The two differences are not counted as supported upstream passes. Each has a separate WinUI safety check.
+Each of the two intentional differences has a separate WinUI safety check and receives no upstream pass credit.
 
 | Suite and case | Difference | WinUI safety behavior |
 | --- | --- | --- |
@@ -152,7 +152,15 @@ The upstream schema corpus contains 184 validations across 18 data files. It is 
 
 The [conformance process](conformance.md) describes imports, runners, receipts, and reproduction. The [documentation home](../README.md) links to this report.
 
-### Candidate verification at `38458be6`
+### URL security follow-up at `38458be6`
+
+The offline run passed 791 tests and the expanded run passed 1,340.
+The integrated comparison passed 772 cases including 41 legacy cases
+excluded from the v1.0 summary. All 45 applicable URL policy cases passed.
+The foundation and integrated reports showed no missing evidence. Strict
+comparison exited 1 for the two intentional differences above.
+
+### Historical verification at `38458be6` before the URL security follow-up
 
 - Offline: 789 passed, including production guards.
 - Expanded: 1,338 passed; report, baseline, and mode/rejection checks passed.

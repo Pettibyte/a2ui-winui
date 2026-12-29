@@ -106,6 +106,15 @@ verify current activation of the originating control and approve the URL.
 Focus, a remote call and a nested expression are not physical gestures.
 Do not replay an action when a check or permission changes.
 
+The default `openUrl` callback now accepts `mailto:` and `tel:` alongside
+HTTP and HTTPS. The default router also resolves relative links against
+`VersionOneHost.LinkBase` when supplied. Explicit policies require a
+navigation opt-in for relative links. A host allowlist only filters HTTP(S)
+destinations. To disable email or telephone links, reject those schemes in
+your policy or return `false` from `OpenUrl` before launching a handler.
+A policy rejection produces local `URL_BLOCKED` and a redacted
+`EXECUTION_ERROR` for the peer.
+
 Before forwarding an agent function call, WinUI validates the resolved
 arguments and fills absent optional fields with declared defaults. This
 includes objects in arrays and properties reached through local references

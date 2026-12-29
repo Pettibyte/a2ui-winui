@@ -757,3 +757,5 @@
 {"count":1,"id":"fa56d36e-213d-86ec-eddf-fb392f76944c","name":"A2UI.Tests.UrlSecurityPolicyTests.BaselineRejectsSchemesUnsafeCharactersAndAmbiguousAuthorities"}
 {"count":1,"id":"fa79cdd0-8395-4cd2-c39f-287bac8f4ece","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"127.1\", valid: False)"}
 {"count":1,"id":"fc68b1dd-512f-8c9b-86e1-095427309fbe","name":"A2UI.Tests.UrlSecurityPolicyTests.PermissiveBaselineMatchesDirectPolicyCases"}
+{"count":1,"id":"01528090-4431-1e13-82af-0310e58ba061","name":"A2UI.Tests.UrlSecurityPolicyTests.AdditionalPropertiesAppliesIndependentlyAcrossAllOfBranches"}
+{"count":1,"id":"74b2cde3-5352-56df-8673-e065f7e2c8d5","name":"A2UI.Tests.MediaPolicyTests.InlineSvgRequiresAnExactApprovedMediaType"}

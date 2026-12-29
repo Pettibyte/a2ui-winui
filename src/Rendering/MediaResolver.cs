@@ -206,15 +206,18 @@ public sealed class MediaResolver : IDisposable
         return null;
     }
 
+    private static string MediaType(string header)
+    {
+        var end = header.IndexOf(';');
+        return end < 0 ? header : header[..end];
+    }
+
     private static bool IsSafeDataImage(string url)
     {
         var comma = url.IndexOf(',');
         if (comma < 0) return false;
         var header = url.Substring(5, comma - 5).ToLowerInvariant();
-        if (!(header.StartsWith("image/png")
-              || header.StartsWith("image/jpeg")
-              || header.StartsWith("image/webp")
-              || header.StartsWith("image/svg+xml")))
+        if (MediaType(header) is not ("image/png" or "image/jpeg" or "image/webp" or "image/svg+xml"))
             return false;
         // SVG data: URLs are commonly transmitted as percent-encoded UTF-8 (utf8 / charset=utf-8) rather than base64.
         // The size cap still applies — measure against the worst-case decoded size of the payload portion.
@@ -260,12 +263,18 @@ public sealed class MediaResolver : IDisposable
         try
         {
             byte[] bytes;
-            bool mimeIsSvg;
+            bool decodeSvg;
             if (url.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
             {
-                if (!TryDecodeDataUrl(url, out bytes, out mimeIsSvg))
+                if (!TryDecodeDataUrl(url, out bytes, out decodeSvg))
                 {
                     _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] data: image decode failed");
+                    return null;
+                }
+                // Only the exact, policy-approved SVG data type may select the SVG decoder.
+                if (!decodeSvg && LooksLikeSvg(bytes))
+                {
+                    _logger?.Invoke(A2UILogLevel.Warning, "[A2UI] Image blocked: MediaDataImageTypeMismatch");
                     return null;
                 }
                 if (bytes.LongLength > DataUrlMaxBytes)
@@ -281,11 +290,11 @@ public sealed class MediaResolver : IDisposable
                 if (fetched is null) return null;
                 bytes = fetched.Value.Bytes;
                 var ct = fetched.Value.ContentType;
-                mimeIsSvg = ct != null && ct.StartsWith("image/svg+xml", StringComparison.OrdinalIgnoreCase);
+                // Keep signature detection for remote images with incorrect server metadata.
+                decodeSvg = string.Equals(ct, "image/svg+xml", StringComparison.OrdinalIgnoreCase) || LooksLikeSvg(bytes);
             }
 
-            // Content-Type is the strong signal; signature sniff is the fallback for servers/agents that mislabel.
-            if (mimeIsSvg || LooksLikeSvg(bytes))
+            if (decodeSvg)
                 return await SvgFromBytesAsync(bytes, cancellationToken).ConfigureAwait(false);
             return await BitmapFromBytes(bytes).ConfigureAwait(false);
         }
@@ -304,7 +313,7 @@ public sealed class MediaResolver : IDisposable
         var comma = url.IndexOf(',');
         if (comma < 0) return false;
         var header = url.Substring(5, comma - 5);
-        mimeIsSvg = header.StartsWith("image/svg+xml", StringComparison.OrdinalIgnoreCase);
+        mimeIsSvg = MediaType(header).Equals("image/svg+xml", StringComparison.OrdinalIgnoreCase);
         var payload = url.Substring(comma + 1);
         if (header.Contains(";base64", StringComparison.OrdinalIgnoreCase))
         {

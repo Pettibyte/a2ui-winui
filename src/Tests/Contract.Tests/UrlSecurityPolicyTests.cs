@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Nodes;
 using A2UI.WinUI.Rendering;
 using Xunit;
 
@@ -8,10 +9,38 @@ namespace A2UI.Tests;
 public sealed class UrlSecurityPolicyTests
 {
     [Fact]
+    public void AdditionalPropertiesAppliesIndependentlyAcrossAllOfBranches()
+    {
+        var schema = JsonNode.Parse("""
+            {"properties":{"options":{"allOf":[
+              {"properties":{"src":{"type":"string"}}},
+              {"additionalProperties":{"type":"string","x-a2ui-url-context":"media"}}
+            ]}}}
+            """)!.AsObject();
+        var plan = UrlResolutionPlan.Create(schema, new(), "options")!;
+        var policy = new AllowlistUrlSecurityPolicy(media: ["allowed.example"]);
+        var checks = 0;
+        var rejected = new List<string>();
+        var result = plan.Apply(new JsonObject
+        {
+            ["src"] = "https://blocked.example/a",
+            ["other"] = "https://allowed.example/b",
+        }, (url, context) => { checks++; return policy.Apply(url, context); },
+            (_, redacted) => rejected.Add(redacted));
+        Assert.Equal(2, checks);
+        Assert.Equal("https://blocked.example", Assert.Single(rejected));
+        Assert.True(result!.AsObject().ContainsKey("src"));
+        Assert.Null(result["src"]);
+        Assert.Equal("https://allowed.example/b", (string?)result["other"]);
+    }
+
+    [Fact]
     public void PermissiveBaselineMatchesDirectPolicyCases()
     {
         var policy = new PermissiveUrlSecurityPolicy();
         CheckCases(policy,
+            ("https://example.org/\U000E0001", UrlContext.Media, null),
+            ("https://example.org/\U0001F600", UrlContext.Media, "https://example.org/\U0001F600"),
             ("https://cdn.example.com/a.png", UrlContext.Media, "https://cdn.example.com/a.png"),
             ("http://cdn.example.com/a.png", UrlContext.Media, "http://cdn.example.com/a.png"),
             ("HTTPS://CDN.EXAMPLE.COM/a.png", UrlContext.Media, "HTTPS://CDN.EXAMPLE.COM/a.png"),

@@ -41,9 +41,33 @@ internal sealed class ActionTests : IVersionOnePeer
             return null;
         });
 
+    private static void EvaluateOpenUrl(JsonNode test, UrlSecurityPolicy policy)
+    {
+        var address = (string)test["args"]!["url"]!;
+        var opened = new List<Uri>();
+        var info = new UrlCheckInfo { CatalogId = NativeCatalog.Basic, FunctionName = "openUrl", PropertyName = "url" };
+        try
+        {
+            var result = OpenUrlFunction.Invoke(address, policy, info, null,
+                uri => { opened.Add(uri); return true; }, CancellationToken.None);
+            Check(test["expectError"] == null && result.Succeeded &&
+                JsonNode.DeepEquals(test["expect"], result.Value) && opened.Single() == new Uri(address), "link result");
+        }
+        catch (OpenUrlBlockedException blocked)
+        {
+            Check((string?)test["expectError"]?["category"] == "ExpressionError" &&
+                opened.Count == 0 && blocked.Message == $"URL blocked: {UrlSecurityPolicy.Redact(address)}", "invalid scheme");
+        }
+    }
+
     private async Task ReplayAsync(JsonNode test)
     {
         var catalog = NativeCatalog.Create(new(), [BasicCatalog.V1], null);
+        if ((string?)test["action"] == "evaluate_function" && (string?)test["function"] == "openUrl")
+        {
+            EvaluateOpenUrl(test, catalog.UrlPolicy);
+            return;
+        }
         RegisterCounter(catalog);
         catalog.RegisterAction(NativeCatalog.Basic, "failingAction", (_, _) => throw new InvalidOperationException("private"));
         using var surface = new SurfaceContext((string?)test["surfaceId"] ?? "surface", NativeCatalog.Basic, new(test["dataModel"] as JsonObject), false);
@@ -53,7 +77,7 @@ internal sealed class ActionTests : IVersionOnePeer
         using var session = new VersionOneSession(new()
         {
             Peer = this, AllowDisclosure = (_, _) => true,
-            HasUserActivation = control => control == source && (test["function"] != null || (bool?)test["userActivation"] == true),
+            HasUserActivation = control => control == source && (bool?)test["userActivation"] == true,
             OpenUrl = url => { opened.Add(url); return true; },
         }, run => { run(); return true; }, () => [surface]);
         session.EvaluationFailed += (code, _) => local.Add(code);
@@ -61,15 +85,6 @@ internal sealed class ActionTests : IVersionOnePeer
         var path = (string?)test["scope"] ?? "/";
         var scope = new BindingScope(path, int.TryParse(path.Split('/')[^1], out var index) ? index : null);
         var actions = new SurfaceActions(id, surface, scope, catalog, session);
-        if ((string?)test["function"] == "openUrl")
-        {
-            var call = new JsonObject { ["@call"] = "openUrl", ["args"] = test["args"]!.DeepClone() };
-            var accepted = await actions.InvokeFunctionAsync(new JsonObject { ["functionCall"] = call }, source, surface.Token);
-            Check(_sent.Count == 0 && accepted == (test["expectError"] == null), "link result");
-            if (accepted) Check(test["expect"] == null && local.Count == 0 && opened.Single() == new Uri((string)test["args"]!["url"]!), "link target");
-            else Check(opened.Count == 0 && local.Single() == "EXPRESSION_ERROR" && (string?)test["expectError"]!["category"] == "ExpressionError", "invalid scheme");
-            return;
-        }
         bool success = await actions.InvokeAsync(test["actionPayload"]!.AsObject(), source, surface.Token, test["metadata"] as JsonObject);
         Check(success == (test["expectError"] == null), "dispatch result");
         if (test["expectDataModel"] is { } model) Check(JsonNode.DeepEquals(model, surface.Data.Read("/")), "model");

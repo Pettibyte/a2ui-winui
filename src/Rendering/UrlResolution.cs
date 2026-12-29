@@ -168,13 +168,12 @@ internal sealed class UrlResolutionPlan
             foreach (var (name, child) in obj)
             {
                 var propertyNodes = new List<Node>();
-                var additional = new List<Node>();
                 foreach (var node in nodes)
                 {
                     if (node.Properties.TryGetValue(name, out var property)) propertyNodes.Add(property);
-                    else if (node.Additional != null) additional.Add(node.Additional);
+                    // additionalProperties applies independently in each schema branch.
+                    else if (node.Additional != null) propertyNodes.Add(node.Additional);
                 }
-                if (propertyNodes.Count == 0) propertyNodes.AddRange(additional);
                 result[name] = propertyNodes.Count == 0 || child == null
                     ? child?.DeepClone()
                     : ApplyNodes(propertyNodes, child, inherited, sanitize, blocked, new());

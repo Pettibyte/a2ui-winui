@@ -847,10 +847,10 @@ internal static class UrlSecurityPolicyInternals
 
     private static bool HasUnsafeCharacters(string url)
     {
-        foreach (var c in url)
+        foreach (var rune in url.EnumerateRunes())
         {
-            if (c == '\\' || c <= 0x20 || (c >= 0x7f && c <= 0x9f) ||
-                char.IsWhiteSpace(c) || CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.Format)
+            if (rune.Value == '\\' || Rune.IsControl(rune) || Rune.IsWhiteSpace(rune) ||
+                Rune.GetUnicodeCategory(rune) == UnicodeCategory.Format)
             {
                 return true;
             }

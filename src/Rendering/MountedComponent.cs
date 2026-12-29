@@ -64,7 +64,7 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     internal bool WriteProperty(string name, JsonNode? value) => Writable(name) && Write(_paths[name], value);
 
     private readonly Dictionary<string, Action<JsonNode?>> _literals = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _reportedUrlBlocks = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _lastBlockedUrls = new(StringComparer.Ordinal);
     private readonly List<string> _stagedUrlWarnings = [];
 
     internal void SetMetadata(JsonObject? metadata)
@@ -396,9 +396,9 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     private void ReportUrlBlocked(string name, string raw, string redacted)
     {
         if (session == null) return;
-        // The raw value is used only as an in-memory deduplication key; it is never logged.
-        var key = $"{SourceCatalogId}|{DefinitionId}|{name}|{raw}";
-        if (!_reportedUrlBlocks.Add(key)) return;
+        // Keep only the latest rejection per property on this occurrence.
+        if (_lastBlockedUrls.TryGetValue(name, out var previous) && previous == raw) return;
+        _lastBlockedUrls[name] = raw;
         if (_active) session.LocalWarning(surface.Id, FaultCode.UrlBlocked, redacted);
         else _stagedUrlWarnings.Add(redacted);
     }

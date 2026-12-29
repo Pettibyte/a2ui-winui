@@ -19,10 +19,9 @@ that understands a version does not establish that a Gateway speaks it.
 ## Conformance
 
 For conformance reporting, this library targets v1.0 only.
-It covers 731 of 733 applicable v1.0 and shared cases (100% when rounded to
-whole percent). Rendering, catalogs, expressions, functions, validation, URL
-security, and end-to-end scenarios are included. Two intentional differences
-remain documented.
+It covers 731 of 733 applicable v1.0 and shared cases (99.7%). Rendering,
+catalogs, expressions, functions, validation, URL security, and end-to-end
+scenarios are included. Two intentional differences remain documented.
 V0.9.x, agent SDK, inference compiler, and transport extension suites are
 outside the current support scope.
 See [the v1.0 conformance status](v1.0/conformance-status.md) for details.

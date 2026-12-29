@@ -7,6 +7,42 @@ using Microsoft.UI.Xaml.Controls;
 
 internal static class UrlSecurityTests
 {
+    internal static void CheckHostProperties(StackPanel panel)
+    {
+        var options = JsonNode.Parse("""
+            {"type":"object","allOf":[
+              {"properties":{"src":{"type":"string"}}},
+              {"additionalProperties":{"type":"string","x-a2ui-url-context":"media"}}
+            ]}
+            """)!.AsObject();
+        var schema = ComponentSchema.Object([new Property("options", options)]);
+        var observed = new List<JsonNode?>();
+        var warnings = new List<SurfaceWarning>();
+        var catalog = new Catalog("https://example.org/catalog", [new ComponentImplementation("Photo", schema, node =>
+        {
+            node.Props.Observe("options", observed.Add);
+            return new Border();
+        })]);
+        using var router = A2UIRouter.CreateWithPolicy(panel.DispatcherQueue, new AllowlistUrlSecurityPolicy());
+        router.EnableVersionOne(new() { Catalogs = [catalog, BasicCatalog.V1], Warning = warnings.Add });
+        router.Push("""
+            {"version":"1.0","createSurface":{"surfaceId":"photo","catalogId":"https://example.org/catalog","components":[{"id":"root","component":"Photo","options":{"src":"https://blocked.example/private"}}]}}
+            """);
+        Check(observed.Single() is JsonObject obj && obj.ContainsKey("src") && obj["src"] == null &&
+            warnings.Single().Code == "URL_BLOCKED", "composed schema must protect host properties");
+
+        warnings.Clear();
+        router.Push($$$"""
+            {"version":"1.0","createSurface":{"surfaceId":"image","catalogId":"{{{NativeCatalog.Basic}}}","dataModel":{"url":"https://a.example/private"},"components":[{"id":"root","component":"Image","url":{"@path":"/url"}}]}}
+            """);
+        foreach (var host in new[] { "a", "b", "a" })
+            router.Push($$$"""
+                {"version":"1.0","updateDataModel":{"surfaceId":"image","path":"/url","value":"https://{{{host}}}.example/private"}}
+                """);
+        Check(warnings.Select(w => w.Message).SequenceEqual(["https://a.example", "https://b.example", "https://a.example"]),
+            "only the most recent URL rejection is deduplicated");
+    }
+
     internal static async Task RunAsync(StackPanel panel, string corpus)
     {
         var rows = Read(corpus, "urlSecurity.json").AsArray();
@@ -203,9 +239,13 @@ internal static class UrlSecurityTests
                 if (expected["openedUrls"] is JsonArray opened)
                     Check(opened.Select(Text).SequenceEqual(_opened), "opened URLs");
                 if (expected["errors"] is JsonArray errors) VerifyErrors(errors);
-                if (errorsHasUrlBlocked(expected["errors"])) 
-                    Check(_sent.Any(envelope => (string?)envelope["error"]?["code"] == "EXECUTION_ERROR"),
-                        "blocked openUrl was not forwarded as EXECUTION_ERROR");
+                if (errorsHasUrlBlocked(expected["errors"]))
+                {
+                    var local = _localErrors.Single(error => error.Code == "URL_BLOCKED");
+                    var peer = _sent.Single()["error"];
+                    Check((string?)peer?["code"] == "EXECUTION_ERROR" && (string?)peer?["message"] == local.Message,
+                        "blocked openUrl must forward the redacted message as EXECUTION_ERROR");
+                }
             }
         }
 

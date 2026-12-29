@@ -337,7 +337,9 @@ policies.
 For the shared media, navigation and embed URL contexts, use
 `A2UIRouter.CreateWithPolicy` with `PermissiveUrlSecurityPolicy` or
 `AllowlistUrlSecurityPolicy`. The policy is applied to final bound values and
-to `openUrl`; blocked component URLs produce local `URL_BLOCKED` warnings
+to `openUrl`. The default [navigation callback](data-and-actions.md) now
+accepts `mailto:` and `tel:` in addition to HTTP(S). Host lists do not
+restrict these two schemes. Blocked component URLs produce local `URL_BLOCKED` warnings
 through `VersionOneHost.Warning`, never a peer warning message. Native media
 keeps the additional Windows safety checks described above. See
 [specs/conformance-urlsecurity.md](../../specs/conformance-urlsecurity.md).

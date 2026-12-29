@@ -115,11 +115,26 @@ leave remote playback disabled.
 Catalog `x-a2ui-url-context` annotations are enforced after expression
 resolution, including nested arrays and data-bound changes. The shared
 permissive/allowlist policy also covers navigation and embed contexts and
-redacts blocked URLs. A policy-approved rewrite is checked only at the
+redacts blocked URLs. Each mounted property remembers only its most recent
+rejection to suppress repeated warnings. Inline SVG requires an explicit
+`image/svg+xml` opt-in and an exact media type match. Signature detection
+can select the SVG decoder only for remote images. A policy-approved rewrite is checked only at the
 baseline boundary, not against the original host list a second time. WinUI
 retains its stricter native transport boundary: default remote-media denial,
 absolute HTTPS playback, DNS pinning, redirect rejection, and bounded SVG
 decoding. These differences are recorded in [conformance gaps](conformance-gaps.md#3-native-url-transport-boundary).
+
+### Navigation
+
+The Basic `openUrl` function checks the resolved address against the navigation
+policy and passes only an approved URI to the host callback. A blocked address
+raises a typed expression error containing the redacted URL. The direct function
+fixtures exercise this implementation with a recording callback.
+
+For surface actions, `SurfaceActions` verifies user activation before invoking
+the function. It maps a blocked expression to local `URL_BLOCKED` and forwards
+the same redacted message as `EXECUTION_ERROR`. Ordinary expressions and
+inbound agent calls cannot invoke the built-in to bypass activation.
 
 ## Distribution
 

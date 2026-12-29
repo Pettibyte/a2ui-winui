@@ -78,12 +78,8 @@ internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingS
         CancellationToken cancellation, JsonObject? metadata = null) =>
         (await InvokeWithResultAsync(action, source, cancellation, metadata)).Succeeded;
 
-    internal async Task<bool> InvokeFunctionAsync(JsonObject action, FrameworkElement source,
-        CancellationToken cancellation, JsonObject? metadata = null) =>
-        (await InvokeWithResultAsync(action, source, cancellation, metadata, directFunction: true)).Succeeded;
-
     internal async Task<ComponentActionResult> InvokeWithResultAsync(JsonObject action, FrameworkElement source,
-        CancellationToken cancellation, JsonObject? metadata, bool directFunction = false)
+        CancellationToken cancellation, JsonObject? metadata)
     {
         if (cancellation.IsCancellationRequested) return Cancelled;
         ComponentActionResult Reject(string message, FaultCode outboundCode = FaultCode.InvalidAction,
@@ -165,31 +161,23 @@ internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingS
                 }
                 if (session.Host.HasUserActivation?.Invoke(source) != true)
                     return Reject("openUrl requires user activation.", FaultCode.ExpressionError);
-                var approved = catalog.UrlPolicy.Apply(address, UrlContext.Navigation, new UrlCheckInfo
+                var info = new UrlCheckInfo
                 {
                     SurfaceId = surface.Id,
                     CatalogId = selected,
                     ComponentId = id,
                     FunctionName = fn,
                     PropertyName = "url",
-                });
-                if (approved == null)
+                };
+                try
                 {
-                    if (directFunction)
-                    {
-                        session.LocalError(FaultCode.ExpressionError, "Invalid openUrl argument.");
-                        return Failed();
-                    }
-                    return Reject($"URL blocked: {UrlSecurityPolicy.Redact(address)}",
-                        FaultCode.ExecutionError, FaultCode.UrlBlocked);
+                    return OpenUrlFunction.Invoke(address, catalog.UrlPolicy, info, session.Host.LinkBase,
+                        session.Host.OpenUrl, cancellation);
                 }
-                if (!TryLink(session.Host.LinkBase, approved, out var link))
+                catch (OpenUrlBlockedException blocked)
                 {
-                    session.LocalError(FaultCode.ExpressionError, "Invalid openUrl argument.");
-                    return Failed();
+                    return Reject(blocked.Message, FaultCode.ExecutionError, FaultCode.UrlBlocked);
                 }
-                if (cancellation.IsCancellationRequested) return Cancelled;
-                return session.Host.OpenUrl?.Invoke(link!) == true ? new(ComponentActionStatus.Succeeded) : Failed();
             }
             var answer = await evaluator.ResolveAsync(call);
             cancellation.ThrowIfCancellationRequested();
@@ -216,22 +204,5 @@ internal sealed class SurfaceActions(string id, SurfaceContext surface, BindingS
             if (!cancellation.IsCancellationRequested) session.Report(surface.Id, FaultCode.ExecutionError);
             return cancellation.IsCancellationRequested ? Cancelled : Failed(DiagnosticReason.HostFailure);
         }
-    }
-
-    internal static bool TryLink(Uri? baseUri, string address, out Uri? result)
-    {
-        result = null;
-        if (string.IsNullOrWhiteSpace(address) || address.Any(char.IsControl) || address.Contains('\\')) return false;
-        if (!Uri.TryCreate(address, UriKind.RelativeOrAbsolute, out var uri)) return false;
-        if (!uri.IsAbsoluteUri)
-        {
-            if (baseUri == null) return false;
-            if (!Uri.TryCreate(baseUri, address, out uri)) return false;
-        }
-        if (uri.IsAbsoluteUri && uri.Scheme is not ("http" or "https" or "mailto" or "tel")) return false;
-        if (uri.IsAbsoluteUri && (uri.Scheme is "http" or "https") &&
-            (uri.Host.Length == 0 || uri.UserInfo.Length != 0)) return false;
-        result = uri;
-        return true;
     }
 }

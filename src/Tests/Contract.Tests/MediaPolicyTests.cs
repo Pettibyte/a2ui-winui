@@ -12,6 +12,24 @@ namespace A2UI.Tests;
 public sealed class MediaPolicyTests
 {
     [Fact]
+    public async Task InlineSvgRequiresAnExactApprovedMediaType()
+    {
+        const string svg = "%3Csvg%2F%3E";
+        var messages = new List<string>();
+        using var media = new MediaResolver((_, message) => messages.Add(message));
+        Assert.False(media.IsAllowed("data:image/svg+xml," + svg));
+        Assert.False(media.IsAllowed("data:image/svg+xmlx," + svg));
+        Assert.False(media.IsAllowed("data:image/pngextra," + svg));
+        Assert.Null(await media.LoadImageAsync("data:image/png," + svg));
+        Assert.Contains(messages, message => message.Contains("MediaDataImageTypeMismatch"));
+
+        using var optedIn = MediaResolver.Create(new PermissiveUrlSecurityPolicy(
+            allowedMediaDataTypes: ["image/svg+xml"]));
+        Assert.True(optedIn.IsAllowed("data:IMAGE/SVG+XML;charset=utf-8," + svg));
+        Assert.False(optedIn.IsAllowed("data:image/svg+xmlx," + svg));
+    }
+
+    [Fact]
     public void ResolverCopiesExactHostsAndKeepsRuntimeApprovalsLocal()
     {
         string[] hosts = ["Images.example", "video.example"];
