@@ -8,7 +8,7 @@ A passing test run cannot decide which requirements count.
 
 ## Inputs and authority
 
-Start with [a2ui-project/a2ui at 061a57192c2873c7abbc0659ac9f08913d90a830](https://github.com/a2ui-project/a2ui/tree/061a57192c2873c7abbc0659ac9f08913d90a830).
+Start with [a2ui-project/a2ui at 8358f35eaf58c42e03d6a9e481e5b477f3b68ecc](https://github.com/a2ui-project/a2ui/tree/8358f35eaf58c42e03d6a9e481e5b477f3b68ecc).
 Pin Git objects, not a branch, a web page or the state of a working directory.
 Keep imported upstream data separate from Windows fixtures and expectations.
 
@@ -45,15 +45,15 @@ The remaining difference isolates model disclosure by protocol. Require a
 positive test for its safe behavior. A strict comparison must still expose that
 difference. Do not relax the comparison to make it green.
 
-The offline run passed 812 tests and the expanded run passed 1,362 tests. The
-latest full native run passed all three upstream scaling cases. Separate
-fresh-process composition samples remain borderline (7.525–8.392), so the
-threshold and graph implementation are unchanged pending stage-level evidence.
-The final proposal reports no inventory drift and only the version-isolation
-difference. A complete native receipt run and integrated report passed with no
-integrated or Phase 1B gaps (`%TEMP%\a2ui-rendering-final.70UGw7\report.log`).
-The independent package consumer also ran the public component scenarios.
-Those checks do not add upstream cases.
+The current `8358f35e` offline run passed 821 tests and the expanded run passed
+1,371 tests. The integrated native run passed 777 supported cases with no
+failures or skips, one intentional version-isolation difference, and 248
+not-applicable cases. Its foundation report contained 634 whole cases, 114
+shared observations, and 43 rendered examples; integrated gaps and missing
+Phase 1B receipts were empty. The strict diagnostic exited 1 only for the
+existing version-isolation difference. Evidence is in
+`C:/workspaces/a2ui-regex-final4.uWXkOm`. The full solution build and package
+content inspection passed. These checks do not add upstream cases.
 
 ### What each check proves
 

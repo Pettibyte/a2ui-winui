@@ -5,7 +5,7 @@
 ## Scope and method
 
 This report covers only v1.0 support. It uses upstream revision
-`061a57192c2873c7abbc0659ac9f08913d90a830`.
+`8358f35eaf58c42e03d6a9e481e5b477f3b68ecc`.
 
 The disposition column shows `supported/applicable (percent)`.
 Applicable cases have protocol `1.0` or `shared`.
@@ -150,6 +150,21 @@ The upstream schema corpus contains 184 validations across 18 data files. It is 
 ## Execution and process
 
 The [conformance process](conformance.md) describes imports, runners, receipts, and reproduction. The [documentation home](../README.md) links to this report.
+
+### Hardened regex conformance at `8358f35e`
+
+The frozen `8358f35e` verification passed 821 offline tests and 1,371 expanded
+tests. Corpus verification covered 1,026 cases in 40 suites. The integrated
+native run passed 777 supported cases with zero failures and zero skips, one
+intentional `version-isolation` difference, and 248 not-applicable cases. Its
+foundation report contained 634 whole cases, 114 shared observations, and 43
+rendered examples; integrated gaps and missing Phase 1B receipts were empty.
+The strict diagnostic exited 1 only for the existing version-isolation
+difference. The full solution build completed with zero warnings and errors.
+Evidence is in `C:/workspaces/a2ui-regex-final4.uWXkOm` (`offline.trx`,
+`expanded.trx`, `native.jsonl`, `contracts.jsonl`, and `strict.log`). The eight
+local regex safety test identities are offline-only inventory additions; upstream
+case and projection inventories are unchanged.
 
 ### Expanded node limit conformance at `061a5719`
 

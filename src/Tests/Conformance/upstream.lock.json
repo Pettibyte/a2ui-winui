@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/a2ui-project/a2ui",
-  "revision": "061a57192c2873c7abbc0659ac9f08913d90a830",
+  "revision": "8358f35eaf58c42e03d6a9e481e5b477f3b68ecc",
   "examples": 43,
   "suites": {
     "adapter/adapter_conformance_v0_9.yaml": 16,
