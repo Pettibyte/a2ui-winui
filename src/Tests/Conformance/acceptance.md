@@ -124,6 +124,13 @@ drift; the regex projection remains 29 cases. The renderer fix adds one
 reviewed offline-only test identity, and the final proposal with both TRX
 files reports no inventory drift.
 
+The migration from `1ff5fdafe9b0d2d8ea310ef5e7ebc7742e12bd9d` to
+`6275ea363dba89ead40d44c106f0a4183d738b7e` changes only the pin revision and
+provenance. The reviewed proposal reports no case, source-hash, catalog,
+fixture, expanded-inventory, or projection drift. Three reviewed offline-only
+`StrictCatalogTests` identities cover normalized check rules, function-call
+keys, and literal `DynamicValue` objects; the expanded inventory is unchanged.
+
 For a later, authorized migration:
 
 1. In an isolated source export, review the proposed case rows against the

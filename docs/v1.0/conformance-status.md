@@ -5,7 +5,7 @@
 ## Scope and method
 
 This report covers only v1.0 support. It uses upstream revision
-`1ff5fdafe9b0d2d8ea310ef5e7ebc7742e12bd9d`.
+`6275ea363dba89ead40d44c106f0a4183d738b7e`.
 
 The disposition column shows `supported/applicable (percent)`.
 Applicable cases have protocol `1.0` or `shared`.
@@ -150,6 +150,26 @@ The upstream schema corpus contains 184 validations across 18 data files. It is 
 ## Execution and process
 
 The [conformance process](conformance.md) describes imports, runners, receipts, and reproduction. The [documentation home](../README.md) links to this report.
+
+### Strict JSON catalog validation at `6275ea36`
+
+The offline run passed 825 tests and the expanded run passed 1,375 tests.
+Corpus verification covered 1,026 cases in 40 suites. The integrated native
+run passed 777 supported cases with zero failures and zero skips, one
+intentional `version-isolation` difference, and 248 not-applicable cases. Its
+foundation report contained 634 whole cases, 114 shared observations, and 43
+rendered examples; integrated gaps and missing Phase 1B receipts were empty.
+The strict diagnostic exited 1 only for the existing version-isolation
+difference. The final proposal with both TRX files reported no inventory
+drift. The three `StrictCatalogTests` identities, including the legacy
+control, are offline-only; upstream case and projection inventories are
+unchanged. Direct JSON and Express transcript verification passed with
+Python 3.13. The full solution build had zero warnings and errors. Evidence is
+in `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-offline-2qn9c1z4`,
+`C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-expanded-sq0yrnd4`,
+`C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-native-6dw8wc_i`, and
+`C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-report-_a4ekhxb`.
+Package rehearsal is recorded in the design document.
 
 ### Envelope reference conformance at `1ff5fdafe`
 

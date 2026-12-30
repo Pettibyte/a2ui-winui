@@ -124,7 +124,9 @@ internal sealed class SurfaceCatalogs(string surfaceId, string? defaultId, IRead
                  !traits.Any(t => (string?)t?["$ref"] == "common_types.json#/$defs/Checkable")))
                 throw new SurfaceFault(FaultCode.ValidationFailed, "Component does not support checks.", path.Append(EnvelopeKeys.Checks).Value);
             foreach (var key in new[] { "id", EnvelopeKeys.CatalogId, EnvelopeKeys.Metadata, EnvelopeKeys.Accessibility, EnvelopeKeys.Checks })
-                if (!fields.Contains(key) && !(schema.HostOwned && key == EnvelopeKeys.Checks)) authored.Remove(key);
+                // Normalized checks are schema data, not an unknown component property.
+                // Keep them in the authored copy so Checkable validates the actual rules.
+                if (!fields.Contains(key) && key != EnvelopeKeys.Checks) authored.Remove(key);
             if (!fields.Contains("component") && !(component["required"] as JsonArray ?? []).Any(key => key?.ToString() == "component"))
                 authored.Remove("component");
             if ((schema.FixedProperties?.Invoke(type) ?? !schema.HostOwned) && fields.Contains("component") &&

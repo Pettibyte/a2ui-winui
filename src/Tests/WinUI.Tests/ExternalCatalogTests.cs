@@ -339,6 +339,31 @@ internal static class ExternalCatalogTests
         Console.WriteLine("External catalog: envelope IDs are not child references; real cycles remain atomic");
     }
 
+    private static void CheckStrictChecks(StackPanel panel)
+    {
+        var catalog = BasicCatalog.V1.Derive("strict", [Catalog.Keep("TextField")], []);
+        using var router = A2UIRouter.Create(panel.DispatcherQueue);
+        router.EnableVersionOne(new() { Catalogs = [catalog] });
+        var errors = new List<string>();
+        router.Rejected += fault => errors.Add(fault.Message);
+        router.VersionOneCreated += surface => panel.Children.Add(surface.Root);
+        router.Push("""{"version":"1.0","createSurface":{"surfaceId":"strict","catalogId":"strict","dataModel":{"name":"Ada","valid":true},"components":[{"id":"root","component":"TextField","label":"Name","value":{"@path":"/name"},"@checks":[{"condition":{"@path":"/valid"}}]}]}}""");
+        if (errors.Count != 0 || panel.Children.Count != 1 ||
+            ModalTests.Descendants<TextBox>(panel).Single().Text != "Ada")
+            throw new InvalidOperationException("Valid normalized checks did not mount");
+        var mounted = panel.Children.Single();
+        router.Push("""{"version":"1.0","updateComponents":{"surfaceId":"strict","components":[{"id":"root","component":"TextField","label":"Name","value":{"@path":"/name"},"@checks":[{"condition":true}]}]}}""");
+        if (errors.Count != 1 || !ReferenceEquals(mounted, panel.Children.Single()) ||
+            ModalTests.Descendants<TextBox>(panel).Single().Text != "Ada")
+            throw new InvalidOperationException("Invalid checks replaced the prior native view");
+        router.Push("""{"version":"1.0","updateComponents":{"surfaceId":"strict","components":[{"id":"root","component":"TextField","label":"Updated","value":{"@path":"/name"},"@checks":[{"condition":{"@path":"/valid"}}]}]}}""");
+        if (errors.Count != 1 || !ReferenceEquals(mounted, panel.Children.Single()) ||
+            ModalTests.Descendants<TextBox>(panel).Single().Header as string != "Updated")
+            throw new InvalidOperationException("Valid checks did not recover after rejection");
+        panel.Children.Clear();
+        Console.WriteLine("External catalog: normalized checks mount, reject atomically, and recover");
+    }
+
     internal static async Task RunAsync(StackPanel panel)
     {
         await ComponentNodeTests.RunAsync(panel);
@@ -347,6 +372,7 @@ internal static class ExternalCatalogTests
         CheckActiveCatalog(panel);
         CheckStringConstraint(panel);
         CheckEnvelopeReferences(panel);
+        CheckStrictChecks(panel);
         CheckFallbacks(panel);
         const string create = """
             {"version":"1.0","createSurface":{"surfaceId":"demo","catalogId":"rows",
