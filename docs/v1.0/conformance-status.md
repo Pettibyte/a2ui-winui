@@ -169,7 +169,9 @@ in `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-offline-2qn9c1z4`,
 `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-expanded-sq0yrnd4`,
 `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-native-6dw8wc_i`, and
 `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-report-_a4ekhxb`.
-Package rehearsal is recorded in the design document.
+The full solution build and package content inspection passed at renderer
+commit `20ea494ad511a4a6949304b9810cbeb96a4ccd4f`; package evidence is in
+`C:/Users/Travis/AppData/Local/Temp/a2ui-strict-package-dpkeg9y0`.
 
 ### Envelope reference conformance at `1ff5fdafe`
 

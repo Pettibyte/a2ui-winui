@@ -56,8 +56,10 @@ existing version-isolation difference. Evidence is in
 `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-expanded-sq0yrnd4`,
 `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-native-6dw8wc_i`, and
 `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-report-_a4ekhxb`.
-The full solution build passed. Package rehearsal is recorded in the design
-document. These checks do not add upstream cases.
+The full solution build and package content inspection passed at renderer
+commit `20ea494ad511a4a6949304b9810cbeb96a4ccd4f`. Package evidence is in
+`C:/Users/Travis/AppData/Local/Temp/a2ui-strict-package-dpkeg9y0`. These
+checks do not add upstream cases.
 
 ### What each check proves
 

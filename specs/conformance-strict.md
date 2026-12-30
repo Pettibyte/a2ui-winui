@@ -1,6 +1,7 @@
 # Conformance `strict`: version-correct v1.0 catalog validation
 
-**Status:** implementation and verification in progress  
+**Status:** complete; final review approved
+
 **Current pin:** `6275ea363dba89ead40d44c106f0a4183d738b7e`  
 **Previous pin:** `1ff5fdafe9b0d2d8ea310ef5e7ebc7742e12bd9d`  
 **First relevant upstream change:** `6275ea363dba89ead40d44c106f0a4183d738b7e`  
@@ -24,7 +25,7 @@ The read-only proposal from `1ff5fdafe` to `6275ea36` reported no unresolved iss
 | Flutter/Dart | `validation/common_types.g.dart` contains the v1 `DataBinding`, `FunctionCommon`, `FunctionCall`, and closed `CheckRule` schemas; `validation/validator.dart` checks call fields against `@call`, `catalogId`, `args`, and declarations. | WinUI's equivalent checks belong in schema validation, not in a new native control or outbound message. |
 | Swift | The generator embeds `specification/v1_0/json/common_types.json`; some `PayloadValidator`/adapter compatibility paths still accept unprefixed `call`, `path`, or `function`. | Do not copy those legacy aliases into v1.0. Preserve only the existing legacy path and test that v1.0 rejects them where the schema requires it. |
 
-The convergence decision is conditional on the focused regression tests. No new intentional divergence is approved yet.
+The focused regression tests confirm convergence. No new intentional divergence is required; the final review approved convergence.
 
 ## Message and validation contracts
 
@@ -38,7 +39,7 @@ The convergence decision is conditional on the focused regression tests. No new 
 
 ### Phase 1 — prove and fix the normalized validation path
 
-1. Add focused contract tests in `src/Tests/Contract.Tests/StrictCatalogTests.cs` (new file) using `CatalogSchema.Read`, `SurfaceCatalogs`, and `DocumentValidator`. Load the published v1 Basic JSON catalog and exercise a `TextField` with valid and invalid `@checks` rules. Include literal Boolean conditions, extra rule keys, valid `@path`/`@call` conditions, and a v0.9 control using the existing legacy fixtures.
+1. Add focused contract tests in `src/Tests/Contract.Tests/StrictCatalogTests.cs` (new file) using `CatalogSchema.Read`, `SurfaceCatalogs`, and `DocumentValidator`. Load the published v1 Basic JSON catalog and exercise a `TextField` with valid and invalid `@checks` rules. Include literal Boolean conditions, extra rule keys, valid `@path`/`@call` conditions, and a v0.9 control using a small legacy fixture.
 2. Update `src/Protocol/SurfaceCatalogs.cs` around lines 124–130. Keep normalized `@checks` in the authored copy for every catalog, rather than removing it for non-host catalogs. The existing unknown-field loop already exempts this annotation, and `Checkable` now validates the actual rules. Keep `CatalogSchema.Fields`, custom bare fields, and host-owned behavior unchanged.
 3. Check `src/Protocol/CatalogSchema.cs` around lines 209–249 and `src/Protocol/BasicSchema.cs` around lines 37–67. These already contain the strict common-type handlers; do not duplicate them or relax `additionalProperties` handling. If a version-selection gap appears, pass the catalog version into the common-schema choice rather than changing v0.9 behavior.
 4. If closed-document validation still differs from live validation, update `src/Protocol/DocumentValidator.cs` around lines 50–85 to consume the same validated normalized definition. Do not add a second check-rule evaluator or a new message contract.
@@ -57,11 +58,18 @@ The convergence decision is conditional on the focused regression tests. No new 
 - [x] Refresh a fresh imported corpus and review generated resources, notices, smoke fixtures, and lock digests; do not copy a draft over a lock.
 - [x] Update the pin references in `docs/v1.0/README.md`, `docs/v1.0/conformance.md`, `docs/v1.0/conformance-status.md`, `docs/v1.0/host-catalogs.md`, `src/Tests/Conformance/acceptance.md`, `src/Tests/Conformance/comparison_inventory.py`, and `src/THIRD-PARTY-NOTICES.md` as applicable.
 - [x] Keep `docs/v1.0/conformance-gaps.md` unchanged except for its current pin reference; no real divergence remains.
-- [ ] Obtain a fresh bounded final review, update this document, and commit only in `conformance-strict` with a conventional commit.
 
 ## Verification notes
 
-Focused contract tests: **3/3 passed**, including the v0.9 legacy control. Final offline run: **825/825 passed**. Final expanded run: **1,375/1,375 passed**. The fresh `6275ea36` corpus verified **1,026 cases in 40 suites**. Integrated native: **777 supported cases passed**, zero failures/skips, one intentional version-isolation difference, and 248 not-applicable cases. Foundation: **634 whole cases, 114 shared observations, 43 rendered examples**, with no gaps. The strict diagnostic exited 1 only for version isolation. The final proposal with both TRX files reported no inventory drift. Direct JSON and Express transcript verification passed with Python 3.13. The full solution build had zero warnings/errors. Evidence: `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-offline-2qn9c1z4`, `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-expanded-sq0yrnd4`, `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-native-6dw8wc_i`, and `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-report-_a4ekhxb`. Package rehearsal is pending.
+Focused contract tests: **3/3 passed**, including the v0.9 legacy control. Final offline run: **825/825 passed**. Final expanded run: **1,375/1,375 passed**. The fresh `6275ea36` corpus verified **1,026 cases in 40 suites**. Integrated native: **777 supported cases passed**, zero failures/skips, one intentional version-isolation difference, and 248 not-applicable cases. Foundation: **634 whole cases, 114 shared observations, 43 rendered examples**, with no gaps. The strict diagnostic exited 1 only for version isolation. The final proposal with both TRX files reported no inventory drift. Direct JSON and Express transcript verification passed with Python 3.13. The full solution build had zero warnings/errors. Evidence: `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-offline-2qn9c1z4`, `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-expanded-sq0yrnd4`, `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-native-6dw8wc_i`, and `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-report-_a4ekhxb`. Package build/pack and content inspection passed at renderer commit `20ea494ad511a4a6949304b9810cbeb96a4ccd4f`. Package evidence: `C:/Users/Travis/AppData/Local/Temp/a2ui-strict-package-dpkeg9y0`.
+
+## Final review
+
+**Verdict: APPROVED; review complete** for implementation commit `20ea494ad511a4a6949304b9810cbeb96a4ccd4f` against upstream `6275ea363dba89ead40d44c106f0a4183d738b7e`. No blocker or missing required evidence was found.
+
+- Normalized `@checks` remains in the authored copy and is exempted from unknown-field removal (`src/Protocol/SurfaceCatalogs.cs:120-129`). Contract tests cover invalid/valid v1 rules, function envelopes, literal objects, and the v0.9 control (`src/Tests/Contract.Tests/StrictCatalogTests.cs:34-51`, `:55-68`, `:71-136`); native mounting, atomic rejection, and recovery are covered at `src/Tests/WinUI.Tests/ExternalCatalogTests.cs:342-367`.
+- Focused upstream reads confirm Web's per-document v1 schemas and strict rules (`typescript/core/web_core/src/catalog/schema_loader.ts:112-114,1748-1749`; `typescript/core/web_core/src/v1_0/schema/common-types.ts:41-44,60-66,204-218`), Dart's v1 schemas and call-field checks (`dart/a2ui_core/lib/src/validation/common_types.g.dart:436-445,585-634`; `dart/a2ui_core/lib/src/validation/validator.dart:652-681`), and Swift's embedded v1 schema with legacy compatibility aliases (`swift/core/Tools/A2UISchemaGeneratorCore/A2UISchemaGenerator.swift:387-390,567-569`; `swift/core/Sources/A2UICore/Validation/PayloadValidator.swift:568-571,925-928`).
+- The pin and provenance are recorded at `src/Tests/Conformance/upstream.lock.json:3` and `src/Tests/Conformance/acceptance.lock.json:13-19`. The supplied reports match the recorded 1,026 cases in 40 suites (777 passed, 248 not applicable, one unsupported/version-isolation difference), 634 whole cases, and 114 assertions (`C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-report-_a4ekhxb/report.log:1-3` and the supplied coverage/foundation JSON). No test or lock was changed by this review. The final documentation follow-up is committed in `conformance-strict`.
 
 ## Checklist
 
@@ -79,11 +87,11 @@ Focused contract tests: **3/3 passed**, including the v0.9 legacy control. Final
 - [x] Add focused valid/invalid v1 tests and literal `DynamicValue` controls.
 - [x] Run final new-pin offline, expanded, and integrated-native checks, including the legacy control.
 - [x] Verify the final pin proposal has no unreviewed inventory drift.
-- [ ] Run package build/pack and inspect package contents.
+- [x] Run package build/pack and inspect package contents.
 
 ### Pin and documentation
 
 - [x] Apply only the reviewed pin/provenance update and reviewed test identities.
 - [x] Update conformance documentation with actual executed results.
-- [ ] Obtain a fresh bounded final review and update this document.
-- [ ] Commit only in `conformance-strict` using a conventional commit with a markdown list of key changes.
+- [x] Fresh bounded final review approved and updated this document.
+- [x] Commit only in `conformance-strict` using a conventional commit with a markdown list of key changes.
