@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/a2ui-project/a2ui",
-  "revision": "8358f35eaf58c42e03d6a9e481e5b477f3b68ecc",
+  "revision": "1ff5fdafe9b0d2d8ea310ef5e7ebc7742e12bd9d",
   "examples": 43,
   "suites": {
     "adapter/adapter_conformance_v0_9.yaml": 16,
@@ -154,7 +154,7 @@
     "conformance/test_data/catalogs/forms_catalog_v1_0.json": "29525301af60a2780fd61d41886d6a3380f2bbd1ca1a94395d38bb4a2ea2573e",
     "conformance/test_data/catalogs/function_metadata_catalog_v1_0.json": "914e6461e9f95bf4da7237c2f1e20408fef4ac5fc50d7d2a858979524775f830",
     "conformance/test_data/catalogs/list_item_action_catalog_v09.json": "ad61a1b6a0eb4eb27e33eb65214ffd04dbc6da7aa2d3fc35ffb1f4fa5d5cbce4",
-    "conformance/test_data/catalogs/list_item_action_catalog_v1_0.json": "5d46663e20e25dfb49f4770d89cee4fa3df93c25836ea721d4f3114e825f2dad",
+    "conformance/test_data/catalogs/list_item_action_catalog_v1_0.json": "5562f3a79222723d2ba26b9c9e045e3e1937bf37d21498d88337d80c32d6354d",
     "conformance/test_data/catalogs/literal_map_catalog_v1_0.json": "5387934bc1084f958d064ae305e1153e52119ee954212452000c16bfb80a80d4",
     "conformance/test_data/catalogs/simplified_catalog_v08.json": "2493bd94f93b97eab491ca226f1b2f093a7c5a440cd7d5a1c8f81a63172a8ca0",
     "conformance/test_data/catalogs/simplified_catalog_v09.json": "72b3eb7fde9d219716ef2738f9bc66fe071215c180d16b270397f817db6bf9e9",

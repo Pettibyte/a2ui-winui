@@ -212,7 +212,8 @@ internal sealed class CatalogSchema
 
     internal bool MatchComponent(JsonNode schema, JsonObject authored, BasicSchema common, JsonObject normalized)
     {
-        if (!HostOwned) return Matches(schema, authored, common);
+        // Both mounted catalogs and closed-document validation use the same successful
+        // schema annotations. The root `/id` is envelope identity, not a child slot.
         var slots = new List<string>();
         var properties = new List<(string Name, bool Boolean)>();
         if (!Matches(schema, authored, common, slots, properties)) return false;
@@ -247,7 +248,7 @@ internal sealed class CatalogSchema
                     else if (name == "ComponentCommon") parentFields.UnionWith(["id", EnvelopeKeys.CatalogId, EnvelopeKeys.Metadata, EnvelopeKeys.Accessibility]);
                     else parentFields.UnionWith(record.Select(pair => pair.Key));
                 }
-                if (name is "Child" or "ChildList" or "ComponentId") slots?.Add(pointer);
+                if ((name is "Child" or "ChildList" or "ComponentId") && pointer != "/id") slots?.Add(pointer);
                 if (properties != null && pointer.Length > 1 && !pointer.AsSpan(1).Contains('/') &&
                     name is "DynamicString" or "DynamicNumber" or "DynamicBoolean" or "DynamicStringList" or "DynamicValue" or "DataBinding" or "FunctionCall")
                     properties.Add((JsonPointer.Unescape(pointer[1..]), name == "DynamicBoolean"));

@@ -84,6 +84,57 @@ public class GraphTests
     }
 
     [Fact]
+    public void EnvelopeIdIsNotAChildReference()
+    {
+        var catalog = JsonNode.Parse("""
+            {"catalogId":"custom","components":{"Panel":{
+              "type":"object","properties":{
+                "id":{"$ref":"common_types.json#/$defs/ComponentId"},
+                "component":{"const":"Panel"},
+                "child":{"$ref":"common_types.json#/$defs/Child"},
+                "items":{"type":"array","items":{"type":"object","properties":{
+                  "id":{"$ref":"common_types.json#/$defs/ComponentId"}
+                },"required":["id"]}}
+              },"required":["id","component"]}
+            }}
+            """)!.AsObject();
+        var validator = new DocumentValidator([CatalogSchema.Read(catalog)]);
+        var create = JsonNode.Parse("""
+            [{"version":"1.0","createSurface":{"surfaceId":"s","catalogId":"custom","components":[
+              {"id":"root","component":"Panel","child":"leaf","items":[{"id":"leaf"}]},
+              {"id":"leaf","component":"Panel"}
+            ]}}]
+            """)!.AsArray();
+        Assert.Null(validator.AcceptBatch(create, true));
+
+        var missing = JsonNode.Parse("""
+            [{"version":"1.0","updateComponents":{"surfaceId":"s","components":[
+              {"id":"root","component":"Panel","child":"leaf","items":[{"id":"missing"}]}
+            ]}}]
+            """)!.AsArray();
+        var fault = validator.AcceptBatch(missing, true);
+        Assert.NotNull(fault);
+        Assert.Contains("missing", fault.Message);
+        Assert.Contains("items[0].id", fault.Message);
+
+        var cycle = JsonNode.Parse("""
+            [{"version":"1.0","updateComponents":{"surfaceId":"s","components":[
+              {"id":"root","component":"Panel","child":"root","items":[]}
+            ]}}]
+            """)!.AsArray();
+        fault = validator.AcceptBatch(cycle, true);
+        Assert.NotNull(fault);
+        Assert.Contains("Self-reference", fault.Message);
+
+        var schema = CatalogSchema.Read(catalog);
+        var lookup = new SurfaceCatalogs("plan", "custom", new Dictionary<string, CatalogSchema?> { ["custom"] = schema });
+        var normalized = lookup.Normalize(JsonNode.Parse("""
+            {"id":"root","component":"Panel","child":"leaf","items":[{"id":"leaf"}]}
+            """)!.AsObject(), 0, false);
+        Assert.Equal(["/child", "/items/0/id"], schema.OrderedChildren(normalized));
+    }
+
+    [Fact]
     public void DocumentDistinguishesInitialCycleFromRejectedUpdate()
     {
         var validator = new DocumentValidator([CatalogSchema.Read(BasicSchema.Builtin)]);

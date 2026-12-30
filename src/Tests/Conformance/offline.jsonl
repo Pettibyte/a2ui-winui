@@ -363,6 +363,7 @@
 {"count":1,"id":"781a3aa2-0492-aad7-fa40-42e6f975551b","name":"HostCatalogTests.TemplateSlotsResolveAtTheirPointerAndPreserveOrder"}
 {"count":1,"id":"787bb77c-47b0-3b28-d76f-a9f351f53528","name":"formatCurrencyTests.SignZeroRoundingAndMagnitude(value: 1234.567, expect: \"$1,234.57\")"}
 {"count":1,"id":"78dcd197-0b5c-803b-0b04-1adc5f088f47","name":"formatNumberTests.BooleanValuesCoerceLikeTheReferenceEngine(value: \"true\", expect: \"1.00\")"}
+{"count":1,"id":"794e6a08-16c7-9ea1-7bab-cca51189a55a","name":"GraphTests.EnvelopeIdIsNotAChildReference"}
 {"count":1,"id":"79a5f3da-b894-6f83-1983-baaff113120c","name":"notTests.PinnedEvaluateCases(caseId: \"test_evaluate_function_not_false\", call: \"{\\\"@call\\\":\\\"not\\\",\\\"args\\\":{\\\"value\\\":false}}\", expected: True)"}
 {"count":1,"id":"79e9a7b8-014c-5bbc-572b-7f7b6b696141","name":"pluralizeTests.UnusableCountFallsBackToOther(value: \"true\")"}
 {"count":1,"id":"7a7ff3bb-25ab-5855-3044-584aeb5b8a01","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \" 1234.5 \", expect: \"1,234.50\")"}

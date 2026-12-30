@@ -2,6 +2,7 @@
 // Unlike the live renderer, this path requires every child and never invokes a factory.
 using System.Text.Json.Nodes;
 using A2UI.WinUI.Expressions;
+using A2UI.WinUI.Rendering;
 
 namespace A2UI.WinUI.Protocol;
 
@@ -54,21 +55,30 @@ internal sealed class DocumentValidator(IEnumerable<CatalogSchema> catalogs, Hos
                     var normalized = lookup.Normalize(definition, index, true);
                     var selected = (string?)normalized[EnvelopeKeys.CatalogId] ?? catalog;
                     if (selected == PureFunctions.Basic) return BasicSchema.Children(normalized).ToArray();
-                    var schema = _schemas[selected!]!.Components[(string)normalized["component"]!]!;
+                    var selectedCatalog = _schemas[selected!]!;
                     var edges = new List<string>();
-                    foreach (var (name, spec) in CatalogSchema.Fields(schema))
+                    foreach (var plan in ChildPlanResolver.FromSchema(normalized, selectedCatalog.OrderedChildren(normalized)))
                     {
-                        if (normalized[name] is JsonArray array && ((string?)spec?["items"]?["$ref"])?.EndsWith("/ComponentId", StringComparison.Ordinal) == true)
-                            for (int i = 0; i < array.Count; i++)
-                            {
-                                var child = (string)array[i]!;
-                                fields.TryAdd(child, $"{name}[{i}]");
-                                edges.Add(child);
-                            }
-                        else if (normalized[name] is JsonValue child && ((string?)spec?["$ref"])?.Split('/')[^1] is "Child" or "ComponentId")
-                            edges.Add(child.GetValue<string>());
+                        edges.Add(plan.ComponentId);
+                        if (plan.ModelPath is null && HasArrayIndex(plan.Pointer))
+                            fields.TryAdd(plan.ComponentId, FieldLocation(plan.Pointer));
                     }
                     return edges.ToArray();
+
+                    static bool HasArrayIndex(string pointer) =>
+                        pointer[1..].Split('/').Skip(1).Any(segment => int.TryParse(segment, out _));
+
+                    static string FieldLocation(string pointer)
+                    {
+                        var segments = pointer[1..].Split('/');
+                        var location = JsonPointer.Unescape(segments[0]);
+                        for (var i = 1; i < segments.Length; i++)
+                        {
+                            var segment = JsonPointer.Unescape(segments[i]);
+                            location += int.TryParse(segment, out _) ? $"[{segment}]" : $".{segment}";
+                        }
+                        return location;
+                    }
                 }
                 string Describe(GraphDiagnostic problem) => problem.Issue switch
                 {

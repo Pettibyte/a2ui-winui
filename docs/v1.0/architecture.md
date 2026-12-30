@@ -67,6 +67,16 @@ rune-based XID tables. It does not pass the pattern to .NET regex. The rule
 covers component definitions and typed references. Legacy v0.8 schemas retain
 their existing behavior.
 
+### Component reference identity
+
+A v1.0 component's top-level `id` is its envelope identity, never a child
+reference, even when its schema reuses the `ComponentId` type. Basic,
+authored-catalog, and closed-document extraction all exclude only that root
+field. Real child, list, template, and nested references—including an
+`items[].id` property—remain graph edges and mount slots. Closed-document
+validation and native mounting share the same successful child plan, so a
+valid root/leaf tree is accepted while a genuine self-child is still rejected.
+
 ## Reuse without translation
 
 Extract a native helper when both versions need the same WinUI behavior.

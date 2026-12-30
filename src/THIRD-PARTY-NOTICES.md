@@ -55,14 +55,14 @@ package. NuGet restores the separate MIT-licensed Humanizer.Core dependency.
 
 The embedded Basic schema is a reduced projection of Google LLC's A2UI
 Basic catalog and common types at revision
-[8358f35e](https://github.com/a2ui-project/a2ui/tree/8358f35eaf58c42e03d6a9e481e5b477f3b68ecc).
+[1ff5fdafe](https://github.com/a2ui-project/a2ui/tree/1ff5fdafe9b0d2d8ea310ef5e7ebc7742e12bd9d).
 It omits descriptions and unused definitions. The embedded catalog sources
 also include the unabridged 0.8 and 1.0 Basic declarations from that revision.
 WireSchemas.cs adapts the 0.8 and 1.0 message definitions and 1.0 common
 types into local schema builders and retains the specification descriptions.
 The portable regex parser and static safety analyzer in `Expressions/RegexSubset.cs`
 are adapted from Google LLC's A2UI `regex_subset.ts` at revision
-[8358f35e](https://github.com/a2ui-project/a2ui/tree/8358f35eaf58c42e03d6a9e481e5b477f3b68ecc).
+[1ff5fdafe](https://github.com/a2ui-project/a2ui/tree/1ff5fdafe9b0d2d8ea310ef5e7ebc7742e12bd9d).
 The upstream Apache License 2.0 is included in the package as `LICENSE.upstream`.
 
 These packages contain the MIT-licensed renderer. They do not bundle the

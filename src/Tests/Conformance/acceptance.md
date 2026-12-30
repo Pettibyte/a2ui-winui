@@ -117,9 +117,12 @@ Their topology actions are implemented and the reviewed corpus verifies 1026
 cases. Projection counts are unchanged. A fresh proposal at the accepted pin
 reports no inventory drift.
 
-The current comparison at `8358f35eaf58c42e03d6a9e481e5b477f3b68ecc`
-changes only the pin revision. Its reviewed proposal reports no case, catalog,
-fixture, or projection drift; the regex projection remains 29 cases.
+The migration from `8358f35eaf58c42e03d6a9e481e5b477f3b68ecc` to
+`1ff5fdafe9b0d2d8ea310ef5e7ebc7742e12bd9d` changes the pin revision and one
+agent-only catalog blob. It reports no case, catalog, fixture, or projection
+drift; the regex projection remains 29 cases. The renderer fix adds one
+reviewed offline-only test identity, and the final proposal with both TRX
+files reports no inventory drift.
 
 For a later, authorized migration:
 

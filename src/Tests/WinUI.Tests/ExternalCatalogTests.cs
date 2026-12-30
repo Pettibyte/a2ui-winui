@@ -310,6 +310,35 @@ internal static class ExternalCatalogTests
         Console.WriteLine("External action catalog: default omission and non-default/defaultless emission passed");
     }
 
+    private static void CheckEnvelopeReferences(StackPanel panel)
+    {
+        var catalog = BasicCatalog.V1.Derive("childrefs", [Catalog.Keep("Card"), Catalog.Keep("Text")], []);
+        using var router = A2UIRouter.Create(panel.DispatcherQueue);
+        router.EnableVersionOne(new() { Catalogs = [catalog] });
+        Exception? rejected = null;
+        router.Rejected += fault => rejected ??= fault;
+        router.VersionOneCreated += surface => panel.Children.Add(surface.Root);
+        router.Push(JsonNode.Parse("""
+            {"version":"1.0","createSurface":{"surfaceId":"childrefs","catalogId":"childrefs","components":[
+              {"id":"root","component":"Card","child":"leaf"},
+              {"id":"leaf","component":"Text","text":"mounted"}
+            ]}}
+            """)!.ToJsonString());
+        if (rejected != null || !ModalTests.Descendants<TextBlock>(panel).Any(text => text.Text == "mounted"))
+            throw new InvalidOperationException($"Envelope ID prevented a valid native child tree: {rejected?.GetType().Name}/{rejected?.Message}; views={panel.Children.Count}; texts={string.Join(',', ModalTests.Descendants<TextBlock>(panel).Select(text => text.Text))}");
+        var mounted = panel.Children.Single();
+        router.Push(JsonNode.Parse("""
+            {"version":"1.0","updateComponents":{"surfaceId":"childrefs","components":[
+              {"id":"root","component":"Card","child":"root"}
+            ]}}
+            """)!.ToJsonString());
+        if (rejected == null || !ReferenceEquals(mounted, panel.Children.Single()) ||
+            !ModalTests.Descendants<TextBlock>(panel).Any(text => text.Text == "mounted"))
+            throw new InvalidOperationException("A real self-child did not preserve the prior native view");
+        panel.Children.Clear();
+        Console.WriteLine("External catalog: envelope IDs are not child references; real cycles remain atomic");
+    }
+
     internal static async Task RunAsync(StackPanel panel)
     {
         await ComponentNodeTests.RunAsync(panel);
@@ -317,6 +346,7 @@ internal static class ExternalCatalogTests
         await CheckPendingActionCatalog(panel);
         CheckActiveCatalog(panel);
         CheckStringConstraint(panel);
+        CheckEnvelopeReferences(panel);
         CheckFallbacks(panel);
         const string create = """
             {"version":"1.0","createSurface":{"surfaceId":"demo","catalogId":"rows",

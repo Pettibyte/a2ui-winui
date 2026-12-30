@@ -5,7 +5,7 @@
 ## Scope and method
 
 This report covers only v1.0 support. It uses upstream revision
-`8358f35eaf58c42e03d6a9e481e5b477f3b68ecc`.
+`1ff5fdafe9b0d2d8ea310ef5e7ebc7742e12bd9d`.
 
 The disposition column shows `supported/applicable (percent)`.
 Applicable cases have protocol `1.0` or `shared`.
@@ -150,6 +150,28 @@ The upstream schema corpus contains 184 validations across 18 data files. It is 
 ## Execution and process
 
 The [conformance process](conformance.md) describes imports, runners, receipts, and reproduction. The [documentation home](../README.md) links to this report.
+
+### Envelope reference conformance at `1ff5fdafe`
+
+The offline run passed 822 tests and the expanded run passed 1,372 tests.
+Corpus verification covered 1,026 cases in 40 suites. The integrated native run
+passed 777 supported cases with zero failures and zero skips, one intentional
+`version-isolation` difference, and 248 not-applicable cases. Its foundation
+report contained 634 whole cases, 114 shared observations, and 43 rendered
+examples; integrated gaps and missing Phase 1B receipts were empty. The strict
+diagnostic exited 1 only for the existing version-isolation difference.
+
+The final proposal with both TRX files reported no inventory drift. The new
+`GraphTests.EnvelopeIdIsNotAChildReference` identity is offline-only; upstream
+case and projection inventories are unchanged. The pin migration also records
+one agent-only catalog blob as upstream provenance; no agent SDK feature was
+implemented. Direct JSON and Express transcript verification passed with
+Python 3.13. The full solution build had zero warnings and errors, and package
+content inspection passed. Evidence is in
+`C:/workspaces/a2ui-childrefs-final-offline`,
+`C:/workspaces/a2ui-childrefs-final-expanded`,
+`C:/workspaces/a2ui-childrefs-final-native.jsonl`, and
+`C:/workspaces/a2ui-childrefs-final-report`.
 
 ### Hardened regex conformance at `8358f35e`
 

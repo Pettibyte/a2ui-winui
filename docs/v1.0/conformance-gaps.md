@@ -21,6 +21,6 @@
 
 ## 3. Deferred host URL-property overrides
 
-- **Upstream difference:** Later Web, Swift, and Flutter feature branches expose host-supplied `urlProperties` overrides in addition to catalog `x-a2ui-url-context` annotations. The pinned `8358f35e` proposal and its conformance suite do not include that API or any case for it.
+- **Upstream difference:** Later Web, Swift, and Flutter feature branches expose host-supplied `urlProperties` overrides in addition to catalog `x-a2ui-url-context` annotations. The pinned `1ff5fdafe` proposal and its conformance suite do not include that API or any case for it.
 - **WinUI behavior:** This branch deliberately keeps catalog-driven annotations and custom policies. It does not claim support for the later `urlProperties` API. A host can mark a custom catalog or check unmarked URLs in its own component. A custom policy alone never sees an unmarked property. See the [API backlog](../../specs/urlProperties-api.md).
 - **Documented reason:** This is a deferred later-API surface, not a hidden conformance exclusion. The 45 applicable cases at the pinned revision pass without it; adopting it would require a separate API and compatibility review.

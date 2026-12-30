@@ -72,9 +72,9 @@ internal sealed class BasicSchema(string? surfaceCatalog, Func<string, string, b
     internal static IEnumerable<string> Children(JsonObject definition)
     {
         var schema = Catalog["components"]![definition["component"]!.GetValue<string>()]!;
-        return Read(schema, definition);
+        return Read(schema, definition, true);
 
-        static IEnumerable<string> Read(JsonNode schema, JsonNode? value)
+        static IEnumerable<string> Read(JsonNode schema, JsonNode? value, bool isRoot)
         {
             if (value == null) yield break;
             if (schema["$ref"] != null)
@@ -92,11 +92,16 @@ internal sealed class BasicSchema(string? surfaceCatalog, Func<string, string, b
                 yield break;
             }
             if (schema["allOf"] is JsonArray all)
-                foreach (var part in all) foreach (var child in Read(part!, value)) yield return child;
+                foreach (var part in all) foreach (var child in Read(part!, value, isRoot)) yield return child;
             if (schema["properties"] is JsonObject fields && value is JsonObject obj)
-                foreach (var field in fields) foreach (var child in Read(field.Value!, obj[field.Key])) yield return child;
+                foreach (var field in fields)
+                {
+                    // The envelope ID identifies this occurrence; it is not a child edge.
+                    if (isRoot && field.Key == "id") continue;
+                    foreach (var child in Read(field.Value!, obj[field.Key], false)) yield return child;
+                }
             if (schema["items"] is { } item && value is JsonArray items)
-                foreach (var field in items) foreach (var child in Read(item, field)) yield return child;
+                foreach (var field in items) foreach (var child in Read(item, field, false)) yield return child;
         }
     }
 
