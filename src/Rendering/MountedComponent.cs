@@ -125,6 +125,7 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     internal void Add(MountedComponent child) => _children.Add(child);
     internal void StageSlot(int position, MountedComponent replacement)
     {
+        replacement.SlotIndex = _children[position].SlotIndex;
         var container = (Border)_children[position].View;
         container.Visibility = Visibility.Visible;
         container.Child = replacement.View;
@@ -143,72 +144,15 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     }
     internal event Action? ChildrenChanged;
 
-    internal void Repeat(ChildTemplate template, Func<string, BindingScope, Func<bool>, MountedComponent?> create,
-        Func<bool>? retained)
-    {
-        var absolute = scope.Resolve(template.Path);
-        Action<bool>? Prepare()
-        {
-            // An absolute inner binding can grow in the same write that removes
-            // its enclosing row. Only materialize occurrences admitted by Fits.
-            if (_disposed || retained?.Invoke() == false) return null;
-            var count = Math.Min(surface.Data.ListCount(absolute), surface.Limits.MaxDynamicChildListSize);
-            var previous = _children.Count;
-            if (count == previous && _budget?.HasTruncated != true) return null;
-            var additions = new List<MountedComponent>();
-            var truncated = false;
-            try
-            {
-                for (int i = previous; i < count; i++)
-                {
-                    int row = i;
-                    var child = create(template.ComponentId, scope.Item(template.Path, row),
-                        () => retained?.Invoke() != false && row < surface.Data.ListCount(absolute));
-                    if (child == null)
-                    {
-                        truncated = true;
-                        _budget?.MarkTruncated(this, true);
-                        break;
-                    }
-                    additions.Add(child);
-                }
-            }
-            catch
-            {
-                foreach (var child in additions) child.Dispose();
-                throw;
-            }
-            return commit =>
-            {
-                if (!commit || _disposed)
-                {
-                    foreach (var child in additions) child.Dispose();
-                    return;
-                }
-                for (int i = previous - 1; i >= count; i--)
-                {
-                    _children[i].Dispose();
-                    _children.RemoveAt(i);
-                }
-                _children.AddRange(additions);
-                if (_hidden || _ancestorHidden)
-                    foreach (var child in additions) child.InheritHidden(true);
-                ChildrenChanged?.Invoke();
-                if (_active) foreach (var child in additions) child.Activate();
-                if (!truncated) _budget?.MarkTruncated(this, false);
-            };
-        }
-        Own(surface.Data.WatchExpansion(absolute, Prepare));
-        Prepare()?.Invoke(true);
-    }
-
-    // Host plan expansion. Template slots track their row counts so sibling slots can
-    // compute positions. One reconciling commit per model revision keeps sibling slots
-    // from staging against a stale child list.
+    // The slot belongs to the original declaration, even if an earlier list
+    // was clipped or an earlier child could not be admitted.
+    internal int SlotIndex { get; set; }
+    internal long MountOrder { get; private set; }
     private IReadOnlyList<ChildPlanEntry>? _plan;
     private Func<string, BindingScope, Func<bool>?, int, MountedComponent?>? _expand;
     private Func<bool>? _admitted;
     private int[] _templateCounts = [];
+    internal bool Retained => !_disposed && _admitted?.Invoke() != false;
 
     internal void SetPlan(IReadOnlyList<ChildPlanEntry> plan,
         Func<string, BindingScope, Func<bool>?, int, MountedComponent?> create, Func<bool>? admitted)
@@ -216,173 +160,136 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
         _plan = plan;
         _expand = create;
         _admitted = admitted;
-        _templateCounts = new int[plan.Count];
-    }
-
-    internal int TemplateCount(int index) => index < _templateCounts.Length ? _templateCounts[index] : 0;
-
-    // Build the initial child list from the plan. A factory failure propagates so the
-    // caller disposes the partially built occurrence before anything is published.
-    internal void MaterializePlan()
-    {
-        if (_plan is not { } plan || _admitted?.Invoke() == false) return;
-        for (int i = 0; i < plan.Count; i++)
+        if (plan.Any(entry => entry.IsTemplate))
         {
-            var entry = plan[i];
-            if (!entry.IsTemplate)
-            {
-                var child = _expand!(entry.ComponentId, scope, _admitted, i);
-                if (child == null) _budget?.MarkTruncated(this, true);
-                else _children.Add(child);
-                continue;
-            }
-            var absolute = scope.Resolve(entry.ModelPath!);
-            var count = Math.Min(surface.Data.ListCount(absolute), surface.Limits.MaxDynamicChildListSize);
-            _templateCounts[i] = count;
-            for (int row = 0; row < count; row++)
-            {
-                int index = row;
-                var child = _expand!(entry.ComponentId, scope.Item(entry.ModelPath!, index),
-                    () => _admitted?.Invoke() != false && index < surface.Data.ListCount(absolute), i);
-                if (child == null)
-                {
-                    _budget?.MarkTruncated(this, true);
-                    break;
-                }
-                _children.Add(child);
-            }
+            MountOrder = _budget!.NextOrder();
+            _templateCounts = new int[plan.Count];
+            Own(surface.Data.WatchExpansion("/", PrepareExpansion));
         }
     }
 
-    // Expansion watches prepare on every write, unlike ordinary path-filtered
-    // bindings. One lease covers every slot, including a retry after rollback.
-    internal void WatchTemplates()
-    {
-        if (_plan?.Any(entry => entry.IsTemplate) == true)
-            Own(surface.Data.WatchExpansion("/", PrepareExpansion));
-    }
+    private int RowCount(ChildPlanEntry entry) =>
+        Math.Min(surface.Data.ListCount(scope.Resolve(entry.ModelPath!)), surface.Limits.MaxDynamicChildListSize);
 
-    internal Action<bool>? PrepareExpansion()
+    // Watchers make reservations only. A removed row's descendants must
+    // neither reserve the same capacity twice nor materialize new children.
+    private Action<bool>? PrepareExpansion()
     {
-        if (_disposed || _plan is not { } plan) return null;
-        if (_admitted?.Invoke() == false) return null;
+        if (!Retained) return null;
         var changed = false;
-        for (int i = 0; i < plan.Count; i++)
-            if (plan[i].IsTemplate && _templateCounts[i] != surface.Data.ListCount(scope.Resolve(plan[i].ModelPath!)))
-            {
-                changed = true;
-                break;
-            }
-        if (!changed && _budget?.HasTruncated != true) return null;
-        return Stage(plan);
+        int released = 0;
+        for (int i = 0; i < _plan!.Count; i++)
+        {
+            var entry = _plan[i];
+            if (!entry.IsTemplate) continue;
+            var count = RowCount(entry);
+            if (count == _templateCounts[i]) continue;
+            changed = true;
+            if (count >= _templateCounts[i]) continue;
+            foreach (var child in _children)
+                if (child.SlotIndex == i && child.Scope.Index >= count)
+                    released += child.BudgetedCount();
+        }
+        if (changed) _budget!.Queue(this, released);
+        return null;
     }
 
-    // Reconcile the child list against the plan in one pass. Existing occurrences keep
-    // their views; only genuinely new rows are created and only unmatched children are
-    // released. A creation failure disposes the staged rows and propagates, so the
-    // model write rolls back without publishing a partial surface.
-    private Action<bool> Stage(IReadOnlyList<ChildPlanEntry> plan)
+    private int BudgetedCount() => (_ownsBudget ? 1 : 0) + _children.Sum(child => child.BudgetedCount());
+
+    // Entries for one static child list are contiguous in the source plan.
+    // Preserve the original ordinals and cap each list independently.
+    private IEnumerable<int> Slots()
     {
-        var kept = new List<MountedComponent>();
-        var added = new List<MountedComponent>();
-        var removed = new List<MountedComponent>();
-        var truncated = false;
-        var reserved = false;
-        try
+        int start = 0;
+        for (int i = 0; i < _plan!.Count; i++)
         {
-            // Match existing edges first. Stale subtrees reserve their capacity
-            // before any replacement is allocated, so recovery works at the cap.
-            var planned = new List<(string Id, BindingScope Scope, Func<bool>? Retained, int Slot,
-                MountedComponent? Existing)>();
-            var plannedMatched = new HashSet<MountedComponent>();
-            var plannedCursor = 0;
-            MountedComponent? TakePlanned(string id, BindingScope slotScope)
+            if (_plan[i].Pointer != _plan[start].Pointer) start = i;
+            if (i - start < surface.Limits.MaxDynamicChildListSize) yield return i;
+        }
+    }
+
+    // Initial mounting and retries share the same expansion rules. Existing
+    // children are ordered by slot and row. Their declaration is immutable
+    // for the lifetime of this parent, so a single cursor suffices.
+    private bool Expand(List<MountedComponent> result, List<MountedComponent>? added = null)
+    {
+        var truncated = false;
+        int cursor = 0;
+        foreach (var slot in Slots())
+        {
+            var entry = _plan![slot];
+            int count = entry.IsTemplate ? RowCount(entry) : 1;
+            if (added == null && entry.IsTemplate) _templateCounts[slot] = count;
+            while (cursor < _children.Count && _children[cursor].SlotIndex < slot) cursor++;
+            for (int row = 0; row < count; row++)
             {
-                for (var i = plannedCursor; i < _children.Count; i++)
+                if (added != null && cursor < _children.Count && _children[cursor].SlotIndex == slot &&
+                    (!entry.IsTemplate || _children[cursor].Scope.Index == row))
                 {
-                    if (!plannedMatched.Contains(_children[i]) && _children[i].DefinitionId == id &&
-                        _children[i].Scope == slotScope)
-                    {
-                        plannedMatched.Add(_children[i]);
-                        plannedCursor = i + 1;
-                        return _children[i];
-                    }
-                }
-                return null;
-            }
-            void Plan(string childId, BindingScope childScope, Func<bool>? retained, int slot)
-            {
-                var existing = TakePlanned(childId, childScope);
-                planned.Add((childId, childScope, retained, slot, existing));
-            }
-            for (var i = 0; i < plan.Count; i++)
-            {
-                var entry = plan[i];
-                if (!entry.IsTemplate)
-                {
-                    Plan(entry.ComponentId, scope, _admitted, i);
+                    result.Add(_children[cursor++]);
                     continue;
                 }
-                var absolute = scope.Resolve(entry.ModelPath!);
-                var count = Math.Min(surface.Data.ListCount(absolute), surface.Limits.MaxDynamicChildListSize);
-                for (var row = 0; row < count; row++)
-                {
-                    var index = row;
-                    Plan(entry.ComponentId, scope.Item(entry.ModelPath!, index),
-                        () => _admitted?.Invoke() != false && index < surface.Data.ListCount(absolute), i);
-                }
-            }
-            removed.AddRange(_children.Where(child => !plannedMatched.Contains(child)));
-            int BudgetedCount(MountedComponent node) => (node.BudgetedOccurrence ? 1 : 0) +
-                node.Children.Sum(BudgetedCount);
-            var reserve = removed.Sum(BudgetedCount);
-            if (reserve > 0 && _budget != null)
-            {
-                _budget.Reserve(reserve);
-                reserved = true;
-            }
-
-            foreach (var (childId, childScope, retained, slot, existing) in planned)
-            {
-                var occurrence = existing ?? _expand!(childId, childScope, retained, slot);
-                if (occurrence == null)
+                if (!_budget!.CanAcquire)
                 {
                     truncated = true;
-                    _budget?.MarkTruncated(this, true);
-                    continue;
+                    break;
                 }
-                kept.Add(occurrence);
-                if (existing == null) added.Add(occurrence);
+                var childScope = scope;
+                var retained = _admitted;
+                if (entry.IsTemplate)
+                {
+                    int index = row;
+                    childScope = scope.Item(entry.ModelPath!, index);
+                    retained = () => Retained && index < RowCount(entry);
+                }
+                var child = _expand!(entry.ComponentId, childScope, retained, slot)!;
+                result.Add(child);
+                added?.Add(child);
             }
+        }
+        return truncated;
+    }
+
+    internal void MaterializePlan() => _budget!.MarkTruncated(this, Expand(_children));
+
+    internal Action<bool> Reconcile()
+    {
+        var next = new List<MountedComponent>();
+        var added = new List<MountedComponent>();
+        try
+        {
+            _budget!.MarkTruncated(this, Expand(next, added));
         }
         catch
         {
-            foreach (var occurrence in added) occurrence.Dispose();
-            if (reserved) _budget?.ClearReserve();
+            foreach (var child in added) child.Dispose();
             throw;
         }
         return commit =>
         {
             if (!commit || _disposed)
             {
-                foreach (var occurrence in added) occurrence.Dispose();
-                if (reserved) _budget?.ClearReserve();
+                foreach (var child in added) child.Dispose();
                 return;
             }
+            foreach (var slot in Slots())
+                if (_plan![slot].IsTemplate) _templateCounts[slot] = RowCount(_plan[slot]);
+            if (added.Count == 0 && next.Count == _children.Count) return;
             if (_hidden || _ancestorHidden)
-                foreach (var occurrence in added) occurrence.InheritHidden(true);
+                foreach (var child in added) child.InheritHidden(true);
+            if (next.Count - added.Count < _children.Count)
+            {
+                var kept = next.ToHashSet();
+                foreach (var child in _children)
+                    if (!kept.Contains(child)) child.Dispose();
+            }
             _children.Clear();
-            _children.AddRange(kept);
-            foreach (var child in removed) child.Dispose();
-            if (reserved) _budget?.ClearReserve();
-            for (var i = 0; i < plan.Count; i++)
-                if (plan[i].IsTemplate) _templateCounts[i] = Math.Min(
-                    surface.Data.ListCount(scope.Resolve(plan[i].ModelPath!)), surface.Limits.MaxDynamicChildListSize);
+            _children.AddRange(next);
             ChildrenChanged?.Invoke();
-            if (_active) foreach (var occurrence in added) occurrence.Activate();
-            if (!truncated) _budget?.MarkTruncated(this, false);
+            if (_active) foreach (var child in added) child.Activate();
         };
     }
+
     internal bool DependsOn(HashSet<string> changed) => changed.Contains(id) || _children.Any(c => c.DependsOn(changed));
     internal void Own(IDisposable lease) => _leases.Add(lease);
 

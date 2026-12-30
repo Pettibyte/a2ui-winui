@@ -24,6 +24,20 @@ internal static class Modal
 
     private static FrameworkElement Create(JsonObject def, MountedComponent mount)
     {
+        if (mount.Children.Count == 2) return Attach(mount);
+
+        // Keep an incomplete trigger (possibly an actionable Button) off
+        // the visual tree until both slots have been admitted.
+        var host = new Border();
+        mount.ChildrenChanged += () =>
+        {
+            if (mount.Children.Count == 2 && host.Child == null) host.Child = Attach(mount);
+        };
+        return host;
+    }
+
+    private static FrameworkElement Attach(MountedComponent mount)
+    {
         var trigger = mount.Children[0];
         // An interactive trigger consumes its own click. Wrap other views in a focusable target.
         var entry = trigger.View as ButtonBase ?? ModalRenderer.CreateTrigger(trigger.View);

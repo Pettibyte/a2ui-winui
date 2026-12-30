@@ -58,23 +58,26 @@ omitted sibling can recover when rows shrink without partially mounting a tree.
 
 ## Verification
 
-- Offline contract suite: **801 passed**.
-- Expanded contract suite: **1,351 passed**.
-- Native WinUI harness: passed, including exact-cap, truncation, shrink/regrow,
-  and static-footer recovery checks.
-- Real upstream scaling cases passed: relaxed 200/800, no-validation 200/800,
-  and composition 1,000/4,000 messages. The final composition ratio was
-  ratios **3.128** and **7.161** in two final harness runs, within `max_ratio: 8`.
+- Offline contract suite: **812 passed**.
+- Expanded contract suite: **1,362 passed**.
+- Native WinUI harness: passed, including exact-cap, truncation, nested
+  shrink/regrow, static-footer recovery, focus and parent-retirement checks.
+- Real upstream scaling cases were rerun. The latest full native run passed
+  relaxed 200/800, no-validation 200/800 and composition 1,000/4,000 messages.
+  Separate fresh-process composition samples remain borderline (7.525–8.392);
+  the `max_ratio: 8` threshold and graph implementation are unchanged.
 - Expanded receipt verification, its 30 report tests, and 8 baseline tests
   passed with the raw TRX receipts. The reviewed offline inventory and digest
   match the generated proposal.
 - The final baseline proposal reported no inventory drift and only the
   `version-isolation` difference.
 
-A complete native corpus receipt run remains blocked by an unrelated
-non-finite-number serialization failure in `RoutingTests`. Integrated native
-conformance is not claimed from that incomplete run. Package build/content
-inspection and a fresh bounded final review remain separate open gates.
+The non-finite-number routing fix is verified by a complete native corpus run.
+Its integrated receipt report passed 777 cases with zero failures, zero skips,
+one intentional unsupported case and 248 not-applicable cases, with no
+integrated or Phase 1B gaps (`%TEMP%\a2ui-rendering-final.70UGw7\report.log`).
+Package build/content inspection and the broader §6 scaling evidence remain
+separate open gates.
 
 ## Upstream references
 

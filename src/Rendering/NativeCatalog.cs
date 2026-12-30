@@ -1,4 +1,5 @@
 // Case-sensitive, local-only catalog entries. Register factories before mounting a session.
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using A2UI.WinUI.Expressions;
 using A2UI.WinUI.Hosting;
@@ -344,12 +345,36 @@ internal sealed class NativeCatalog
             {
                 if (!validate(arguments.DeepClone().AsObject())) throw new FormatException();
             }
+            // Non-finite doubles can exist in memory but have no faithful JSON form.
+            // Reject them before reactive keying or transport can serialize the call.
+            if (HasNonFiniteNumber(arguments)) throw new FormatException();
         }
         catch (Exception ex) when (ex is ArgumentException or FormatException or System.Text.Json.JsonException)
         {
             throw new SurfaceFault(FaultCode.ExpressionError, $"Validation failed for function '{name}'");
         }
         return new() { [EnvelopeKeys.Call] = name, ["catalogId"] = id, ["args"] = arguments };
+    }
+
+    private static bool HasNonFiniteNumber(JsonNode? node)
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+                foreach (var pair in obj)
+                    if (HasNonFiniteNumber(pair.Value)) return true;
+                return false;
+            case JsonArray array:
+                foreach (var item in array)
+                    if (HasNonFiniteNumber(item)) return true;
+                return false;
+            case JsonValue value when value.GetValueKind() == JsonValueKind.Number:
+                if (value.TryGetValue<double>(out var number)) return !double.IsFinite(number);
+                if (value.TryGetValue<long>(out _) || value.TryGetValue<int>(out _)) return false;
+                return !double.IsFinite(value.Deserialize<double>());
+            default:
+                return false;
+        }
     }
 
     private static void ApplyDefaults(JsonObject arguments, JsonObject schema, CatalogSchema catalog)

@@ -227,19 +227,12 @@ internal sealed class HostComponentContext(MountedComponent mount, LocalMetadata
 
     private IReadOnlyList<ChildView> Snapshot()
     {
-        var children = mount.Children;
-        var result = new List<ChildView>();
-        int index = 0;
-        for (int i = 0; i < plan.Count; i++)
+        var result = new List<ChildView>(mount.Children.Count);
+        foreach (var child in mount.Children)
         {
-            var entry = plan[i];
-            int count = entry.IsTemplate ? mount.TemplateCount(i) : 1;
-            for (int row = 0; row < count && index < children.Count; row++, index++)
-            {
-                var child = children[index];
-                result.Add(new ChildView(entry.Pointer, child.DefinitionId,
-                    child.SlotContainer ?? child.View, child.Pending, child.SlotLength) { Omitted = child.Omitted });
-            }
+            var entry = plan[child.SlotIndex];
+            result.Add(new ChildView(entry.Pointer, child.DefinitionId,
+                child.SlotContainer ?? child.View, child.Pending, child.SlotLength) { Omitted = child.Omitted });
         }
         return result;
     }

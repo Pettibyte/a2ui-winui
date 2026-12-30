@@ -25,15 +25,21 @@ internal sealed class SurfaceData(JsonObject? seed, RendererLimits? limits = nul
 {
     internal RendererLimits Limits { get; } = limits ?? new RendererLimits();
     private readonly HashSet<WatchLease> _watchers = [];
-    private JsonNode _root = seed?.DeepClone() ?? new JsonObject();
+    private JsonNode _root = OwnSeed(seed);
     private bool _disposed;
     private bool _preparing;
-    internal Func<JsonNode, bool>? Admit { get; set; }
     internal Action? BeforeWrite { get; set; }
+    internal Func<Action<bool>?>? PrepareWrite { get; set; }
     internal Action? AfterWrite { get; set; }
     internal Action? RollbackWrite { get; set; }
     internal long Revision { get; private set; }
     internal int SubscriptionCount => _watchers.Count;
+
+    private static JsonNode OwnSeed(JsonObject? seed)
+    {
+        VersionedEnvelope.CheckDepth(seed, 0);
+        return seed?.DeepClone() ?? new JsonObject();
+    }
 
     private static string[] Segments(string path)
     {
@@ -94,12 +100,21 @@ internal sealed class SurfaceData(JsonObject? seed, RendererLimits? limits = nul
     private sealed class WatchLease(SurfaceData owner, string[] segments, Action? changed, Func<bool>? retryEqual) : IDisposable
     {
         internal Func<Action<bool>?>? Prepare { get; init; }
-        internal void Notify(JsonNode before, JsonNode after, string[] written)
+        internal (WatchLease Watch, JsonNode? Prior, bool Existed) Capture()
+        {
+            if (changed == null) return (this, null, false);
+            var prior = Lookup(owner._root, segments, out var existed);
+            return (this, prior, existed);
+        }
+
+        internal void Notify(JsonNode? prior, bool existed, string[] written, bool valueChanged)
         {
             if (changed == null || !owner._watchers.Contains(this)) return;
-            var prior = Lookup(before, segments, out var existed);
-            var current = Lookup(after, segments, out var exists);
-            if (existed != exists || !JsonNode.DeepEquals(prior, current)
+            var current = Lookup(owner._root, segments, out var exists);
+            // A live ancestor is the same object before and after a leaf edit.
+            // Sparse array growth can also turn absent siblings into explicit nulls.
+            if (existed != exists || valueChanged && written.AsSpan().StartsWith(segments)
+                || !ReferenceEquals(prior, current) && !JsonNode.DeepEquals(prior, current)
                 || retryEqual?.Invoke() == true && segments.AsSpan().StartsWith(written))
                 changed();
         }
@@ -117,74 +132,97 @@ internal sealed class SurfaceData(JsonObject? seed, RendererLimits? limits = nul
     {
         error = new("Cannot set path");
         if (_disposed || _preparing || !Protocol.JsonPointer.IsValid(path)) return false;
+        // A deletion never increases depth. Do not reject a no-op delete of a missing path.
+        try
+        {
+            if (value != null) VersionedEnvelope.CheckDepth(value, path == "/" ? 0 : path.AsSpan().Count('/'));
+        }
+        catch (FormatException ex)
+        {
+            error = new(ex.Message);
+            return false;
+        }
         var segments = Segments(path);
         if (segments.FirstOrDefault(part => part is "__proto__" or "constructor" or "prototype") is { } reserved)
         {
             error = new($"Cannot set path containing {reserved}");
             return false;
         }
-        var next = segments.Length == 0 ? value?.DeepClone() ?? new JsonObject() : _root.DeepClone();
-        if (segments.Length != 0 && !Replace(next, segments, value, Limits.MaxArrayIndex, ref error)) return false;
-        if (Admit != null && !Admit(next)) return false;
-        var transactionStarted = false;
-        var transactionRolledBack = false;
-        void Rollback()
-        {
-            if (!transactionStarted || transactionRolledBack) return;
-            transactionRolledBack = true;
-            RollbackWrite?.Invoke();
-        }
-        BeforeWrite?.Invoke();
-        transactionStarted = true;
-        var before = _root;
-        var watchers = _watchers.ToArray();
+
+        var watchers = _watchers.Select(w => w.Capture()).ToArray();
         var expansions = new List<Action<bool>>();
+        if (!Replace(segments, value, out var undo, ref error)) return false;
         _preparing = true;
-        _root = next;
         Revision++;
         bool prepared = false;
         try
         {
-            foreach (var watcher in watchers)
-                if (watcher.Prepare?.Invoke() is { } finish) expansions.Add(finish);
+            BeforeWrite?.Invoke();
+            foreach (var snapshot in watchers)
+                if (snapshot.Watch.Prepare?.Invoke() is { } finish) expansions.Add(finish);
+            if (PrepareWrite?.Invoke() is { } recover) expansions.Add(recover);
             prepared = true;
         }
-        catch (FormatException) { Rollback(); return false; }
+        catch (FormatException) { return false; }
         finally
         {
-            _preparing = false;
             if (!prepared)
             {
-                _root = before;
+                undo?.Invoke();
                 Revision--;
-                foreach (var finish in expansions) finish(false);
-                Rollback();
+                try { foreach (var finish in expansions) finish(false); }
+                finally { _preparing = false; RollbackWrite?.Invoke(); }
             }
         }
         error = null;
-        foreach (var finish in expansions) finish(true);
-        foreach (var watcher in watchers) watcher.Notify(before, next, segments);
-        AfterWrite?.Invoke();
-        transactionStarted = false;
+        // Finish all row changes while nested writes are blocked. Binding
+        // callbacks below may write again and need a fresh budget snapshot.
+        try { foreach (var finish in expansions) finish(true); }
+        finally { _preparing = false; AfterWrite?.Invoke(); }
+        foreach (var (watch, prior, existed) in watchers)
+            watch.Notify(prior, existed, segments, undo != null);
         return true;
     }
 
-    private static bool Replace(JsonNode parent, string[] segments, JsonNode? value, int maxArrayIndex, ref WriteError? error)
+    // Attach a missing suffix in one step so rollback only restores the first changed slot.
+    private bool Replace(string[] segments, JsonNode? value, out Action? undo, ref WriteError? error)
     {
+        undo = null;
+        if (segments.Length == 0)
+        {
+            var previous = _root;
+            var next = value?.DeepClone() ?? new JsonObject();
+            if (JsonNode.DeepEquals(previous, next)) return true;
+            undo = () => _root = previous;
+            _root = next;
+            return true;
+        }
+
+        var parent = _root;
         for (int i = 0; i < segments.Length; i++)
         {
             var key = segments[i];
             bool last = i == segments.Length - 1;
             if (parent is JsonObject obj)
             {
-                if (last)
+                var exists = obj.TryGetPropertyValue(key, out var old, out var position);
+                if (!last && old != null)
                 {
-                    if (value is null) obj.Remove(key);
-                    else obj[key] = value.DeepClone();
+                    parent = old;
+                    continue;
+                }
+                if (value == null)
+                {
+                    if (!last || !exists) return true;
+                    undo = () => obj.Insert(position, key, old);
+                    obj.RemoveAt(position);
                     return true;
                 }
-                if (obj[key] is null && value is null) return true;
-                parent = obj[key] ??= Index(segments[i + 1]) >= 0 ? new JsonArray() : new JsonObject();
+                if (last && JsonNode.DeepEquals(old, value)) return true;
+                if (!BuildSuffix(segments, i + 1, value, out var branch)) return false;
+                undo = () => { if (exists) obj[key] = old; else obj.Remove(key); };
+                obj[key] = branch;
+                return true;
             }
             else if (parent is JsonArray list)
             {
@@ -194,30 +232,56 @@ internal sealed class SurfaceData(JsonObject? seed, RendererLimits? limits = nul
                     error = new("non-numeric segment");
                     return false;
                 }
-                if (index >= list.Count)
+                int count = list.Count;
+                if (index >= count && value == null) return true;
+                if (index >= count && index > Limits.MaxArrayIndex) return false;
+                var old = index < count ? list[index] : null;
+                if (!last && old != null)
                 {
-                    if (value is null) return true;
-                    if (index > maxArrayIndex) return false;
-                    while (list.Count <= index) list.Add(null);
+                    parent = old;
+                    continue;
                 }
-                if (last)
+                if (!last && value == null) return true;
+                if (last && index < count && JsonNode.DeepEquals(old, value)) return true;
+                if (!BuildSuffix(segments, i + 1, value, out var branch)) return false;
+                undo = () =>
                 {
-                    // Deleting an array element preserves the pointers of its siblings.
-                    list[index] = value?.DeepClone();
-                    return true;
-                }
-                if (list[index] is null && value is null) return true;
-                parent = list[index] ??= Index(segments[i + 1]) >= 0 ? new JsonArray() : new JsonObject();
+                    if (index < count) list[index] = old;
+                    else while (list.Count > count) list.RemoveAt(list.Count - 1);
+                };
+                while (list.Count <= index) list.Add(null);
+                list[index] = branch;
+                return true;
             }
             else return false;
         }
         return false;
     }
 
+    private bool BuildSuffix(string[] segments, int start, JsonNode? value, out JsonNode? branch)
+    {
+        branch = null;
+        for (int i = start; i < segments.Length; i++)
+            if (Index(segments[i]) > Limits.MaxArrayIndex) return false;
+        branch = value?.DeepClone();
+        for (int i = segments.Length - 1; i >= start; i--)
+        {
+            var index = Index(segments[i]);
+            if (index < 0) branch = new JsonObject { [segments[i]] = branch };
+            else
+            {
+                var array = new JsonArray();
+                while (array.Count < index) array.Add(null);
+                array.Add(branch);
+                branch = array;
+            }
+        }
+        return true;
+    }
+
     public void Dispose()
     {
         _disposed = true;
-        Admit = null;
         _watchers.Clear();
         _root = new JsonObject();
     }

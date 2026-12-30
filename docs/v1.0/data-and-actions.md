@@ -157,8 +157,8 @@ or acknowledged. Correlate replies by call ID within the same session.
 On expiry, deletion or disconnect, discard obsolete results rather than
 replaying side effects. See [session ownership](architecture.md).
 
-Set `VersionOneHost.Diagnostic` to distinguish disclosure denial, a rejected
-enqueue and a message that exceeds the combined 1,048,576-character limit.
-If the synchronized models leave too little room, reduce or remove a model.
+Set `VersionOneHost.Diagnostic` to distinguish disclosure denial from a
+rejected enqueue. Account for synchronized models when applying transport
+limits to the envelope and metadata.
 Read `router.Capacity` before either ID history reaches zero. Resetting the
 surfaces does not free IDs. See [connection monitoring and recovery](../../src/README.md#monitor-a-version-10-connection).

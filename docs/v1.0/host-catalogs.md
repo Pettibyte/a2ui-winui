@@ -323,7 +323,7 @@ results rather than assuming the other renderers agree.
 | B5: `pluralize` with explicit `two` | Explicit zero, one and two precede locale categories | Russian, Polish and Japanese cases pass; omitting the exact form restores the locale result. |
 | B7: `formatNumber(1.23456)`, precision omitted | Web's decimal default: at most three fractional digits in en-US | `formatNumberTests`: `1.235` in en-US, `1,235` in de-DE, no padding for `1.2`; explicit `decimals` is kept. |
 | B9: `${.}` with `Café` | Display shows readable Unicode; wire JSON keeps required escaping | `EvaluationTests` displays Café and escapes quotes, backslashes and controls; default wire JSON retains `\u00E9`. |
-| R1: aggregate send limit | Envelope plus metadata above 1,048,576 characters is refused locally with a reason | `CombinedMetadataCannotStarveDeliverySilently` observes the local reason, escaping, the exact limit, denial, peer refusal and successful enqueue after removal. |
+| R1: aggregate send size | The host controls transport limits for the envelope and metadata | `LargeMetadataIsNotTruncatedAndDisclosureRemainsAtomic` covers large metadata, disclosure and delivery. |
 | R2: 16,384 call IDs per direction | Session history is an intentional limit; IDs over 256 characters fail; reset never replays | `HistoriesAreSeparateAndResetCannotReplayEffects` checks exhausted histories, duplicates, reset and independent generated IDs. |
 
 ### Documented differences

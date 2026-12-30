@@ -153,15 +153,17 @@ The [conformance process](conformance.md) describes imports, runners, receipts, 
 
 ### Expanded node limit conformance at `061a5719`
 
-The offline run passed 801 tests and the expanded run passed 1,351 tests.
+The offline run passed 812 tests and the expanded run passed 1,362 tests.
 The contract comparison accounted for 777 supported cases including 41 legacy
 cases excluded from the v1.0 summary. All three new expanded-node cases and
-all three scaling cases passed in their real runners. The foundation report
-contained 634 whole cases, 114 shared observations, and 43 rendered examples.
-The final proposal reported no inventory drift and only the version-isolation
-difference above. A complete native receipt run was not completed because an
-unrelated routing fixture failed during serialization; integrated native
-conformance is therefore not claimed from that incomplete run.
+all three scaling cases passed in the latest full native runner. Separate
+fresh-process composition samples remain borderline (7.525–8.392), with the
+threshold and graph implementation unchanged. The foundation report contained
+634 whole cases, 114 shared observations, and 43 rendered examples. The final
+proposal reported no inventory drift and only the version-isolation difference
+above. The non-finite-number routing fix is verified by a complete native run;
+the integrated report passed with no integrated or Phase 1B gaps
+(`%TEMP%\a2ui-rendering-final.70UGw7\report.log`).
 
 ### Unicode identifier conformance at `64e7a9d5`
 

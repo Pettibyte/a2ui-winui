@@ -214,13 +214,21 @@ public class GraphTests
               ]}}]
             """.Replace("__CATALOG__", catalog);
         var messages = JsonNode.Parse(json)!.AsArray();
+        var validatorTail = new DocumentValidator([CatalogSchema.Read(BasicSchema.Builtin)],
+            new RendererLimits { MaxDynamicChildListSize = 2 });
+        var tail = messages.DeepClone().AsArray();
+        var definitions = tail[0]!["createSurface"]!["components"]!.AsArray();
+        definitions.RemoveAt(3);
+        Assert.StartsWith("Dangling reference", validatorTail.AcceptBatch(tail, true)!.Message);
+        definitions.Add(JsonNode.Parse("""{"id":"c","component":"Card","child":"root"}"""));
+        Assert.Equal("Circular reference detected", validatorTail.AcceptBatch(tail, true)?.Message);
         foreach (var strict in new[] { true, false })
         {
             var validator = new DocumentValidator([CatalogSchema.Read(BasicSchema.Builtin)],
-                new RendererLimits { MaxExpandedNodes = 3 });
+                new RendererLimits { MaxExpandedNodes = 3, MaxDynamicChildListSize = 2 });
             Assert.Equal("RECURSION_LIMIT_EXCEEDED", validator.AcceptBatch(messages, strict)?.Code);
             validator = new DocumentValidator([CatalogSchema.Read(BasicSchema.Builtin)],
-                new RendererLimits { MaxExpandedNodes = 4 });
+                new RendererLimits { MaxExpandedNodes = 4, MaxDynamicChildListSize = 2 });
             Assert.Null(validator.AcceptBatch(messages, strict));
         }
     }

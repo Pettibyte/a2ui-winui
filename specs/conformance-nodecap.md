@@ -50,27 +50,30 @@ inclusive; 10,001 is rejected for pointer-driven growth.
 
 ## Scaling evidence
 
-The real upstream timing cases pass:
+The upstream timing cases were rerun:
 
 - relaxed streaming, 200/800 messages;
 - no validation configuration, 200/800 messages;
 - composition constraints, 1,000/4,000 messages with `max_ratio: 8`.
 
-Two final harness runs observed composition ratios of 3.128 and 7.161, both
-within `max_ratio: 8`. The
-pending-leaf path checks the changed child and its parent rather than every
-child of a container. General composition checks use a reverse-edge delta
-index and preserve atomic rollback.
+The latest full native run passed all three cases. Separate fresh-process
+composition samples ranged from 7.525 to 8.392, so the composition case remains
+a borderline timing issue. The threshold and graph implementation are unchanged;
+reconsider only with stage-level profiling evidence. The pending-leaf path
+checks the changed child and its parent rather than every child of a container.
+General composition checks use a reverse-edge delta index and preserve atomic
+rollback.
 
-The offline suite passed 801 tests and the expanded suite passed 1,351 tests.
+The offline suite passed 812 tests and the expanded suite passed 1,362 tests.
 The final baseline proposal reported no inventory drift. The composition case
-is now a normal timing case, not a capacity difference. The remaining
-intentional difference is `version-isolation`; native URL transport boundaries
-remain separately documented.
+is a normal timing case, not a capacity difference. The remaining intentional
+difference is `version-isolation`; native URL transport boundaries remain
+separately documented.
 
-A complete native corpus receipt run was not completed because an unrelated
-routing fixture failed during non-finite-number serialization. Integrated
-conformance is therefore not claimed from that incomplete run.
+The non-finite-number routing fix is verified by a complete native corpus run.
+The integrated report passed 777 cases with zero failures, zero skips, one
+intentional unsupported case and 248 not-applicable cases, with no integrated
+or Phase 1B gaps (`%TEMP%\a2ui-rendering-final.70UGw7\report.log`).
 
 ## Upstream references
 

@@ -45,12 +45,15 @@ The remaining difference isolates model disclosure by protocol. Require a
 positive test for its safe behavior. A strict comparison must still expose that
 difference. Do not relax the comparison to make it green.
 
-The offline run passed 801 tests and the expanded run passed 1,351 tests. All
-three upstream scaling cases passed, including the 1,000/4,000-message
-composition case. The final proposal reports no inventory drift and only the
-version-isolation difference. A complete native receipt run is still required
-before integrated conformance is claimed. The independent package consumer
-also ran the public component scenarios. Those checks do not add upstream cases.
+The offline run passed 812 tests and the expanded run passed 1,362 tests. The
+latest full native run passed all three upstream scaling cases. Separate
+fresh-process composition samples remain borderline (7.525–8.392), so the
+threshold and graph implementation are unchanged pending stage-level evidence.
+The final proposal reports no inventory drift and only the version-isolation
+difference. A complete native receipt run and integrated report passed with no
+integrated or Phase 1B gaps (`%TEMP%\a2ui-rendering-final.70UGw7\report.log`).
+The independent package consumer also ran the public component scenarios.
+Those checks do not add upstream cases.
 
 ### What each check proves
 

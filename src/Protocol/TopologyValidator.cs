@@ -87,7 +87,7 @@ internal sealed class TopologyValidator(Hosting.RendererLimits? limits = null)
         foreach (var component in batch)
         {
             if (!seen.Add(component.Id)) throw new FormatException("Duplicate component ID");
-            staged[component.Id] = component.Children.Take(_limits.MaxDynamicChildListSize).ToArray();
+            staged[component.Id] = component.Children;
         }
         if (ComponentGraph.Check(staged, graph.Root, _limits.MaxDepth, true,
             maxExpandedNodes: _limits.MaxExpandedNodes) is { } problem)

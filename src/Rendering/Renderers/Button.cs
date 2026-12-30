@@ -44,20 +44,26 @@ internal static class ButtonAdapter
         // screen readers. An explicit @accessibility label is applied after
         // this and wins, so only infer when the definition has none. Keep the
         // inferred name in sync while the child text is bound.
-        if (child is { View: TextBlock label } && definition[EnvelopeKeys.Accessibility]?["label"] is null)
+        void InferLabel(MountedComponent content)
         {
-            void Sync()
-            {
-                AutomationProperties.SetName(button, label.Text);
-            }
+            if (content.View is not TextBlock label || definition[EnvelopeKeys.Accessibility]?["label"] != null) return;
+            void Sync() => AutomationProperties.SetName(button, label.Text);
             Sync();
-            child.PropertyChanged += name => { if (name == "text") Sync(); };
+            content.PropertyChanged += name => { if (name == "text") Sync(); };
         }
+        if (child != null) InferLabel(child);
+        else mount.ChildrenChanged += () =>
+        {
+            if (mount.Children.SingleOrDefault() is not { } recovered) return;
+            button.Content = recovered.View;
+            button.IsEnabled = mount.Children.Count > 0 && mount.Checks.IsValid;
+            InferLabel(recovered);
+        };
         void Click(object sender, RoutedEventArgs args) => _ = mount.InvokeAsync(definition["action"]!.AsObject());
         button.Click += Click;
         mount.Own(new RendererCleanup(() => button.Click -= Click));
-        button.IsEnabled = mount.Checks.IsValid;
-        mount.ChecksChanged += checks => button.IsEnabled = checks.IsValid;
+        button.IsEnabled = mount.Children.Count > 0 && mount.Checks.IsValid;
+        mount.ChecksChanged += checks => button.IsEnabled = mount.Children.Count > 0 && checks.IsValid;
         return button;
     }
 }

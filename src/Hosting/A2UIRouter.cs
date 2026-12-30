@@ -40,7 +40,10 @@ public sealed class A2UIRouter : IDisposable
     private readonly Dictionary<string, VersionedSurface> _versioned = new(StringComparer.Ordinal);
 
     // Standalone opt-in only. Companion's existing action transport is not a 1.0 peer.
-    internal NativeCatalog? Catalog { get; private set; }
+    // AddCatalog builds a replacement. Publish its completed schema table to
+    // worker parsers, which only read immutable protocol version strings.
+    private volatile NativeCatalog? _catalog;
+    internal NativeCatalog? Catalog => _catalog;
     /// <summary>Read on the UI thread after enabling version one. Reset does not reclaim IDs.</summary>
     public SessionCapacity Capacity
     {
@@ -63,7 +66,7 @@ public sealed class A2UIRouter : IDisposable
         if (!_dispatcher.HasThreadAccess || Catalog != null) throw new InvalidOperationException("Configure once on the UI thread.");
         var catalog = NativeCatalog.Create(host, host.Catalogs, _media);
         Session = new(host, Schedule, () => _versioned.Values.Select(surface => surface.Context), Limits);
-        Catalog = catalog;
+        _catalog = catalog;
     }
 
     /// <summary>Install a catalog for future and compatible active surfaces.</summary>
@@ -75,7 +78,7 @@ public sealed class A2UIRouter : IDisposable
             throw new ArgumentException("A handler already owns this catalog ID.", nameof(catalog));
         var candidate = NativeCatalog.Create(Session.Host, [catalog], _media, Catalog);
         var updates = CatalogUpdates(candidate, catalog.Id);
-        Catalog = candidate;
+        _catalog = candidate;
         foreach (var (surface, captured) in updates) surface.UseCatalog(candidate, captured);
     }
 
@@ -308,14 +311,16 @@ public sealed class A2UIRouter : IDisposable
         return copy;
     }
 
-    /// <summary>Push a JSONL blob. Each line is parsed independently.</summary>
+    /// <summary>Parse JSONL on the calling thread. Apply each message on the UI
+    /// thread, inline for UI callers. A worker call does not wait for application.</summary>
     public void Push(string jsonl)
     {
+        var catalog = Catalog;
         foreach (var msg in A2UIMessageParser.ParseForRouter(jsonl, _logger, Session == null ? null :
             error => DispatchToUI(() => Session.Send("error", error)),
             (reason, path) => DispatchToUI(() => Rejected?.Invoke(new SurfaceFault(FaultCode.ValidationFailed, reason, path))),
-            _dispatcher.HasThreadAccess && Catalog != null ? Catalog.ProtocolOf : null,
-            ignoreLegacyTheme: Catalog != null && Validation is { Strict: false, IgnoreLegacyTheme: true }))
+            catalog == null ? null : catalog.ProtocolOf,
+            ignoreLegacyTheme: catalog != null && Validation is { Strict: false, IgnoreLegacyTheme: true }))
         {
             DispatchOnUI(msg);
         }

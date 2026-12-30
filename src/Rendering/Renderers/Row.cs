@@ -101,7 +101,7 @@ internal static class Row
             if (justify is "center" or "spaceEvenly") Spacer(1);
         }
 
-        // Template children grow through the shared slot events; static lists cannot change.
+        // A template change or budget recovery can add children.
         mount.ChildrenChanged += Layout;
         mount.SlotFilled += index => grid.ColumnDefinitions[columns[index]].Width = SlotWidth(index);
         Layout();

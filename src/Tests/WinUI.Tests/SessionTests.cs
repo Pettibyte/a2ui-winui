@@ -4,6 +4,7 @@ using A2UI.WinUI.Hosting;
 using A2UI.WinUI.Rendering;
 using A2UI.WinUI.Expressions;
 using A2UI.WinUI.Protocol;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls;
 
 internal sealed class SessionTests : IVersionOnePeer
@@ -329,8 +330,208 @@ internal sealed class SessionTests : IVersionOnePeer
         return Task.CompletedTask;
     }
 
+    [CardTest("DispatcherShutdown")]
+    internal static async Task DispatcherShutdownAsync(StackPanel panel)
+    {
+        var controller = DispatcherQueueController.CreateOnDedicatedThread();
+        var queue = controller.DispatcherQueue;
+        A2UIRouter? router = null;
+        var initialized = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var diagnostics = new List<string>();
+        Check(queue.TryEnqueue(() =>
+        {
+            try
+            {
+                router = A2UIRouter.Create(queue, diagnostic: (_, message) => diagnostics.Add(message));
+                initialized.TrySetResult();
+            }
+            catch (Exception error) { initialized.SetException(error); }
+        }), "dedicated dispatcher");
+        await initialized.Task.WaitAsync(Deadline);
+        var shutdown = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Check(queue.TryEnqueue(() =>
+        {
+            try { controller.ShutdownQueue(); shutdown.TrySetResult(); }
+            catch (Exception error) { shutdown.SetException(error); }
+        }), "dispatcher shutdown");
+        await shutdown.Task.WaitAsync(Deadline);
+        Check(router != null, "router initialization");
+        router!.Push("""{"surfaceUpdate":{"surfaceId":"after","components":[]}}""");
+        Check(diagnostics.Contains("[A2UI] Router dispatch dropped"), "shutdown did not reject router work");
+        router.Dispose();
+    }
+
+    private static async Task DrainAsync(StackPanel panel)
+    {
+        var drained = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Check(panel.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => drained.TrySetResult()), "dispatcher drain");
+        await drained.Task.WaitAsync(Deadline);
+    }
+
+    private static async Task WorkerRpcOrderingAsync(StackPanel panel)
+    {
+        var peer = new SessionTests();
+        using var router = A2UIRouter.Create(panel.DispatcherQueue);
+        router.EnableVersionOne(new() { Peer = peer, AllowDisclosure = (_, _) => true });
+        var deferred = new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        string? observed = null;
+        router.RegisterAgentCallable("test", "snapshot", _ => true, (args, _) =>
+        {
+            observed = args["name"]?.GetValue<string>();
+            started.TrySetResult();
+            return new(deferred.Task);
+        });
+        VersionedSurface? surface = null;
+        var updated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        router.VersionedCreated += current =>
+        {
+            surface = current;
+            current.Data.Watch("/name", () =>
+            {
+                if (current.Data.Read("/name")?.GetValue<string>() == "after") updated.TrySetResult();
+            });
+        };
+        router.Push(new JsonObject
+        {
+            ["version"] = "1.0",
+            ["createSurface"] = new JsonObject
+            {
+                ["surfaceId"] = "s", ["catalogId"] = BasicCatalog.V1.Id,
+                ["dataModel"] = new JsonObject { ["name"] = "Ada" },
+                ["components"] = new JsonArray(new JsonObject
+                    { ["id"] = "root", ["component"] = "Text", ["text"] = "root" }),
+            },
+        }.ToJsonString());
+        const string rpc = """{"version":"1.0","callRendererFunction":{"surfaceId":"s","functionCallId":"worker-snapshot","callFunction":{"catalogId":"test","@call":"snapshot","args":{"name":{"@path":"/name"}}}}}""";
+        var stream = Update.Replace("Lin", "before") + "\n" + rpc + "\n" + Update.Replace("Lin", "after");
+        await Task.Run(() => router.Push(stream));
+        await started.Task.WaitAsync(Deadline);
+        await updated.Task.WaitAsync(Deadline);
+        Check(observed == "before" && surface!.Data.Read("/name")?.GetValue<string>() == "after" &&
+            !peer._messages.Any(message => message["rendererFunctionResponse"] != null),
+            "worker RPC ordering or nonblocking mutation");
+        deferred.SetResult("done");
+        await peer._completed.Task.WaitAsync(Deadline);
+        await DrainAsync(panel);
+        Check(peer._messages.Count(message => message["rendererFunctionResponse"] != null) == 1 &&
+            (string?)peer._messages.Last()["rendererFunctionResponse"]?["functionCallId"] == "worker-snapshot",
+            "worker RPC completion");
+        router.ResetAll();
+    }
+
+    private static async Task LateRpcCompletionAsync(StackPanel panel)
+    {
+        foreach (var operation in new[] { "reset", "delete", "dispose", "offthread-dispose" })
+        {
+            panel.Children.Clear();
+            var peer = new SessionTests();
+            using var router = A2UIRouter.Create(panel.DispatcherQueue);
+            router.EnableVersionOne(new() { Peer = peer, AllowDisclosure = (_, _) => true });
+            var deferred = new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            router.RegisterAgentCallable("test", "wait", _ => true, (_, _) =>
+            {
+                started.TrySetResult();
+                return new(deferred.Task);
+            });
+            VersionedSurface? surface = null;
+            var deleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            router.VersionedCreated += current =>
+            {
+                surface = current;
+                panel.Children.Add(current.Root);
+            };
+            router.SurfaceDeleted += (_, id) =>
+            {
+                if (id != "s") return;
+                panel.Children.Clear();
+                deleted.TrySetResult();
+            };
+            router.Push(new JsonObject
+            {
+                ["version"] = "1.0",
+                ["createSurface"] = new JsonObject
+                {
+                    ["surfaceId"] = "s", ["catalogId"] = BasicCatalog.V1.Id,
+                    ["dataModel"] = new JsonObject { ["name"] = "Ada" },
+                    ["components"] = new JsonArray(new JsonObject
+                    {
+                        ["id"] = "root", ["component"] = "Text", ["@catalogId"] = BasicCatalog.V1.Id,
+                        ["text"] = new JsonObject { ["@path"] = "/name" },
+                    }),
+                },
+            }.ToJsonString());
+            var call = """{"version":"1.0","callRendererFunction":{"surfaceId":"s","functionCallId":"CALL","callFunction":{"catalogId":"test","@call":"wait","args":{}}}}""".Replace("CALL", operation);
+            router.Push(call);
+            await started.Task.WaitAsync(Deadline);
+            var messageCount = peer._messages.Count;
+            switch (operation)
+            {
+                case "reset": router.ResetAll(); break;
+                case "delete": router.Push("""{"version":"1.0","deleteSurface":{"surfaceId":"s"}}"""); break;
+                case "dispose": router.Dispose(); break;
+                case "offthread-dispose":
+                    await Task.Run(() => router.Dispose());
+                    break;
+            }
+            await deleted.Task.WaitAsync(Deadline);
+            Check(surface!.Data.SubscriptionCount == 0 && panel.Children.Count == 0, operation + " cleanup");
+            deferred.TrySetResult("late");
+            await DrainAsync(panel);
+            Check(peer._messages.Count == messageCount && !surface.Data.Write("/name", "stale"),
+                operation + " emitted a late response or retained a write");
+        }
+        panel.Children.Clear();
+    }
+
+    private static async Task WorkerParityAsync(StackPanel panel)
+    {
+        string deep = new string('[', 51) + new string(']', 51);
+        var input = string.Join('\n',
+            """{"version":"v0.9","createSurface":{"surfaceId":"bad","catalogId":"BASIC"}}""".Replace("BASIC", BasicCatalog.V1.Id),
+            "{",
+            """{"version":"1.0","version":"1.0","deleteSurface":{"surfaceId":"bad"}}""",
+            """{"version":"1.0","updateDataModel":{"surfaceId":"bad","value":DEEP}}""".Replace("DEEP", deep),
+            """{"surfaceUpdate":{"surfaceId":"legacy","components":[]}}""",
+            """{"version":"1.0","createSurface":{"surfaceId":"s","catalogId":"BASIC"}}""".Replace("BASIC", BasicCatalog.V1.Id),
+            """{"version":"1.0","updateDataModel":{"surfaceId":"s","path":"/large","value":"BODY"}}""".Replace("BODY", new string('a', 1_100_000)),
+            Update,
+            """{"version":"1.0","deleteSurface":{"surfaceId":"s"}}""");
+        async Task<List<string>> Trace(bool worker)
+        {
+            using var router = A2UIRouter.Create(panel.DispatcherQueue);
+            router.EnableVersionOne(new());
+            var log = new List<string>();
+            var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            router.Rejected += fault => log.Add(fault.Message);
+            router.SurfaceCreated += (_, surface) => log.Add(surface.SurfaceId);
+            router.VersionedCreated += surface =>
+            {
+                log.Add(surface.Id);
+                surface.Data.Watch("/large", () => log.Add("large"));
+            };
+            router.SurfaceDeleted += (_, id) =>
+            {
+                log.Add("deleted " + id);
+                if (id == "s") done.TrySetResult();
+            };
+            if (worker) await Task.Run(() => router.Push(input));
+            else router.Push(input);
+            await done.Task.WaitAsync(Deadline);
+            return log;
+        }
+        var ui = await Trace(false);
+        var background = await Trace(true);
+        Check(ui[0].Contains("Catalog protocol version") && ui.Contains("legacy") && ui.Contains("large")
+            && ui.SequenceEqual(background), "worker and UI version routing, malformed input and dispatch order");
+    }
+
     public async Task RunAsync(StackPanel panel)
     {
+        await WorkerRpcOrderingAsync(panel);
+        await LateRpcCompletionAsync(panel);
+        await WorkerParityAsync(panel);
         await CancellationCleanupAsync(panel);
         new SessionTests().PinnedEnvelopes(panel);
         using var router = A2UIRouter.Create(panel.DispatcherQueue);

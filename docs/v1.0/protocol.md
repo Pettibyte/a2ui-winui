@@ -3,8 +3,8 @@
 A producer sends newline-delimited JSON (JSONL). Each line is an object
 with exactly two keys: `"version":"1.0"` and one operation. The version
 is a string, not `1.0` or `"v1.0"`. The operation's value is an object.
-A batch of lines is not a transaction. Keep each line within the Windows
-limit of 1,048,576 characters. Do not wrap the lines in an array.
+Each line is applied independently. Send one object per line. For untrusted
+streams, [bound the frame before decoding](../../src/README.md#read-untrusted-jsonl-on-a-worker).
 
 ## A complete surface lifetime
 
@@ -60,13 +60,21 @@ mode. Strict and relaxed validation share the same effective limits.
 
 Closed topology rejects excessive expanded graphs. Live resolution instead
 truncates occurrences beyond `MaxNodes`, reports `MAX_NODES_EXCEEDED`, and
-retries omitted parents after capacity is released. Dynamic lists retain the
-first configured number of items. Check expansion on model changes too. Default
+retries affected parents when capacity is released. Each static or templated
+ChildList retains its own configured prefix. Topology checks still see every
+declared reference, including references beyond that prefix. Default
 streaming permits a missing child to arrive later. Strict validation can reject
 dangling references and unreachable definitions. Raw message recursion remains
 a separate fixed upstream contract. Host schema validation, regex/parser
 timeouts, action/RPC history and queues, and native URL/media budgets are
 separate safety policies; they do not define graph capacity.
+
+WinUI also applies the wire depth of 50 to the resulting v1.0 model, with
+the model root at depth zero. The destination path and inserted subtree
+must fit together. This WinUI safety check prevents shallow messages from
+building a structure too deep for recursive .NET JSON operations. A rejected
+write leaves the previous model intact. Changing the component graph's
+`MaxDepth` does not change this check.
 
 ### Calls, responses and events
 

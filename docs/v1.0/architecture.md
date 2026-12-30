@@ -23,8 +23,10 @@ native controls. No application singleton belongs in a component factory.
 
 ## From a line to a control
 
-1. `A2UIRouter.Push` parses lines on the calling thread. Schedule native
-   work on the UI dispatcher. A returned `Push` is not a rendering receipt.
+1. `A2UIRouter.Push` parses lines on the calling thread using the catalog
+   version information published at the start of the call. Use one ordered
+   reader per connection. Worker calls queue native work on the dispatcher
+   and return without waiting for application. UI calls apply inline.
 2. Route legacy envelopes through the v0.8 parser and registry. Only an
    explicit opt-in enables the v1.0 session. Preserve one shared ID namespace
    without merging the two data models or imposing a renderer surface cap.
@@ -42,6 +44,20 @@ native controls. No application singleton belongs in a component factory.
 5. Mount each occurrence in its own scope. Bind properties, checks, native
    events and accessibility to that lifetime. The host receives a stable
    root even when the first content arrives in a later message.
+
+### Model writes and recovery
+
+For a v1.0 write, validate the destination and incoming value before
+attaching the first changed branch. Retain enough information to undo that
+one edit. Expansion watchers account for retiring rows before any new row
+claims capacity. Reconcile changed plans in mount order and retry other
+truncated parents in truncation order. Static containers retain a retry
+plan only when they run out of space. Each admitted child keeps its source
+slot so template growth cannot relabel a retained sibling.
+
+If preparation fails, undo the edit and discard staged occurrences. Finish
+the child changes and budget before notifying bindings. Watchers still
+incur per-subscription work, but a leaf edit no longer clones unrelated rows.
 
 ### Component identifiers
 

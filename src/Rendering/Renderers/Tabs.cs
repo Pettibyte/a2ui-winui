@@ -35,15 +35,22 @@ internal static class Tabs
     {
         var tabs = TabsRenderer.CreateTabs();
         var items = (JsonArray)definition["tabs"]!;
-        for (var i = 0; i < items.Count; i++)
+        void AddTabs()
         {
-            var item = items[i]!.AsObject();
-            var tab = TabsRenderer.CreateTab(string.Empty, mount.Children[i].View);
-            // A title that resolves to null uses the localized fallback instead of a blank header.
-            mount.Bind(item["title"], value => tab.Header =
-                value is null ? RendererStrings.Get("A2UI_TabFallback") : MountedComponent.Display(value));
-            tabs.TabItems.Add(tab);
+            // Static slots recover in declaration order. Keep earlier tabs
+            // and their existing title bindings and selection.
+            for (var i = tabs.TabItems.Count; i < mount.Children.Count; i++)
+            {
+                var child = mount.Children[i];
+                var item = items[child.SlotIndex]!.AsObject();
+                var tab = TabsRenderer.CreateTab(string.Empty, child.View);
+                mount.Bind(item["title"], value => tab.Header =
+                    value is null ? RendererStrings.Get("A2UI_TabFallback") : MountedComponent.Display(value));
+                tabs.TabItems.Add(tab);
+            }
         }
+        AddTabs();
+        if (mount.Children.Count < items.Count) mount.ChildrenChanged += AddTabs;
         return tabs;
     }
 }

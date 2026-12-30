@@ -129,7 +129,10 @@ Stack children vertically. Use Grid rows to divide bounded height. Do not insert
 {"id":"list","component":"List","children":{"componentId":"item","path":"/items"}}
 ```
 
-Use a scrolling ItemsRepeater. Each repeated item needs a separate view and binding scope. Scroll away and back, then edit one row. Only that row can change.
+Basic List uses a scrolling StackPanel. Each admitted row keeps its own view
+and binding scope, including offscreen rows. Budget for the whole list when
+choosing a page size. Verify that editing one row after scrolling away and
+back leaves other rows unchanged.
 
 ### Card
 

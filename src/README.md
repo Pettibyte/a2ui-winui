@@ -74,6 +74,56 @@ background thread and must not throw.
 GetSnapshot redacts secret model paths, not arbitrary component literals.
 Never include credentials in definitions, identifiers or sample data.
 
+### Read untrusted JSONL on a worker
+
+Use one ordered reader per authenticated connection. Choose a frame allowance
+for the transport and apply it before decoding. This example accepts UTF-8
+without a BOM, counts bytes across fragmented reads and stops the reader on
+an oversized frame or invalid encoding. Supply `maxLineBytes` from trusted
+configuration.
+
+```csharp
+static async Task ReadFramesAsync(Stream stream, int maxLineBytes, Action<string> push,
+    CancellationToken cancellation)
+{
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxLineBytes);
+    var utf8 = new System.Text.UTF8Encoding(false, true);
+    var buffer = new byte[8192];
+    var frame = new byte[maxLineBytes];
+    int used = 0;
+    void Flush()
+    {
+        cancellation.ThrowIfCancellationRequested();
+        if (used != 0) push(utf8.GetString(frame, 0, used));
+        used = 0;
+    }
+    int count;
+    while ((count = await stream.ReadAsync(buffer.AsMemory(), cancellation)) != 0)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            byte b = buffer[i];
+            if (b == '\r' || b == '\n') { Flush(); continue; }
+            if (used == frame.Length) throw new InvalidDataException("Incoming JSONL frame too large.");
+            frame[used++] = b;
+        }
+    }
+    Flush();
+}
+```
+
+Start the reader with
+`await Task.Run(() => ReadFramesAsync(stream, maxLineBytes, renderer.Push, ct), ct)`.
+On cancellation or framing failure, close the stream and dispose the connection's
+router. Report the transport failure without logging the frame. Dispose drops
+queued work, so keep the router alive while accepted updates should still run.
+
+Worker `Push` parses each line and schedules UI work. Returning does not mean
+the UI has applied it. Pace the sender and bound the session lifetime. Retire
+unused surfaces promptly. A frame allowance cannot bound the dispatcher backlog,
+the cumulative data from many small writes, or total native memory. The
+10,000-node default applies per surface.
+
 ## Authorize remote media
 
 WinUI blocks remote media by default. Unlike Web, SwiftUI and Flutter,
@@ -176,8 +226,10 @@ are shown above. There is no `Infinity` or nullable unlimited mode. Strict and r
 the same effective limits. Closed topology rejects excessive expanded graphs;
 live resolution instead omits occurrences beyond `MaxNodes`, reports
 `MAX_NODES_EXCEEDED` once per truncation episode, and retries omitted parents
-when rows shrink. Dynamic child lists retain the first configured number of
-items. Raw message recursion remains a separate fixed upstream contract.
+when rows shrink. Each static or templated child list retains its own
+configured prefix. The complete declared graph still undergoes validation.
+WinUI applies the wire depth of 50 to [constructed v1.0 models](../docs/v1.0/protocol.md#component-graph)
+to protect recursive JSON operations. The model root has depth zero.
 
 The router does not retain the old 2,000-definition/occurrence policy, the
 64-surface cap, the 1,024 array-index cap, or legacy WinUI compatibility

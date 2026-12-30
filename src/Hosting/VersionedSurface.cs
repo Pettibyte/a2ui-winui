@@ -90,6 +90,7 @@ internal sealed class VersionedSurface : IDisposable
         };
         Session = session;
         Context.Data.BeforeWrite = () => _budget?.Begin();
+        Context.Data.PrepareWrite = () => _budget?.Prepare();
         Context.Data.AfterWrite = () => _budget?.Commit();
         Context.Data.RollbackWrite = () => _budget?.Rollback();
     }
@@ -240,20 +241,34 @@ internal sealed class VersionedSurface : IDisposable
                     MountedComponent? Child(string child, BindingScope childScope, Func<bool>? keep, int slot)
                     {
                         var occurrence = Mount(child, childScope, keep, (string?)def["component"], position.Append(FormattableString.Invariant($"{slot}:{childScope.Index}")));
-                        if (occurrence == null) budget.MarkTruncated(instance, true);
+                        if (occurrence != null) occurrence.SlotIndex = slot;
                         return occurrence;
                     }
-                    if (factory.Plan != null)
+                    var plan = factory.Plan?.Invoke(def);
+                    if (plan == null && factory.Template?.Invoke(def) is { } template)
+                        plan = [new("/children", template.ComponentId, template.Path)];
+                    if (plan != null)
                     {
-                        var entries = PlanEntries(factory, def);
-                        instance.SetPlan(entries, Child, retained);
+                        instance.SetPlan(plan, Child, retained);
                         instance.MaterializePlan();
-                        instance.WatchTemplates();
                     }
-                    else if (factory.Template?.Invoke(def) is { } template) instance.Repeat(template,
-                        (child, row, keep) => Child(child, row, keep, 0), retained);
-                    else foreach (var child in factory.Children(def))
-                        if (Child(child, scope, retained, instance.Children.Count) is { } occurrence) instance.Add(occurrence);
+                    else
+                    {
+                        // Ordinary static mounts need no retained plan or watcher.
+                        foreach (var child in StaticChildren(factory, def))
+                        {
+                            var occurrence = Child(child, scope, retained, instance.Children.Count);
+                            if (occurrence == null)
+                            {
+                                var entries = StaticChildren(factory, def)
+                                    .Select((name, i) => new ChildPlanEntry($"/{i}", name)).ToArray();
+                                instance.SetPlan(entries, Child, retained);
+                                budget.MarkTruncated(instance, true);
+                                break;
+                            }
+                            instance.Add(occurrence);
+                        }
+                    }
                     Configure(instance, def, factory);
                 }
                 else Present(instance, parentType, def, _catalog.Occurrence(def, _defaultCatalog).State, position);
@@ -288,33 +303,14 @@ internal sealed class VersionedSurface : IDisposable
 
     private ComponentFactory? Factory(JsonObject definition) => _catalog.Resolve(definition, _defaultCatalog);
 
-    private IEnumerable<string> References(JsonObject definition)
-    {
-        var factory = Factory(definition);
-        if (factory?.Plan != null)
-            return PlanEntries(factory, definition).Select(entry => entry.ComponentId);
-        return factory?.References(definition) ?? _catalog.UnboundReferences(definition, _defaultCatalog);
-    }
+    private IEnumerable<string> References(JsonObject definition) =>
+        Factory(definition)?.References(definition) ?? _catalog.UnboundReferences(definition, _defaultCatalog);
 
-    private IReadOnlyList<ChildPlanEntry> PlanEntries(ComponentFactory factory, JsonObject definition)
-    {
-        var entries = factory.Plan!(definition);
-        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-        var result = new List<ChildPlanEntry>(entries.Count);
-        foreach (var entry in entries)
-        {
-            if (entry.IsTemplate)
-            {
-                result.Add(entry);
-                continue;
-            }
-            var count = counts.GetValueOrDefault(entry.Pointer);
-            if (count >= _limits.MaxDynamicChildListSize) continue;
-            counts[entry.Pointer] = count + 1;
-            result.Add(entry);
-        }
-        return result;
-    }
+    // Only ChildList factories support both a static array and a template.
+    // Singular slots (including Modal's trigger/content) are independent.
+    private IEnumerable<string> StaticChildren(ComponentFactory factory, JsonObject definition) =>
+        factory.Template == null ? factory.Children(definition) :
+            factory.Children(definition).Take(_limits.MaxDynamicChildListSize);
 
     private void CheckComposition(Dictionary<string, JsonObject> staged, Dictionary<string, int> batch,
         HashSet<string> changed)
@@ -465,7 +461,7 @@ internal sealed class VersionedSurface : IDisposable
             try
             {
                 var factory = _catalog.Resolve(def, _defaultCatalog)!;
-                foreach (var child in factory.Children(def))
+                foreach (var child in StaticChildren(factory, def))
                     slot.Add(Layout(child, (string?)def["component"], position.Append(slot.Children.Count)));
                 slot.View = factory.Create(def, slot);
                 return slot;

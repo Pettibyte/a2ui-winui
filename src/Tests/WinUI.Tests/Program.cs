@@ -56,6 +56,18 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
             _window = new Window { Content = panel };
             _window.Activate();
             await loaded.Task.WaitAsync(Timeout);
+            if (Environment.GetEnvironmentVariable("A2UI_LIST_PROTOTYPE") == "1")
+            {
+                await ListPrototype.RunAsync(panel);
+                Environment.ExitCode = 0;
+                return;
+            }
+            if (int.TryParse(Environment.GetEnvironmentVariable("A2UI_PROFILE_RENDERING"), out var count))
+            {
+                await RenderingProfile.RunAsync(panel, count);
+                Environment.ExitCode = 0;
+                return;
+            }
             if (Environment.GetEnvironmentVariable("A2UI_PROFILE_SCHEMA") == "1")
                 ProfileSchema();
             if (Environment.GetEnvironmentVariable("A2UI_CARD") is { Length: > 0 } name)
@@ -77,9 +89,13 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
             NativeEvidence.Emit(new Receipt.Check("text-adapter"));
             await new SessionTests().RunAsync(panel);
             SlotTests.Run(panel);
-            RendererLimitTests.Run(panel);
-            NativeEvidence.Emit(new Receipt.Check("renderer-limits"));
             MutationTests.Run(panel);
+            void RunRendererLimits()
+            {
+                RendererLimitTests.Run(panel);
+                RenderingProfile.CheckCleanup(panel);
+                NativeEvidence.Emit(new Receipt.Check("renderer-limits"));
+            }
             bool integrated = true;
             if (Environment.GetEnvironmentVariable("A2UI_CORPUS") is { Length: > 0 } corpus)
             {
@@ -97,11 +113,13 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
                 await NodeTests.RunAsync(panel, corpus);
                 ProcessorTests.Boundaries(panel, corpus);
                 ProcessorTests.Timing(panel, corpus);
+                RunRendererLimits();
                 await IntegratedLifetime.RunAsync(panel);
                 integrated = IntegratedChecks.Run(panel, corpus);
                 integrated &= await IntegratedViews.RunAsync(panel, corpus);
                 NativeEvidence.Emit(new Receipt.Production(IntegrationEvidence.Source()));
             }
+            else RunRendererLimits();
             using var smoke = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "smoke.json"));
             NativeEvidence.Emit(new Receipt.Fixtures(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(smoke))));
             using var assembly = File.OpenRead(typeof(A2UIRouter).Assembly.Location);
@@ -302,6 +320,7 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
             foreach (var (level, message) in canary)
                 Check(!message.Contains("CANARY"), $"canary leak: {level} {message}");
         }
+        await SessionTests.DispatcherShutdownAsync(panel);
     }
 
     private sealed class RecordingTelemetry : IA2UITelemetry

@@ -30,7 +30,9 @@ internal static class Card
         // The slot host already owns its child view. A definition that has not arrived yet
         // contributes an empty host that updateComponents fills in place, so attaching the child
         // again here would give one element two parents.
-        host.Child = mount.Children.Single().View;
+        host.Child = mount.Children.SingleOrDefault()?.View;
+        if (host.Child == null)
+            mount.ChildrenChanged += () => host.Child = mount.Children.SingleOrDefault()?.View;
         return host;
     }
 }
