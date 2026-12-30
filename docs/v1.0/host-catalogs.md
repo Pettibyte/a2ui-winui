@@ -13,9 +13,9 @@ shipping how-to, see [Test a renderer extension](../../src/README.md#test-a-rend
 
 ## What 1.0 requires
 
-Use the pinned [protocol](https://github.com/a2ui-project/a2ui/blob/6275ea363dba89ead40d44c106f0a4183d738b7e/specification/v1_0/docs/a2ui_protocol.md#the-component-catalog)
-and [JSON schemas](https://github.com/a2ui-project/a2ui/tree/6275ea363dba89ead40d44c106f0a4183d738b7e/specification/v1_0/json).
-The [SDK architecture](https://github.com/a2ui-project/a2ui/blob/6275ea363dba89ead40d44c106f0a4183d738b7e/specification/v1_0/docs/sdks_spec.md)
+Use the pinned [protocol](https://github.com/a2ui-project/a2ui/blob/93730e57acf2d653f9b572da1d2ed094840c03d7/specification/v1_0/docs/a2ui_protocol.md#the-component-catalog)
+and [JSON schemas](https://github.com/a2ui-project/a2ui/tree/93730e57acf2d653f9b572da1d2ed094840c03d7/specification/v1_0/json).
+The [SDK architecture](https://github.com/a2ui-project/a2ui/blob/93730e57acf2d653f9b572da1d2ed094840c03d7/specification/v1_0/docs/sdks_spec.md)
 separates validation and state from framework views. It does not prescribe
 C# visibility, a registration method or a plug-in loader.
 
@@ -26,12 +26,12 @@ C# visibility, a registration method or a plug-in loader.
 
 Follow the production renderers at the same pin:
 
-- On macOS and iOS, SwiftUI's [ComponentImplementation](https://github.com/a2ui-project/a2ui/blob/6275ea363dba89ead40d44c106f0a4183d738b7e/swift/swiftui/Sources/A2UISwiftUI/ComponentImplementation.swift)
+- On macOS and iOS, SwiftUI's [ComponentImplementation](https://github.com/a2ui-project/a2ui/blob/93730e57acf2d653f9b572da1d2ed094840c03d7/swift/swiftui/Sources/A2UISwiftUI/ComponentImplementation.swift)
   pairs a schema and constraints with a main-actor builder. Core's
-  [NodeResolver](https://github.com/a2ui-project/a2ui/blob/6275ea363dba89ead40d44c106f0a4183d738b7e/swift/core/Sources/A2UICore/Resolution/NodeResolver.swift)
+  [NodeResolver](https://github.com/a2ui-project/a2ui/blob/93730e57acf2d653f9b572da1d2ed094840c03d7/swift/core/Sources/A2UICore/Resolution/NodeResolver.swift)
   identifies typed references and creates scoped template instances.
-- On the web, [Catalog.derive and validationSchema](https://github.com/a2ui-project/a2ui/blob/6275ea363dba89ead40d44c106f0a4183d738b7e/typescript/core/web_core/src/catalog/types.ts)
-  separate catalog composition from rendering. React's [view](https://github.com/a2ui-project/a2ui/blob/6275ea363dba89ead40d44c106f0a4183d738b7e/typescript/renderers/react/src/react_component_implementation.ts)
+- On the web, [Catalog.derive and validationSchema](https://github.com/a2ui-project/a2ui/blob/93730e57acf2d653f9b572da1d2ed094840c03d7/typescript/core/web_core/src/catalog/types.ts)
+  separate catalog composition from rendering. React's [view](https://github.com/a2ui-project/a2ui/blob/93730e57acf2d653f9b572da1d2ed094840c03d7/typescript/renderers/react/src/react_component_implementation.ts)
   receives a node and `buildChild`. WinUI can supply mounted child views instead
   of exposing recursive construction.
 - On Flutter, `A2uiSurface` builds a `NodeResolver` over the Dart `SurfaceModel`;
@@ -226,8 +226,14 @@ documents are still validated, and only the missing builder is tolerated.
 `AllowUnknownComponents` admits unknown component types in relaxed validation
 only; strict validation and live updates always reject atomically.
 `Fallbacks` renders accepted but unavailable occurrences in slot order with one
-diagnostic each, and `ShowInitialFallbacks` shows an inert layout for unknown
-Basic types or cycles on initial creation. No rejected definition is retained.
+diagnostic each. Its pending builder also handles a root whose definition has
+not arrived, and its error builder receives upstream-shaped `unknown-type` and
+`cyclic` identities (plus WinUI's partial-catalog `missing-implementation`
+kind). A visible fallback occupies its slot and is replaced when the real
+definition arrives; a null, missing, or failed builder omits the slot. Fallback
+configuration is host-owned and fixed before mounting. `ShowInitialFallbacks`
+additionally shows an inert layout for unknown Basic types or cycles on initial
+creation. No rejected definition is retained.
 
 ### Function routing
 
@@ -302,7 +308,7 @@ Schema or A2UI requirements.
 
 ## Compatibility with reference renderers
 
-The comparison pin is [Google A2UI `6275ea36`](https://github.com/a2ui-project/a2ui/tree/6275ea363dba89ead40d44c106f0a4183d738b7e).
+The comparison pin is [Google A2UI `93730e57`](https://github.com/a2ui-project/a2ui/tree/93730e57acf2d653f9b572da1d2ed094840c03d7).
 The Web, Flutter and Swift columns are source comparisons at that pin, not
 runs; WinUI results come from the standalone test suites. A difference from
 one renderer is not necessarily a protocol violation: compare like host

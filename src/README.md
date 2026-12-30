@@ -288,8 +288,11 @@ builders, even in strict mode. It does not advertise incomplete catalogs.
 For undeclared types, the host must separately set `AllowUnknownComponents`
 to `true` and use relaxed validation. Strict validation rejects them.
 `Fallbacks.Error` handles missing builders and permitted unknown types.
-`Fallbacks.Pending` handles late definitions. Return a new native element
-each time or null for no view. See **Partial catalog** in the sample.
+`Fallbacks.Pending` handles late definitions, including a root when
+`createSurface` omits `components`. Return a new native element each time or
+null for no view. `PendingInfo.ParentComponentType` and `ErrorInfo.Error` expose
+the upstream-shaped parent and error payloads; existing WinUI fields remain
+available. See **Partial catalog** in the sample.
 
 `ToJson()` returns a detached
 document without executable code. If registration fails, correct the indicated

@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 
 namespace A2UI.WinUI.Rendering;
 
@@ -121,24 +122,168 @@ internal sealed class MountedComponent(string id, SurfaceContext surface, Bindin
     // The stable view a parent arranged for this slot when a pending child was later filled.
     // Presenting the container keeps borrowed views addable on every snapshot.
     internal FrameworkElement? SlotContainer { get; set; }
+    internal DependencyObject? VisualSlotParent { get; set; }
+    internal bool SlotReplacedDirectly { get; set; }
+    internal UIElement? SlotContentBeforeFill { get; set; }
     internal IReadOnlyList<MountedComponent> Children => _children;
     internal void Add(MountedComponent child) => _children.Add(child);
-    internal void StageSlot(int position, MountedComponent replacement)
+
+    private static DependencyObject? SlotParent(FrameworkElement view) =>
+        VisualTreeHelper.GetParent(view) ?? view.Parent;
+
+    private static bool Contains(DependencyObject? parent, FrameworkElement view) => parent switch
     {
-        replacement.SlotIndex = _children[position].SlotIndex;
-        var container = (Border)_children[position].View;
-        container.Visibility = Visibility.Visible;
-        container.Child = replacement.View;
-        replacement.SlotContainer = container;
+        Panel panel => panel.Children.Contains(view),
+        Border border => ReferenceEquals(border.Child, view),
+        ContentPresenter presenter => ReferenceEquals(presenter.Content, view),
+        ScrollViewer scroll => ReferenceEquals(scroll.Content, view),
+        ContentControl content => ReferenceEquals(content.Content, view),
+        _ => false,
+    };
+
+    internal void IndexSlotParents()
+    {
+        var parents = new Dictionary<FrameworkElement, DependencyObject>();
+        var visited = new HashSet<DependencyObject>();
+        void Walk(DependencyObject current)
+        {
+            if (!visited.Add(current)) return;
+            switch (current)
+            {
+                case Panel panel:
+                    foreach (var element in panel.Children.OfType<FrameworkElement>())
+                    {
+                        parents.TryAdd(element, panel);
+                        Walk(element);
+                    }
+                    break;
+                case Border border when border.Child is FrameworkElement child:
+                    parents.TryAdd(child, border);
+                    Walk(child);
+                    break;
+                case ContentPresenter presenter when presenter.Content is FrameworkElement child:
+                    parents.TryAdd(child, presenter);
+                    Walk(child);
+                    break;
+                case ScrollViewer scroll when scroll.Content is FrameworkElement child:
+                    parents.TryAdd(child, scroll);
+                    Walk(child);
+                    break;
+                case ContentControl content when content.Content is FrameworkElement child:
+                    parents.TryAdd(child, content);
+                    Walk(child);
+                    break;
+            }
+        }
+        Walk(View);
+        foreach (var child in _children)
+            if (parents.TryGetValue(child.View, out var parent)) child.VisualSlotParent = parent;
+    }
+
+    private DependencyObject? ParentOf(FrameworkElement view) =>
+        _children.FirstOrDefault(child => ReferenceEquals(child.View, view))?.VisualSlotParent ??
+        (Contains(View, view) ? View : null) ?? SlotParent(view);
+
+    private bool CanReplaceView(FrameworkElement view) => ParentOf(view) is Panel or Border or ContentControl or ContentPresenter or ScrollViewer;
+
+    private bool TryReplaceView(FrameworkElement oldView, FrameworkElement newView) =>
+        TryReplaceIn(ParentOf(oldView), oldView, newView);
+
+    private static void CopySlotLayout(FrameworkElement oldView, FrameworkElement newView)
+    {
+        newView.HorizontalAlignment = oldView.HorizontalAlignment;
+        newView.VerticalAlignment = oldView.VerticalAlignment;
+        Grid.SetRow(newView, Grid.GetRow(oldView));
+        Grid.SetColumn(newView, Grid.GetColumn(oldView));
+        Grid.SetRowSpan(newView, Grid.GetRowSpan(oldView));
+        Grid.SetColumnSpan(newView, Grid.GetColumnSpan(oldView));
+    }
+
+    private static bool TryReplaceIn(DependencyObject? parent, FrameworkElement oldView, FrameworkElement newView)
+    {
+        if (parent is not (Panel or Border or ContentPresenter or ScrollViewer or ContentControl)) return false;
+        CopySlotLayout(oldView, newView);
+        switch (parent)
+        {
+            case Panel panel:
+                var index = panel.Children.IndexOf(oldView);
+                if (index < 0) return false;
+                panel.Children.RemoveAt(index);
+                panel.Children.Insert(index, newView);
+                return true;
+            case Border border when ReferenceEquals(border.Child, oldView):
+                border.Child = newView;
+                return true;
+            case ContentPresenter presenter when ReferenceEquals(presenter.Content, oldView):
+                presenter.Content = newView;
+                return true;
+            case ScrollViewer scroll when ReferenceEquals(scroll.Content, oldView):
+                scroll.Content = newView;
+                return true;
+            case ContentControl content when ReferenceEquals(content.Content, oldView):
+                content.Content = newView;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    internal bool CanStageSlot(int position)
+    {
+        var child = _children[position];
+        // An empty border can still be filled before it is attached. Grid
+        // containers skip collapsed children, so only attached ones are indexed.
+        if (child.View is Border { Child: null } && child.Omitted)
+            return View is not Grid || ((Grid)View).Children.Contains(child.View);
+        return CanReplaceView(child.View);
+    }
+
+    internal bool StageSlot(int position, MountedComponent replacement)
+    {
+        var placeholder = _children[position];
+        replacement.SlotIndex = placeholder.SlotIndex;
+        var slotParent = placeholder.VisualSlotParent ?? ParentOf(placeholder.View);
+        Border? container = placeholder.View as Border;
+        void UseBorder(Border border)
+        {
+            // Preserve the original fast path for an empty border. Visible
+            // fallbacks use direct visual replacement when their parent is known.
+            placeholder.SlotContentBeforeFill = border.Child;
+            border.Visibility = Visibility.Visible;
+            border.Child = replacement.View;
+            replacement.SlotContainer = border;
+            replacement.VisualSlotParent = border;
+        }
+        if (container is { Child: null } && placeholder.Omitted) UseBorder(container);
+        else if (TryReplaceView(placeholder.View, replacement.View))
+        {
+            placeholder.SlotReplacedDirectly = true;
+            replacement.SlotContainer = null;
+            replacement.VisualSlotParent = slotParent;
+        }
+        else if (container != null) UseBorder(container);
+        else return false;
         _children[position] = replacement;
         replacement.InheritHidden(_hidden || _ancestorHidden);
         SlotFilled?.Invoke(position);
+        return true;
     }
 
     internal void RestoreSlot(int position, MountedComponent placeholder)
     {
-        ((Border)placeholder.View).Child = null;
-        if (placeholder.Omitted) placeholder.View.Visibility = Visibility.Collapsed;
+        var current = _children[position];
+        if (placeholder.SlotReplacedDirectly)
+        {
+            if (!TryReplaceView(current.View, placeholder.View))
+                throw new InvalidOperationException("The replaced slot could not be restored.");
+            placeholder.SlotReplacedDirectly = false;
+        }
+        else if (placeholder.View is Border container)
+        {
+            container.Child = placeholder.SlotContentBeforeFill;
+            placeholder.SlotContentBeforeFill = null;
+            if (placeholder.Omitted) placeholder.View.Visibility = Visibility.Collapsed;
+        }
         _children[position] = placeholder;
         SlotFilled?.Invoke(position);
     }

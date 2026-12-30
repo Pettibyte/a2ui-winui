@@ -81,6 +81,7 @@ internal sealed class Program : Application, IActionSink, IXamlMetadataProvider
             await RunSeamChecksAsync(panel);
             await ExternalCatalogTests.RunAsync(panel);
             PartialCatalogTests.Run(panel);
+            await FallbackTests.RunAsync(panel);
             UrlSecurityTests.CheckHostProperties(panel);
             NativeEvidence.Emit(new Receipt.Check("legacy-form"));
             panel.Children.Clear();

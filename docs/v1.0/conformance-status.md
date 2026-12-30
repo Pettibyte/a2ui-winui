@@ -5,7 +5,7 @@
 ## Scope and method
 
 This report covers only v1.0 support. It uses upstream revision
-`6275ea363dba89ead40d44c106f0a4183d738b7e`.
+`93730e57acf2d653f9b572da1d2ed094840c03d7`.
 
 The disposition column shows `supported/applicable (percent)`.
 Applicable cases have protocol `1.0` or `shared`.
@@ -150,6 +150,30 @@ The upstream schema corpus contains 184 validations across 18 data files. It is 
 ## Execution and process
 
 The [conformance process](conformance.md) describes imports, runners, receipts, and reproduction. The [documentation home](../README.md) links to this report.
+
+### Surface fallback conformance at `93730e57`
+
+The offline run passed 825 tests and the expanded run passed 1,375 tests.
+Corpus verification covered 1,026 cases in 40 suites at `93730e57acf2d653f9b572da1d2ed094840c03d7`.
+The integrated native run passed 777 supported cases with zero failures and
+zero skips, one intentional `version-isolation` difference, and 248
+not-applicable cases. Its foundation report contained 634 whole cases, 114
+shared observations, and 43 rendered examples; integrated gaps and missing
+Phase 1B receipts were empty. The strict diagnostic exited 1 only for the
+existing version-isolation difference. The final proposal with both TRX files
+reported no inventory drift.
+
+The focused `Fallbacks` native card covers root and child pending presentation,
+unknown and cyclic error payloads, null and throwing builders, unknown-to-resolved
+replacement, and visible-fallback rollback. Direct JSON and Express transcript
+generation and native replay passed with Python 3.13. The full solution build
+had zero warnings and errors, and package content inspection passed. Evidence is
+in `C:/Users/Travis/AppData/Local/Temp/a2ui-fallback-offline-final3`,
+`C:/Users/Travis/AppData/Local/Temp/a2ui-fallback-expanded-final3`,
+`C:/Users/Travis/AppData/Local/Temp/a2ui-fallback-native10/native-final3.jsonl`,
+`C:/Users/Travis/AppData/Local/Temp/a2ui-fallback-native10/report-final3.log`,
+`C:/Users/Travis/AppData/Local/Temp/a2ui-fallback-native10/strict-final3.log`,
+`C:/Users/Travis/AppData/Local/Temp/a2ui-fallback-solution-build-clean.log`, and `C:/Users/Travis/AppData/Local/Temp/a2ui-fallback-package-clean`.
 
 ### Strict JSON catalog validation at `6275ea36`
 

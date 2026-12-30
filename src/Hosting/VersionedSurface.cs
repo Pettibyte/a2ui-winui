@@ -158,17 +158,20 @@ internal sealed class VersionedSurface : IDisposable
     {
         if (_disposed) return FaultCode.IntegrityError;
         _catalogs.ValidateDefault();
-        if (components is null) return null;
+        var pendingRoot = components is null && _tree == null && Session?.Host.Fallbacks?.Pending != null;
+        if (components is null && !pendingRoot) return null;
+        var inputComponents = components ?? new JsonArray();
         var allowFallback = initialDiagnostics != null && !_active && !policy.Strict &&
             policy.AllowOrphans && policy.AllowDangling && _defaultCatalog == NativeCatalog.Basic;
         // A streamed leaf can fill an indexed hole without copying the whole growing graph.
         Dictionary<string, JsonObject>? candidate = null;
+        Dictionary<string, JsonObject>? initialUnknown = null;
         Dictionary<string, JsonObject> Stage() => candidate ??= new(_definitions, StringComparer.Ordinal);
         var changed = new HashSet<string>(StringComparer.Ordinal);
         var batch = new Dictionary<string, int>(StringComparer.Ordinal);
-        for (int i = 0; i < components.Count; i++)
+        for (int i = 0; i < inputComponents.Count; i++)
         {
-            var inputDefinition = components[i]!.AsObject();
+            var inputDefinition = inputComponents[i]!.AsObject();
             var id = inputDefinition["id"]!.GetValue<string>();
             if (!batch.TryAdd(id, i))
                 throw new SurfaceFault(FaultCode.IntegrityError, $"Duplicate component '{SurfaceCatalogs.SafeId(id)}'");
@@ -177,6 +180,7 @@ internal sealed class VersionedSurface : IDisposable
             catch (SurfaceFault fault) when (allowFallback && fault.Kind == FaultCode.UnknownComponentType)
             {
                 if (initialDiagnostics!.Count == 0) initialDiagnostics.Add(fault);
+                (initialUnknown ??= new(StringComparer.Ordinal))[id] = inputDefinition.DeepClone().AsObject();
                 continue;
             }
             if (_definitions.TryGetValue(id, out var previous) && JsonNode.DeepEquals(previous, definition)) continue;
@@ -190,7 +194,7 @@ internal sealed class VersionedSurface : IDisposable
                 continue;
             }
             if (!factory.Validate(definition)) return FaultCode.ValidationFailed;
-            if (components.Count == 1 && !policy.Strict && policy.AllowDangling && policy.AllowOrphans &&
+            if (inputComponents.Count == 1 && !policy.Strict && policy.AllowDangling && policy.AllowOrphans &&
                 _holes.TryGetValue(id, out var slots) && TryFillLeaf(definition, factory, slots, out var failure))
                 return failure;
             Stage()[id] = definition;
@@ -208,8 +212,17 @@ internal sealed class VersionedSurface : IDisposable
             var fallback = GraphFallback(problem, policy.Strict, allowFallback, _tree != null);
             initialDiagnostics!.Add(fallback);
         }
-        if (initialDiagnostics is { Count: > 0 }) return ShowInertLayout(staged);
-        if (changed.Count == 0) return null;
+        if (initialDiagnostics is { Count: > 0 })
+        {
+            var layout = staged;
+            if (initialUnknown != null)
+            {
+                layout = new(staged, StringComparer.Ordinal);
+                foreach (var pair in initialUnknown) layout[pair.Key] = pair.Value;
+            }
+            return ShowInertLayout(layout);
+        }
+        if (changed.Count == 0 && !pendingRoot) return null;
         if (_tree != null && !_tree.DependsOn(changed))
         {
             _holes.Clear();
@@ -450,10 +463,23 @@ internal sealed class VersionedSurface : IDisposable
                 Present(slot, parentType, staged[id], OccurrenceState.Cyclic, position);
                 return slot;
             }
-            if (!staged.TryGetValue(id, out var def) ||
+            if (!staged.TryGetValue(id, out var def))
+            {
+                if (Session?.Host.Fallbacks?.Pending != null)
+                    Present(slot, parentType, null, OccurrenceState.Pending, position);
+                else slot.View.Visibility = Visibility.Collapsed;
+                return slot;
+            }
+            var occurrence = _catalog.Occurrence(def, _defaultCatalog).State;
+            if (occurrence != OccurrenceState.Resolved ||
                 ((string?)def[EnvelopeKeys.CatalogId] ?? _defaultCatalog) != NativeCatalog.Basic ||
-                !IsBasicLayout((string?)def["component"]) ||
-                def["children"] is JsonObject || !ancestors.Add(id))
+                !IsBasicLayout((string?)def["component"]) || def["children"] is JsonObject)
+            {
+                if (occurrence != OccurrenceState.Resolved) Present(slot, parentType, def, occurrence, position);
+                else slot.View.Visibility = Visibility.Collapsed;
+                return slot;
+            }
+            if (!ancestors.Add(id))
             {
                 slot.View.Visibility = Visibility.Collapsed;
                 return slot;
@@ -464,6 +490,7 @@ internal sealed class VersionedSurface : IDisposable
                 foreach (var child in StaticChildren(factory, def))
                     slot.Add(Layout(child, (string?)def["component"], position.Append(slot.Children.Count)));
                 slot.View = factory.Create(def, slot);
+                slot.IndexSlotParents();
                 return slot;
             }
             catch { slot.Dispose(); throw; }
@@ -490,21 +517,21 @@ internal sealed class VersionedSurface : IDisposable
             // A template slot set can change with the model, so indexed pending positions
             // would go stale. Only fully static graphs admit late fills.
             if (factory.Plan is { } plan && plan(definition).Any(entry => entry.IsTemplate)) return false;
-            // A layout may skip collapsed placeholders. Index attached slots once rather
-            // than scanning a large Grid again for every pending child.
-            HashSet<UIElement>? attached = null;
             for (int i = 0; i < parent.Children.Count; i++)
             {
                 var child = parent.Children[i];
-                if (_definitions.ContainsKey(child.DefinitionId))
+                if (_definitions.TryGetValue(child.DefinitionId, out var childDefinition) &&
+                    _catalog.Resolve(childDefinition, _defaultCatalog) is { })
                 {
                     if (!Visit(child)) return false;
                     continue;
                 }
-                if (child.View is not Border { Child: null } || !child.Omitted ||
-                    parent.View is Grid grid && !(attached ??= grid.Children.ToHashSet()).Contains(child.View)) return false;
+                // Missing, unknown, and cyclic occurrences can all be filled by a
+                // later leaf. Only attached slots are eligible for direct replacement.
+                if (!parent.CanStageSlot(i)) return false;
                 if (!_holes.TryGetValue(child.DefinitionId, out var group)) _holes.Add(child.DefinitionId, group = []);
                 group.Add(new(parent, i));
+                if (_definitions.ContainsKey(child.DefinitionId)) live.Add(child.DefinitionId);
             }
             return true;
         }
@@ -545,7 +572,11 @@ internal sealed class VersionedSurface : IDisposable
             {
                 var placeholder = slot.Parent.Children[slot.Position];
                 undo.Push(() => slot.Parent.RestoreSlot(slot.Position, placeholder));
-                slot.Parent.StageSlot(slot.Position, replacements[placeholders.Count]);
+                if (!slot.Parent.StageSlot(slot.Position, replacements[placeholders.Count]))
+                {
+                    undo.Pop();
+                    return false;
+                }
                 placeholders.Add(placeholder);
             }
             ready = true;
@@ -563,7 +594,12 @@ internal sealed class VersionedSurface : IDisposable
                 finally { foreach (var instance in replacements) instance.Dispose(); }
             }
         }
-        _definitions.Add(id, definition);
+        if (_definitions.TryGetValue(id, out var previous))
+        {
+            if (_compositionParents != null) RemoveCompositionEdges(_compositionParents, id, previous);
+            _definitions[id] = definition;
+        }
+        else _definitions.Add(id, definition);
         AddCompositionDefinition(id, definition, references);
         _holes.Remove(id);
         for (var i = 0; i < placeholders.Count; i++) placeholders[i].TransferBudgetTo(replacements[i]);
@@ -581,6 +617,7 @@ internal sealed class VersionedSurface : IDisposable
         // Checks are resolved before the factory runs so ObserveChecks sees a truthful initial state.
         instance.ApplyChecks(def[EnvelopeKeys.Checks] as JsonArray);
         instance.View = factory.Create(def, instance);
+        instance.IndexSlotParents();
         instance.ApplyAccessibility(def[EnvelopeKeys.Accessibility] as JsonObject);
     }
 

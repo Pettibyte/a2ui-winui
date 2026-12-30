@@ -8,7 +8,7 @@ A passing test run cannot decide which requirements count.
 
 ## Inputs and authority
 
-Start with [a2ui-project/a2ui at 6275ea363dba89ead40d44c106f0a4183d738b7e](https://github.com/a2ui-project/a2ui/tree/6275ea363dba89ead40d44c106f0a4183d738b7e).
+Start with [a2ui-project/a2ui at 93730e57acf2d653f9b572da1d2ed094840c03d7](https://github.com/a2ui-project/a2ui/tree/93730e57acf2d653f9b572da1d2ed094840c03d7).
 Pin Git objects, not a branch, a web page or the state of a working directory.
 Keep imported upstream data separate from Windows fixtures and expectations.
 
@@ -45,20 +45,20 @@ The remaining difference isolates model disclosure by protocol. Require a
 positive test for its safe behavior. A strict comparison must still expose that
 difference. Do not relax the comparison to make it green.
 
-The current `6275ea36` offline run passed 825 tests and the expanded run passed
+The current `93730e57` offline run passed 825 tests and the expanded run passed
 1,375 tests. The integrated native run passed 777 supported cases with no
 failures or skips, one intentional version-isolation difference, and 248
 not-applicable cases. Its foundation report contained 634 whole cases, 114
 shared observations, and 43 rendered examples; integrated gaps and missing
 Phase 1B receipts were empty. The strict diagnostic exited 1 only for the
-existing version-isolation difference. Evidence is in
-`C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-offline-2qn9c1z4`,
-`C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-expanded-sq0yrnd4`,
-`C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-native-6dw8wc_i`, and
-`C:/Users/Travis/AppData/Local/Temp/a2ui-strict-release-report-_a4ekhxb`.
-The full solution build and package content inspection passed at renderer
-commit `20ea494ad511a4a6949304b9810cbeb96a4ccd4f`. Package evidence is in
-`C:/Users/Travis/AppData/Local/Temp/a2ui-strict-package-dpkeg9y0`. These
+existing version-isolation difference. The final proposal with both TRX files
+reported no inventory drift. Evidence is in
+`C:/Users/Travis/AppData/Local/Temp/a2ui-fallback-offline-final3`,
+`C:/Users/Travis/AppData/Local/Temp/a2ui-fallback-expanded-final3`,
+`C:/Users/Travis/AppData/Local/Temp/a2ui-fallback-native10/native-final3.jsonl`,
+and `C:/Users/Travis/AppData/Local/Temp/a2ui-fallback-native10`. The full
+solution build and package content inspection passed for this change. Package
+evidence is in `C:/Users/Travis/AppData/Local/Temp/a2ui-fallback-solution-build-clean.log` and `C:/Users/Travis/AppData/Local/Temp/a2ui-fallback-package-clean`. These
 checks do not add upstream cases.
 
 ### What each check proves

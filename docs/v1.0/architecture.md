@@ -77,6 +77,20 @@ field. Real child, list, template, and nested references—including an
 validation and native mounting share the same successful child plan, so a
 valid root/leaf tree is accepted while a genuine self-child is still rejected.
 
+### Unresolved occurrences and fallbacks
+
+A v1.0 `createSurface` may omit `components`. While the canonical `root`
+definition is absent, the host's pending fallback can present the root and is
+replaced by the first root update. Missing child definitions use the same
+pending path with the immediate parent type. Unknown-type and cyclic
+occurrences use the error path; WinUI's partial-catalog missing-implementation
+state remains a host-specific extension. Fallback builders receive structural
+identity only and return a fresh native element or null. A visible fallback
+keeps its occurrence slot and is replaced in place when a leaf definition
+arrives; a missing, null, or failed builder omits the slot. Strict live
+validation and rejected replacements remain atomic, and fallback views never
+acquire actions, model writes, or function authority.
+
 ## Reuse without translation
 
 Extract a native helper when both versions need the same WinUI behavior.

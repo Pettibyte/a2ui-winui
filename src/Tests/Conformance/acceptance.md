@@ -131,6 +131,13 @@ fixture, expanded-inventory, or projection drift. Three reviewed offline-only
 `StrictCatalogTests` identities cover normalized check rules, function-call
 keys, and literal `DynamicValue` objects; the expanded inventory is unchanged.
 
+The migration from `6275ea363dba89ead40d44c106f0a4183d738b7e` to
+`93730e57acf2d653f9b572da1d2ed094840c03d7` changes only the pin revision and
+provenance. The reviewed proposal reports no case, source-hash, catalog,
+fixture, expanded-inventory, or projection drift. The fallback implementation
+adds a native-only card; it does not add an upstream case or a contract-test
+identity. The final proposal with both TRX files reports no inventory drift.
+
 For a later, authorized migration:
 
 1. In an isolated source export, review the proposed case rows against the
