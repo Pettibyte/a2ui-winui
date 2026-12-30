@@ -187,7 +187,7 @@ internal static class RenderingProfile
             return count - Volatile.Read(ref applied);
         });
         await drained.Task.WaitAsync(TimeSpan.FromSeconds(30));
-        Console.WriteLine($"worker_updates={count} pending_at_return={remaining} dispatcher_drain_ms={clock.Elapsed.TotalMilliseconds:F2}");
+        Console.WriteLine($"worker_updates={count} pending_at_return={remaining} end_to_end_ms={clock.Elapsed.TotalMilliseconds:F2}");
     }
 
     internal static async Task RunAsync(StackPanel panel, int count)

@@ -15,11 +15,14 @@ internal sealed class ResolverBudget
     private bool _reported;
     private long _nextOrder;
 
-    internal ResolverBudget(int maxNodes, Action? report = null)
+    internal ResolverBudget(int maxNodes, Action? report = null, ResolverBudget? previous = null)
     {
         if (maxNodes < 1) throw new ArgumentOutOfRangeException(nameof(maxNodes));
         _maxNodes = maxNodes;
         _report = report;
+        // A remount may continue the same episode. Commit clears the flag
+        // when the replacement tree fits, even if it uses the last slot.
+        _reported = previous?._reported ?? false;
     }
 
     internal int Count => _count;

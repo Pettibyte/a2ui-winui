@@ -417,6 +417,7 @@
 {"count":1,"id":"89217658-7e0e-c30f-5704-bcea9642b7b2","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"*.10.0.0.1\", valid: False)"}
 {"count":1,"id":"89699d40-1270-c68a-493b-2239fc23fe40","name":"SurfaceDataTests.LeafWriteAllocationsDoNotScaleWithUnrelatedRows"}
 {"count":1,"id":"89904391-e35f-ad4f-d20d-f46b5d286774","name":"HostCatalogTests.IntegerUsesDecimalValue(number: \"4e0\", accepted: True)"}
+{"count":1,"id":"89a50f38-e0e7-a71f-a218-26635a2aa2f1","name":"SurfaceDataTests.ReentrantWriteNotifiesOnlyItsOwnObserversAndSkipsRetiredWatches"}
 {"count":1,"id":"8a1ffdc7-6cd4-b0e8-f2be-982d253afe7d","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_model_pointers.yaml\", name: \"test_pointer_array_indexing\", json: \"{\\\"name\\\":\\\"test_pointer_array_indexing\\\",\\\"featur\"···)"}
 {"count":1,"id":"8a55e67b-4733-9be3-2fa9-bdfea0226166","name":"SurfaceDataTests.FailedPreparationRestoresFirstChangedBranch(path: \"/rows/3/child\", replacement: 3)"}
 {"count":1,"id":"8af464c6-fa51-f1e0-856a-dfa96055a058","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"\", expected: \"relative\")"}

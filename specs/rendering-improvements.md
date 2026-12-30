@@ -349,12 +349,15 @@ possible to resume verification after an interruption.
 - [x] At 2,000, 5,000 and 10,000 total occurrences measure static Text,
   templated and compound Lists, leaf updates and streamed definitions.
   Include oversized malformed input, sparse writes and surface churn.
-- [x] Record decoding, validation, dispatcher delay, UI work, first visible
+- [x] Record decoding, validation, end-to-end worker delivery, UI work, first visible
   frame, scroll stalls, peak memory, managed allocations, realized controls
   and retained subscriptions. Attach before/after results to the checkpoint.
   The profiler records decoding, direct `TopologyValidator` stream/replacement
   timings, UI-thread Push and render/scroll timings, allocations, peak memory,
-  attached `realized_text` counts, subscriptions and worker dispatcher drain.
+  attached `realized_text` counts, subscriptions and worker delivery. The
+  `end_to_end_ms` timer starts before scheduling the worker and ends after
+  the last update is observed on the UI thread. It includes parsing,
+  submission and dispatch, which can overlap.
 
 **Exit gates**
 
@@ -444,7 +447,7 @@ limitations recorded in §9 block adoption. Keep virtualization out of productio
   `profile-5000.log`, `profile-10000.log`, and `prototype.log`. They record
   single-sample timings and allocations, not latency guarantees. The 2,000,
   5,000 and 10,000-update worker bursts had 1, 13 and 488 updates pending at
-  worker return, with dispatcher drain times of 31.61, 67.62 and 83.24 ms.
+  worker return, with end-to-end times of 31.61, 67.62 and 83.24 ms.
 
 ## Deferred and out of scope
 

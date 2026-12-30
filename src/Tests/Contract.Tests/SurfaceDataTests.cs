@@ -189,6 +189,27 @@ public sealed class SurfaceDataTests(Xunit.Abstractions.ITestOutputHelper output
     }
 
     [Fact]
+    public void ReentrantWriteNotifiesOnlyItsOwnObserversAndSkipsRetiredWatches()
+    {
+        using var data = new SurfaceData(null);
+        var calls = new List<string>();
+        using var a = data.Watch("/a", () =>
+        {
+            calls.Add("a");
+            Assert.True(data.Write("/b", 2));
+        });
+        using var b = data.Watch("/b", () => calls.Add("b"));
+        Assert.True(data.Write("/a", 1));
+        Assert.Equal(new[] { "a", "b" }, calls);
+
+        IDisposable? retired = null;
+        using var first = data.Watch("/c", () => retired!.Dispose());
+        using var last = retired = data.Watch("/c", () => calls.Add("retired"));
+        Assert.True(data.Write("/c", 3));
+        Assert.Equal(new[] { "a", "b" }, calls);
+    }
+
+    [Fact]
     public void LeafWriteAllocationsDoNotScaleWithUnrelatedRows()
     {
         static long Measure(int rows)

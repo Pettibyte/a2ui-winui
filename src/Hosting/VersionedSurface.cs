@@ -225,7 +225,7 @@ internal sealed class VersionedSurface : IDisposable
         catch (FormatException) { return FaultCode.ValidationFailed; }
 
         var mediaBudget = new MediaLoadBudget();
-        var budget = new ResolverBudget(_limits.EffectiveMaxNodes, ReportNodeLimit);
+        var budget = new ResolverBudget(_limits.EffectiveMaxNodes, ReportNodeLimit, _budget);
         bool committed = false;
         MountedComponent? Mount(string id, BindingScope scope, Func<bool>? retained = null, string? parentType = null, JsonPointer position = default)
         {

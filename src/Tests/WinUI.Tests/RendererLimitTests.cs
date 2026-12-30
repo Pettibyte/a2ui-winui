@@ -21,6 +21,7 @@ internal sealed class RendererLimitTests
     {
         StaticCase(panel, 3, 2, 1);
         StaticCase(panel, 5, 4, 0);
+        TruncationSurvivesRemount(panel);
         TemplateRecovery(panel);
         PlanRecovery(panel);
         PartialBasicSlots(panel);
@@ -53,6 +54,44 @@ internal sealed class RendererLimitTests
         Check(surface.Tree!.Children.Count == expectedChildren, "resolver did not stop at maxNodes");
         Check(peer.Errors.Count(error => (string?)error["code"] == "MAX_NODES_EXCEEDED") == expectedErrors,
             "unexpected resolver limit error count");
+    }
+
+    private static void TruncationSurvivesRemount(StackPanel panel)
+    {
+        using var router = A2UIRouter.Create(panel.DispatcherQueue, limits: new RendererLimits { MaxNodes = 2 });
+        VersionedSurface? surface = null;
+        router.VersionedCreated += view => surface = view;
+        var peer = new Peer();
+        router.EnableVersionOne(new() { Peer = peer, AllowDisclosure = (_, _) => true });
+        router.Push(Message("createSurface", new JsonObject
+        {
+            ["surfaceId"] = "s", ["catalogId"] = BasicCatalog.V1.Id,
+            ["components"] = JsonNode.Parse("""
+                [{"component":"Column","id":"root","children":["a","b"]},
+                 {"component":"Text","id":"a","text":"A"},
+                 {"component":"Text","id":"b","text":"B"}]
+                """)
+        }));
+        Check(CountLimitErrors(peer) == 1, "initial truncation not reported");
+
+        void Remount(string first, string? second, int reports)
+        {
+            var previous = surface!.Tree;
+            var children = new JsonArray(first);
+            if (second != null) children.Add(second);
+            router.Push(Message("updateComponents", new JsonObject
+            {
+                ["surfaceId"] = "s",
+                ["components"] = new JsonArray(Definition("root", "Column", new JsonObject { ["children"] = children }))
+            }));
+            Check(surface.Tree != previous && surface.Tree!.Children.Single().DefinitionId == first,
+                "expected a replacement tree with the requested first child");
+            Check(CountLimitErrors(peer) == reports, "incorrect truncation episode count after remount");
+        }
+
+        Remount("b", "a", 1);
+        Remount("a", null, 1);
+        Remount("a", "b", 2);
     }
 
     private static void StaticRecovery(StackPanel panel)

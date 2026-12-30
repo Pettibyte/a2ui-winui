@@ -107,16 +107,20 @@ internal sealed class SurfaceData(JsonObject? seed, RendererLimits? limits = nul
             return (this, prior, existed);
         }
 
-        internal void Notify(JsonNode? prior, bool existed, string[] written, bool valueChanged)
+        internal bool ShouldNotify(JsonNode? prior, bool existed, string[] written, bool valueChanged)
         {
-            if (changed == null || !owner._watchers.Contains(this)) return;
+            if (changed == null) return false;
             var current = Lookup(owner._root, segments, out var exists);
             // A live ancestor is the same object before and after a leaf edit.
             // Sparse array growth can also turn absent siblings into explicit nulls.
-            if (existed != exists || valueChanged && written.AsSpan().StartsWith(segments)
+            return existed != exists || valueChanged && written.AsSpan().StartsWith(segments)
                 || !ReferenceEquals(prior, current) && !JsonNode.DeepEquals(prior, current)
-                || retryEqual?.Invoke() == true && segments.AsSpan().StartsWith(written))
-                changed();
+                || retryEqual?.Invoke() == true && segments.AsSpan().StartsWith(written);
+        }
+
+        internal void Notify()
+        {
+            if (owner._watchers.Contains(this)) changed?.Invoke();
         }
         public void Dispose() => owner._watchers.Remove(this);
     }
@@ -151,6 +155,7 @@ internal sealed class SurfaceData(JsonObject? seed, RendererLimits? limits = nul
 
         var watchers = _watchers.Select(w => w.Capture()).ToArray();
         var expansions = new List<Action<bool>>();
+        List<WatchLease>? notifications = null;
         if (!Replace(segments, value, out var undo, ref error)) return false;
         _preparing = true;
         Revision++;
@@ -161,6 +166,11 @@ internal sealed class SurfaceData(JsonObject? seed, RendererLimits? limits = nul
             foreach (var snapshot in watchers)
                 if (snapshot.Watch.Prepare?.Invoke() is { } finish) expansions.Add(finish);
             if (PrepareWrite?.Invoke() is { } recover) expansions.Add(recover);
+            // A callback may perform another write. Decide which changes belong
+            // to this write before any notifications can change the model.
+            foreach (var (watch, prior, existed) in watchers)
+                if (watch.ShouldNotify(prior, existed, segments, undo != null))
+                    (notifications ??= []).Add(watch);
             prepared = true;
         }
         catch (FormatException) { return false; }
@@ -179,8 +189,8 @@ internal sealed class SurfaceData(JsonObject? seed, RendererLimits? limits = nul
         // callbacks below may write again and need a fresh budget snapshot.
         try { foreach (var finish in expansions) finish(true); }
         finally { _preparing = false; AfterWrite?.Invoke(); }
-        foreach (var (watch, prior, existed) in watchers)
-            watch.Notify(prior, existed, segments, undo != null);
+        if (notifications != null)
+            foreach (var watch in notifications) watch.Notify();
         return true;
     }
 
