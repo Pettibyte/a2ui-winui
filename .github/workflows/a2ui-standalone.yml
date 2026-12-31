@@ -67,6 +67,9 @@ jobs:
           python -m pip install --only-binary=:all: PyYAML==6.0.3
           $upstream = (Resolve-Path upstream).Path
           Set-Location src
+          # The lock can advance independently of the shallow upstream checkout.
+          $revision = (Get-Content Tests/Conformance/upstream.lock.json -Raw | ConvertFrom-Json).revision
+          git -C $upstream fetch --depth=1 origin $revision
           New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/proof" -Force | Out-Null
           python Tests/Conformance/import_fixtures.py $upstream "$env:RUNNER_TEMP/corpus"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
