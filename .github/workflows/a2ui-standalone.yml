@@ -44,13 +44,27 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.405'
-      - name: Build and pack the library
+      - name: Resolve upstream package version
+        id: upstream
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $revision = (Get-Content src/Tests/Conformance/upstream.lock.json -Raw | ConvertFrom-Json).revision
+          if ($revision -notmatch '^[0-9a-f]{40}$') {
+            throw "Invalid upstream revision: $revision"
+          }
+          $short = $revision.Substring(0, 7)
+          "revision=$revision" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "version=0.9.0-$short" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+      - name: Build and pack the library
+        shell: pwsh
+        env:
+          A2UI_PACKAGE_VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet build src/A2UI.WinUI.csproj -c Release
-          dotnet pack src/A2UI.WinUI.csproj -c Release --no-build "-o:$env:RUNNER_TEMP/package" "-p:RepositoryCommit=$env:GITHUB_SHA"
+          dotnet build src/A2UI.WinUI.csproj -c Release "-p:Version=$env:A2UI_PACKAGE_VERSION"
+          dotnet pack src/A2UI.WinUI.csproj -c Release --no-build "-o:$env:RUNNER_TEMP/package" "-p:RepositoryCommit=$env:GITHUB_SHA" "-p:Version=$env:A2UI_PACKAGE_VERSION"
       - uses: actions/checkout@v7
         with:
           repository: a2ui-project/a2ui
@@ -62,13 +76,15 @@ jobs:
           python-version: '3.12'
       - name: Verify pinned corpus and replay Basic envelopes
         shell: pwsh
+        env:
+          A2UI_UPSTREAM_REVISION: ${{ steps.upstream.outputs.revision }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           python -m pip install --only-binary=:all: PyYAML==6.0.3
           $upstream = (Resolve-Path upstream).Path
           Set-Location src
           # The lock can advance independently of the shallow upstream checkout.
-          $revision = (Get-Content Tests/Conformance/upstream.lock.json -Raw | ConvertFrom-Json).revision
+          $revision = $env:A2UI_UPSTREAM_REVISION
           git -C $upstream fetch --depth=1 origin $revision
           New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/proof" -Force | Out-Null
           python Tests/Conformance/import_fixtures.py $upstream "$env:RUNNER_TEMP/corpus"

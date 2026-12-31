@@ -19,13 +19,25 @@ that understands a version does not establish that a Gateway speaks it.
 ## Conformance
 
 For conformance reporting, this library targets v1.0 only.
-It covers 731 of 733 applicable v1.0 and shared cases (99.7%). Rendering,
-catalogs, expressions, functions, validation, URL security, and end-to-end
-scenarios are included. Two intentional differences remain documented.
-V0.9.x, agent SDK, inference compiler, and transport extension suites are
-outside the current support scope.
+The reviewed baseline supports 736 of 737 applicable v1.0 and shared cases
+(99.9%). The baseline includes rendering, catalogs, expressions, functions,
+validation, URL security, and end-to-end scenarios.
+The report documents one intentional difference.
+The report excludes 248 v0.9.x cases and 41 v0.8-classified cases. Agent SDK,
+inference compiler, and transport extension suites are also outside the
+current support scope.
+
 See [the v1.0 conformance status](v1.0/conformance-status.md) for details.
 The [conformance process](v1.0/conformance.md) describes imports and verification.
+
+## Version number and conformance hash
+
+The base package version is `0.9.0`. CI appends the short hash of the upstream A2UI conformance commit, e.g. `0.9.0-<hash>`.
+
+The hash identifies the conformance baseline. It does not identify the A2UI
+protocol version or the renderer commit. The workflow reads the revision from
+`src/Tests/Conformance/upstream.lock.json`. Builds without the CI version
+override use `0.9.0`. 
 
 ## Choose a guide
 
