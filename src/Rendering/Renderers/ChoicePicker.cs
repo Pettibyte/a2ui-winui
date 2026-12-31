@@ -3,16 +3,18 @@
 // Example: NativeCatalog.Register(NativeCatalog.Basic, "ChoicePicker", ChoicePickerAdapter.Factory),
 // then push a createSurface whose component is a ChoicePicker with options and a string-array value.
 using System.Text.Json.Nodes;
-using A2UI.WinUI.Rendering;
+using A2UI.WinUI.Protocol;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 
 namespace A2UI.WinUI.Rendering.Renderers;
 
 /// <summary>
-/// Renders ChoicePicker as a native selection control. displayStyle "checkbox" (default) reuses
-/// the 0.8 MultipleChoice helpers: a ComboBox for mutuallyExclusive and a multi-select ListView
+/// Renders ChoicePicker as a native selection control. displayStyle "checkbox" (default) uses
+/// a radio group for mutuallyExclusive and a multi-select ListView
 /// for multipleSelection. displayStyle "chips" is new: a wrapping row of selectable chip
 /// buttons whose selected state has a distinct accent fill and border. filterable adds a
 /// case-insensitive substring search over the option labels. Selection is always a string
@@ -23,6 +25,17 @@ namespace A2UI.WinUI.Rendering.Renderers;
 internal static class ChoicePickerAdapter
 {
     internal static readonly ComponentFactory Factory = new(Valid, _ => [], Create);
+
+    // WinUI exposes a named Group containing RadioButton peers to UI Automation.
+    private sealed class RadioGroup : StackPanel
+    {
+        protected override AutomationPeer OnCreateAutomationPeer() => new GroupPeer(this);
+    }
+
+    private sealed class GroupPeer(RadioGroup owner) : FrameworkElementAutomationPeer(owner)
+    {
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Group;
+    }
 
     // One option row per occurrence. Labels are DynamicString, so the element and text handle
     // stay reachable for reactive label refresh and filter re-runs.
@@ -51,11 +64,10 @@ internal static class ChoicePickerAdapter
     {
         bool single = (definition["variant"]?.GetValue<string>() ?? "mutuallyExclusive") == "mutuallyExclusive";
         bool chips = (definition["displayStyle"]?.GetValue<string>() ?? "checkbox") == "chips";
-        var root = ContainerHelpers.Stack(Orientation.Vertical);
+        var root = single && !chips ? new RadioGroup { Spacing = 8 } : ContainerHelpers.Stack(Orientation.Vertical);
         var guard = new InputGuard();
         var states = ParseOptions(definition);
         var selected = new List<string>();
-        ComboBox? combo = null;
         ListView? list = null;
         ChipPanel? wrap = null;
         TextBox? filter = null;
@@ -78,25 +90,20 @@ internal static class ChoicePickerAdapter
         void Toggle(string value)
         {
             if (guard.Applying) return;
-            var next = new List<string>(selected);
             if (single)
             {
-                // Radio semantics: switching moves the selection and re-tapping the current chip
-                // keeps it. Deselect happens through the model as an explicit empty array.
-                if (!next.Contains(value)) { next.Clear(); next.Add(value); }
+                // A producer can supply multiple values. A selection always commits exactly one.
+                Commit([value]);
+                return;
             }
-            else if (!next.Remove(value)) next.Add(value);
+            var next = new List<string>(selected);
+            if (!next.Remove(value)) next.Add(value);
             Commit(next);
         }
 
         void OnChipClicked(object sender, RoutedEventArgs _) => Toggle((string)((FrameworkElement)sender).Tag!);
 
-        void OnComboSelection(object? sender, SelectionChangedEventArgs _)
-        {
-            if (guard.Applying || combo == null) return;
-            var tag = (combo.SelectedItem as ComboBoxItem)?.Tag as string;
-            Commit(tag == null ? [] : [tag]);
-        }
+        void OnRadioChecked(object sender, RoutedEventArgs _) => Toggle((string)((RadioButton)sender).Tag!);
 
         void OnListSelection(object? sender, SelectionChangedEventArgs change)
         {
@@ -117,7 +124,12 @@ internal static class ChoicePickerAdapter
         if (definition["label"] is { } label)
         {
             var header = NativeText.Create("body");
-            mount.Bind(label, node => header.Text = MountedComponent.Display(node));
+            mount.Bind(label, node =>
+            {
+                header.Text = MountedComponent.Display(node);
+                if (root is RadioGroup && definition[EnvelopeKeys.Accessibility]?["label"] is null)
+                    AutomationProperties.SetName(root, header.Text);
+            });
             root.Children.Add(header);
         }
         if (definition["filterable"]?.GetValue<bool>() == true)
@@ -127,21 +139,14 @@ internal static class ChoicePickerAdapter
             root.Children.Add(filter);
         }
 
-        var initial = states.Select(state => (state.Label, state.Value)).ToList();
         if (chips)
         {
             wrap = new ChipPanel();
             root.Children.Add(wrap);
         }
-        else if (single)
+        else if (!single)
         {
-            combo = MultipleChoiceRenderer.CreateComboBox(initial, RendererStrings.Get("A2UI_MultipleChoiceSelect"));
-            combo.SelectionChanged += OnComboSelection;
-            root.Children.Add(combo);
-        }
-        else
-        {
-            list = MultipleChoiceRenderer.CreateListView(initial);
+            list = MultipleChoiceRenderer.CreateListView(states.Select(state => (state.Label, state.Value)).ToList());
             list.SelectionChanged += OnListSelection;
             root.Children.Add(list);
         }
@@ -168,7 +173,17 @@ internal static class ChoicePickerAdapter
                 state.Element = chip;
                 wrap!.Children.Add(chip);
             }
-            else state.Element = (FrameworkElement)(single ? combo!.Items[i] : list!.Items[i]);
+            else if (single)
+            {
+                // An empty GroupName scopes mutual exclusion to this occurrence's parent panel.
+                var radio = new RadioButton { Tag = state.Value, Content = state.Label };
+                AutomationProperties.SetPositionInSet(radio, i + 1);
+                AutomationProperties.SetSizeOfSet(radio, states.Count);
+                radio.Checked += OnRadioChecked;
+                state.Element = radio;
+                root.Children.Add(radio);
+            }
+            else state.Element = (FrameworkElement)list!.Items[i];
 
             mount.Bind(definition["options"]![i]!["label"], node =>
             {
@@ -190,12 +205,8 @@ internal static class ChoicePickerAdapter
 
         void ApplySingle(string? current)
         {
-            if (combo == null) return;
-            if (current == null) { combo.SelectedIndex = -1; return; }
-            MultipleChoiceRenderer.SelectSingle(combo, current);
-            // Legacy SelectSingle keeps a stale selection for an unknown value. 1.0 handles an
-            // empty or unknown selection explicitly.
-            if ((combo.SelectedItem as ComboBoxItem)?.Tag as string != current) combo.SelectedIndex = -1;
+            foreach (var state in states)
+                if (state.Element is RadioButton radio) radio.IsChecked = state.Value == current;
         }
 
         mount.BindProperty("value", definition["value"], node =>
@@ -212,11 +223,11 @@ internal static class ChoicePickerAdapter
 
         mount.Own(new RendererCleanup(() =>
         {
-            if (combo != null) combo.SelectionChanged -= OnComboSelection;
             if (list != null) list.SelectionChanged -= OnListSelection;
             if (filter != null) filter.TextChanging -= OnFilterChanged;
             foreach (var state in states)
                 if (state.Element is Button chip) chip.Click -= OnChipClicked;
+                else if (state.Element is RadioButton radio) radio.Checked -= OnRadioChecked;
         }));
 
         return root;

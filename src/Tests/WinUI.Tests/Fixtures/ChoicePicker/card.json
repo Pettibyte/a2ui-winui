@@ -22,7 +22,7 @@
       }
     ],
     "expect": {
-      "nativeType": "Microsoft.UI.Xaml.Controls.ComboBox",
+      "nativeType": "Microsoft.UI.Xaml.Controls.RadioButton",
       "label": "Pick one",
       "initialTag": "opt_a",
       "initialSummary": "choice=[\"opt_a\"]",

@@ -759,6 +759,7 @@
 {"count":1,"id":"eb592e5a-119a-c48c-98b0-9edc50f10244","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"127.0.0.1\", valid: True)"}
 {"count":1,"id":"ebbefa7a-f667-b41b-ce68-5e22457cde9d","name":"HostCatalogTests.IntegerUsesDecimalValue(number: \"4.0\", accepted: True)"}
 {"count":1,"id":"ec2332aa-4790-dc77-e653-691250d193db","name":"orTests.NullAndObjectCoercionFollowsDynamicBooleanRules"}
+{"count":1,"id":"ec4bc64e-dc85-144f-ab91-d583a8528e05","name":"StrictCatalogTests.StrictOpenUrlRequiresUriAndRelaxedValidationStillChecksOtherFormats"}
 {"count":1,"id":"ed3423a6-b8f6-40ae-6fbf-366a09f823e8","name":"DocumentTests.PublishedConstraintsAgree(name: \"DateTimeInput\", field: \"min\", json: \"{\\\"@path\\\":\\\"/date\\\"}\", expected: True)"}
 {"count":1,"id":"edb30766-adb0-f6fa-2c48-08a287175470","name":"lengthTests.PinnedCases(caseId: \"test_evaluate_function_v10_length_literal_array_va\"···, seed: \"\", args: \"{\\\"value\\\":[\\\"A\\\",\\\"B\\\"],\\\"min\\\":2,\\\"max\\\":3}\", valid: True)"}
 {"count":1,"id":"ee689d7c-518d-e18f-2a1b-db2d09dd5c72","name":"formatNumberTests.PinnedCases(locale: \"en-US\", id: \"test_evaluate_function_v10_format_number_string_bi\"···, row: \"{\\n      \\\"id\\\": \\\"test_evaluate_function_v10_form\"···)"}
@@ -776,6 +777,7 @@
 {"count":1,"id":"f3bcb434-59f6-d284-235f-da5ca789bfb5","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"cs-CZ\", count: 1, expected: \"one\")"}
 {"count":1,"id":"f4007a89-4d69-92c4-dbde-8cbb139a9c85","name":"formatDateTests.InvalidTimestampsYieldEmptyString(value: \"2026-9-4\")"}
 {"count":1,"id":"f471aaaa-187c-e261-412d-89c1fd80e022","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"de-DE\", count: 1, expected: \"one\")"}
+{"count":1,"id":"f5baa8be-8250-ab78-08da-0cf066107cde","name":"SurfaceDataTests.ArrayIndexesRequireCanonicalAsciiDigits"}
 {"count":1,"id":"f5f2d8ef-0033-07b1-a696-9a8bece28f55","name":"notTests.MissingValueIsRejected(json: \"{\\\"@call\\\":\\\"not\\\"}\")"}
 {"count":1,"id":"f6900a03-303f-5cd0-33f0-9adf0d5994fb","name":"formatDateTests.EpochMillisecondsRenderAsUtc(number: \"86399999\", format: \"HH:mm\", expected: \"23:59\")"}
 {"count":1,"id":"f6b4a79e-522f-c62f-b659-3512384506cb","name":"numericTests.WrongTypedValuesFailClosed(kind: Null)"}

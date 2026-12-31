@@ -108,12 +108,12 @@ internal static class IntegratedLifetime
              {"id":"last","component":"TextField","label":"Last","value":{"@path":"/last"}}]
             """, new() { ["first"] = "Ada", ["last"] = "Lin", ["hidden"] = true });
         var root = mounted!.Tree!;
-        var combo = ModalTests.Descendants<ComboBox>(root.View).Single();
+        var radio = ModalTests.Descendants<RadioButton>(root.View).Single();
         var first = root.Children[0].View;
-        Check(!combo.IsTabStop && Microsoft.UI.Xaml.Automation.AutomationProperties.GetAccessibilityView(combo) == Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw && first.Focus(FocusState.Keyboard), "hidden composite");
+        Check(!radio.IsTabStop && Microsoft.UI.Xaml.Automation.AutomationProperties.GetAccessibilityView(radio) == Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw && first.Focus(FocusState.Keyboard), "hidden composite");
         await CardKeyboard.PressAsync(first, VirtualKey.Tab);
         await ModalTests.WaitAsync("keyboard skips hidden composite", () => ReferenceEquals(FocusManager.GetFocusedElement(panel.XamlRoot), root.Children[2].View));
-        Check(mounted.Data.Write("/hidden", false) && combo.IsTabStop, "restore focus policy");
+        Check(mounted.Data.Write("/hidden", false) && radio.IsTabStop, "restore focus policy");
         foreach (var theme in new[] { ElementTheme.Light, ElementTheme.Dark })
         {
             root.View.RequestedTheme = theme;

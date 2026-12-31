@@ -98,6 +98,27 @@ public sealed class SurfaceDataTests(Xunit.Abstractions.ITestOutputHelper output
     }
 
     [Fact]
+    public void ArrayIndexesRequireCanonicalAsciiDigits()
+    {
+        var seed = JsonNode.Parse("""{"items":["a","b"],"keys":{"1\u0000":42}}""")!.AsObject();
+        using var data = new SurfaceData(seed);
+        foreach (var key in new[] { "1\0", "1\0\0", "01", "+1", " 1", "١", "1 ", "" })
+        {
+            var path = "/items/" + key;
+            Assert.Null(data.Read(path, out var found));
+            Assert.False(found);
+            Assert.False(data.Write(path, 42, out var error));
+            Assert.Equal("non-numeric segment", error?.Message);
+            Assert.False(data.Write(path, null));
+        }
+        Assert.Equal(0, data.Revision);
+        Assert.True(JsonNode.DeepEquals(seed, data.Read("/")));
+        Assert.Equal(42, data.Read("/keys/1\0")!.GetValue<int>());
+        Assert.True(data.Write("/items/1", "ok"));
+        Assert.Equal("ok", data.Read("/items/1")!.GetValue<string>());
+    }
+
+    [Fact]
     public void ArrayGrowthUsesConfiguredInclusiveBoundary()
     {
         using var data = new SurfaceData(new JsonObject(), new RendererLimits { MaxArrayIndex = 2 });

@@ -206,9 +206,11 @@ internal sealed class CatalogSchema
         _fields.TryGetValue(normalized, out var fields) ? fields :
             throw new SurfaceFault(FaultCode.ValidationFailed, "Expected a validated host definition.");
 
-    internal bool MatchHostCall(JsonNode declaration, JsonObject call, BasicSchema common) =>
+    internal bool MatchHostCall(JsonNode declaration, JsonObject call, BasicSchema common, bool strict = true) =>
         common.Function(call) && (!call.ContainsKey("args") || declaration["properties"]?["args"] != null) &&
-        Matches(declaration, call, common, skipUriFormat: (string?)call[EnvelopeKeys.Call] == "openUrl");
+        // Only the destination itself can defer URI checking to the navigation policy.
+        Matches(declaration, call, common, deferredUri: !strict && (string?)call[EnvelopeKeys.Call] == "openUrl"
+            && call["args"] is JsonObject args ? args["url"] : null);
 
     internal bool MatchComponent(JsonNode schema, JsonObject authored, BasicSchema common, JsonObject normalized)
     {
@@ -226,7 +228,7 @@ internal sealed class CatalogSchema
     internal bool Matches(JsonNode schema, JsonNode? value, BasicSchema common, List<string>? slots = null,
         List<(string Name, bool Boolean)>? properties = null,
         List<(JsonObject Target, JsonObject Fields)>? defaults = null,
-        bool skipUriFormat = false)
+        JsonNode? deferredUri = null)
     {
         // Selected unions own detached copies. Only retain compiled assertions for catalog snapshots.
         var root = schema.Root;
@@ -297,7 +299,8 @@ internal sealed class CatalogSchema
                 else if (!Regex.IsMatch(text, expression, RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(100))) return false;
             }
             if (part["format"] is JsonValue format && data?.GetValueKind() == JsonValueKind.String &&
-                !skipUriFormat && !BasicSchema.ValidFormat(format.GetValue<string>(), data.GetValue<string>())) return false;
+                !(ReferenceEquals(data, deferredUri) && format.GetValue<string>() == "uri") &&
+                !BasicSchema.ValidFormat(format.GetValue<string>(), data.GetValue<string>())) return false;
             if (data is JsonArray items && part["items"] is { } itemSchema)
                 for (int i = 0; i < items.Count; i++)
                     if (!Match(itemSchema, items[i], depth + 1, slots == null ? "" : new JsonPointer(pointer).Append(i).Value))

@@ -40,6 +40,9 @@ public sealed class IntegratedTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
 #if A2UI_CORPUS
+    [Fact]
+    public void PinnedSchemaCorpus() => SchemaCorpusTests.Verify(Root, Catalog());
+
     public static IEnumerable<object[]> Cases() => Inputs.Select(pair => new object[] { pair.Key, pair.Value.Digest });
 
     [Theory, MemberData(nameof(Cases))]

@@ -45,20 +45,9 @@ The remaining difference isolates model disclosure by protocol. Require a
 positive test for its safe behavior. A strict comparison must still expose that
 difference. Do not relax the comparison to make it green.
 
-The current `93730e57` offline run passed 839 tests and the expanded run passed
-1,389 tests. The integrated native run passed 777 supported cases with no
-failures or skips, one intentional version-isolation difference, and 248
-not-applicable cases. Its foundation report contained 634 whole cases, 114
-shared observations, and 43 rendered examples. Integrated gaps and missing
-Phase 1B receipts were empty. The strict diagnostic exited 1 only for the
-existing version-isolation difference. The final proposal with both TRX files
-reported no inventory drift. Evidence is in
-`C:/Users/Travis/AppData/Local/Temp/a2ui-urlprops-final` (`offline.trx`,
-`expanded-final.trx`, `native-final2.jsonl`, `winui-final.jsonl`, and
-`strict.log`). The 14 new URL override contract tests are offline-only
-inventory additions. Upstream case and projection inventories are unchanged.
-The full solution build and clean package consumer checks passed. These
-checks do not add upstream cases.
+See [execution results](conformance-status.md#execution-and-process) for the
+verified test counts. The expanded suite also runs the [schema corpus](conformance-status.md#separate-v10-schema-validations)
+as an independent test. Schema validations do not add behavioral cases.
 
 ### What each check proves
 
@@ -111,7 +100,8 @@ agent and core dependencies.
 4. Evaluate all three checks against the same source, binaries and inputs.
    Inspect the whole-case, coverage and foundation reports separately.
    Require the expected exit status and the exact expected differences.
-   Run the upstream schema check separately.
+   Check the `IntegratedTests.PinnedSchemaCorpus` result in the expanded TRX.
+   The separate upstream Ajv runner can also be used for cross-checking.
 5. Review visible content, focus, keyboard edits, scaling, high contrast,
    accessible names and media cleanup with synthetic fixtures. Keep
    screenshots and automation observations with the source identity.

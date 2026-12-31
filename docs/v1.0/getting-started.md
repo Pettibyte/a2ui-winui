@@ -11,7 +11,7 @@ uses the Windows SDK, .NET 10, `net10.0-windows10.0.22621.0` and Windows App SDK
 2.7.0. Keep the template's `XamlControlsResources` in `App.xaml`.
 
 Use the **A2UI.WinUI** preview package from a trusted feed. This guide uses
-`A2UI.WinUI.0.8.0-preview.1.nupkg` built from this source tree. The package
+`A2UI.WinUI.0.9.0.nupkg` built from this source tree. The package
 version is not the protocol version. The router accepts v0.8 by default.
 The example calls `EnableVersionOne` to add v1.0 support.
 
@@ -22,7 +22,7 @@ The example calls `EnableVersionOne` to add v1.0 support.
    and restore NuGet packages:
 
    ```xml
-   <PackageReference Include="A2UI.WinUI" Version="[0.8.0-preview.1]" />
+   <PackageReference Include="A2UI.WinUI" Version="[0.9.0]" />
    ```
 
 The package includes the JSON Schema libraries. You do not need their

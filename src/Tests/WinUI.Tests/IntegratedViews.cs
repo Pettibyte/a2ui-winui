@@ -22,6 +22,7 @@ internal sealed class IntegratedViews(StackPanel panel) : IVersionOnePeer
     private readonly List<JsonObject> _sent = [];
     private readonly List<string> _errors = [];
     private readonly List<Uri> _opens = [];
+    private readonly ImageTests.StubServer _images = new();
     private FrameworkElement? _gesture;
     private VersionedSurface? _surface;
     private VersionedSurface Surface => _surface ?? throw new InvalidOperationException("No active surface: " + string.Join(',', _errors));
@@ -88,8 +89,15 @@ internal sealed class IntegratedViews(StackPanel panel) : IVersionOnePeer
 
     private async Task ReplayAsync(JsonObject test, JsonArray? transcript)
     {
-        using var handler = new ImageTests.StubServer { Fallback = await ImageTests.PngAsync(40, 120, 180) };
-        using var media = (string?)test["name"] == "media_components_bind_url_and_name"
+        using var handler = _images;
+        var mediaCase = (string?)test["name"] == "media_components_bind_url_and_name";
+        if (mediaCase)
+        {
+            // Distinct decoded widths detect stale pixels even if the right URL was requested.
+            handler.Colors["https://example.com/banner-v1.png"] = await ImageTests.PngAsync(40, 120, 180, 64);
+            handler.Colors["https://example.com/banner-v2.png"] = await ImageTests.PngAsync(180, 120, 40, 48);
+        }
+        using var media = mediaCase
             ? MediaResolver.Create(new PermissiveUrlSecurityPolicy(), null, handler)
             : new MediaResolver(null, handler);
         using var router = A2UIRouter.CreateWithResolver(panel.DispatcherQueue, media);
@@ -166,7 +174,7 @@ internal sealed class IntegratedViews(StackPanel panel) : IVersionOnePeer
             var turn = turns[i]!;
             Check(JsonNode.DeepEquals(turn["expectWire"], transcript[i]), "parsed wire");
             Push(router, transcript[i]!.AsArray().SelectMany(part => part!["a2ui"]?.AsArray() ?? []));
-            Tree(Root, turn["expectViewTree"]![Surface.Id]!);
+            await TreeAsync(Root, turn["expectViewTree"]![Surface.Id]!);
             foreach (var op in turn["uiOps"]?.AsArray() ?? [])
             {
                 Check((string?)op!["surfaceId"] == Surface.Id, "operation target");
@@ -216,7 +224,7 @@ internal sealed class IntegratedViews(StackPanel panel) : IVersionOnePeer
         }
         if (step["expectActiveSubscriptions"] is { } count)
             Check(_surface == null && previous!.Tree == null && previous.Data.SubscriptionCount == (int)count && panel.Children.Count == 0, "unmount");
-        if (step["expectViewTree"] is { } tree) Tree(Root, tree);
+        if (step["expectViewTree"] is { } tree) await TreeAsync(Root, tree);
         if (step["expectDataModel"] is { } model) Check(JsonNode.DeepEquals(model, Surface.Data.Read("/")), "model");
         if (step["expectAccessibilityTree"] is JsonObject accessibility) Accessibility(accessibility);
         if (step["expectThemeAbsent"] != null)
@@ -227,7 +235,7 @@ internal sealed class IntegratedViews(StackPanel panel) : IVersionOnePeer
             var theme = before.ActualTheme;
             router.ResetAll();
             Push(router, plain);
-            Tree(Root, step["expectViewTree"]!);
+            await TreeAsync(Root, step["expectViewTree"]!);
             Check(Find("body_text").View.ActualTheme == theme, "legacy theme changed rendering");
         }
         if (step["expectActions"] is JsonArray actions)
@@ -386,9 +394,8 @@ internal sealed class IntegratedViews(StackPanel panel) : IVersionOnePeer
                 await WaitAsync("selected tab", () => ReferenceEquals(tabs.SelectedItem, tab) && node.Children[(int)input].View.IsLoaded);
                 return;
             case StackPanel picker when input is JsonArray:
-                var combo = Descendants<ComboBox>(picker).Single();
-                Check(combo.Focus(FocusState.Keyboard), "combo focus");
-                await CardKeyboard.PressAsync(combo, Windows.System.VirtualKey.Down);
+                var radio = picker.Children.OfType<RadioButton>().Single(r => (string?)r.Tag == (string?)input[0]);
+                ((ISelectionItemProvider)Peer(radio).GetPattern(PatternInterface.SelectionItem)).Select();
                 break;
             case StackPanel picker:
                 var date = Descendants<CalendarDatePicker>(picker).Single();
@@ -437,7 +444,7 @@ internal sealed class IntegratedViews(StackPanel panel) : IVersionOnePeer
         await WaitAsync("time committed", () => clock.Time == moment.TimeOfDay);
     }
 
-    private void Tree(MountedComponent node, JsonNode expected)
+    private async Task TreeAsync(MountedComponent node, JsonNode expected)
     {
         var id = node.DefinitionId;
         var view = node.View;
@@ -487,6 +494,34 @@ internal sealed class IntegratedViews(StackPanel panel) : IVersionOnePeer
             }, "label " + id);
         foreach (var key in new[] { "value", "url", "name" })
             if (expected[key] is { } value) Check(JsonNode.DeepEquals(value, node.ValueOf(key)), key + " on " + id);
+        // CalendarDatePicker applies its initial date in the mounted Loaded handler.
+        if (type == "DateTimeInput") await WaitAsync("loaded " + id, () => view.IsLoaded);
+        if (expected["value"] is { } display)
+            Check(view switch
+            {
+                TextBox field => field.Text == (string)display!,
+                PasswordBox secret => secret.Password == (string)display!,
+                CheckBox box => box.IsChecked == (bool)display,
+                Slider slider => slider.Value == (double)display,
+                StackPanel picker when type == "ChoicePicker" => picker.Children.OfType<RadioButton>()
+                    .Where(r => r.IsChecked == true).Select(r => (string?)r.Tag)
+                    .SequenceEqual(display.AsArray().Select(v => (string?)v)),
+                StackPanel picker when type == "DateTimeInput" => DateMatches(picker, (string)display!),
+                _ => false,
+            }, "displayed value on " + id);
+        if (expected["name"] is { } iconName)
+            Check((string?)iconName == "check" && view is FontIcon { Glyph: "\uE73E" }, "icon glyph on " + id);
+        if (expected["url"] is { } imageUrl && type == "Image")
+        {
+            var image = view as Image ?? Descendants<Image>(view).Single();
+            var width = (string?)imageUrl == "https://example.com/banner-v1.png" ? 64 : 48;
+            await WaitAsync("image source " + id, () => image.Source is Microsoft.UI.Xaml.Media.Imaging.BitmapImage bitmap &&
+                bitmap.PixelWidth == width &&
+                _images.Requests.LastOrDefault() == (string)imageUrl!);
+        }
+        if (expected["url"] is { } url && type is "Video" or "AudioPlayer")
+            Check(Descendants<MediaPlayerElement>(view).Single().Source is Windows.Media.Core.MediaSource source &&
+                source.Uri == new Uri((string)url!), "player source on " + id);
         if (expected["isValid"] is { } valid)
         {
             Check(!node.Checks.Pending && node.Checks.IsValid == (bool)valid, "validity");
@@ -500,7 +535,14 @@ internal sealed class IntegratedViews(StackPanel panel) : IVersionOnePeer
         var visible = view is TabView tabs ? new[] { node.Children[tabs.SelectedIndex] } :
             node.Children.Where(child => type != "Modal" || child.View.XamlRoot != null).ToArray();
         Check(visible.Length == children.Count, "children " + id);
-        for (var i = 0; i < visible.Length; i++) Tree(visible[i], children[i]!);
+        for (var i = 0; i < visible.Length; i++) await TreeAsync(visible[i], children[i]!);
+    }
+
+    private static bool DateMatches(StackPanel picker, string value)
+    {
+        var expected = DateTimeOffset.Parse(value, CultureInfo.InvariantCulture);
+        return Descendants<CalendarDatePicker>(picker).Single().Date?.Date == expected.Date &&
+            (!value.Contains('T') || Descendants<TimePicker>(picker).Single().SelectedTime == expected.TimeOfDay);
     }
 
     private void Accessibility(JsonObject expectations)
@@ -528,7 +570,10 @@ internal sealed class IntegratedViews(StackPanel panel) : IVersionOnePeer
                     "button" => role == AutomationControlType.Button,
                     "textbox" => role == AutomationControlType.Edit,
                     "checkbox" => role == AutomationControlType.CheckBox,
-                    "radiogroup" => Descendants<ComboBox>(view).Any(c => Peer(c).GetPattern(PatternInterface.Selection) is ISelectionProvider { CanSelectMultiple: false }),
+                    "radiogroup" => role == AutomationControlType.Group && view is StackPanel group &&
+                        group.Children.OfType<RadioButton>().Any() && group.Children.OfType<RadioButton>().All(r =>
+                            Peer(r).GetAutomationControlType() == AutomationControlType.RadioButton &&
+                            Peer(r).GetPattern(PatternInterface.SelectionItem) is ISelectionItemProvider),
                     _ => false,
                 }, "role " + id);
             if (expected["checked"] is { } state)

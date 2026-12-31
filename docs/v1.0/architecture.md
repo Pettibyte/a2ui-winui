@@ -180,9 +180,14 @@ can select the SVG decoder only for remote images. A policy-approved rewrite is 
 baseline boundary, not against the original host list a second time. WinUI
 retains its stricter native transport boundary: default remote-media denial,
 absolute HTTPS playback, DNS pinning, redirect rejection, and bounded SVG
-decoding. These differences are recorded in [conformance gaps](conformance-gaps.md#3-native-url-transport-boundary).
+decoding. See the [native URL transport boundary](conformance-gaps.md#native-url-transport-boundary).
 
 ### Navigation
+
+Strict validation checks literal `openUrl` arguments against the catalog URI
+format. Permissive streaming defers that check to the navigation policy so
+activation and blocked-URL reporting still run. Both modes check resolved
+destinations before navigation.
 
 The Basic `openUrl` function checks the resolved address against the navigation
 policy and passes only an approved URI to the host callback. A blocked address

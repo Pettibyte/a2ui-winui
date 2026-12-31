@@ -606,7 +606,7 @@ unfiltered harness for the legacy form and scoped Editor.
 | Button | InteractiveRenderers: `ButtonRenderer.CreateButton` with accent option | Map all variants. Use checks and mounted actions, not the 0.8 sink. |
 | TextField | `TextFieldRenderer.CreateField` and `InputGuard` | Bind value and placeholder. Number input still writes strings. Masking does not authorize disclosure. |
 | CheckBox | `CheckBoxRenderer` uses `InputGuard`. Construct a native CheckBox directly. | Bind label and boolean. Write once to the originating scope. |
-| ChoicePicker | `MultipleChoiceRenderer.CreateComboBox`, `CreateListView`, `SelectSingle`, `SelectMultiple` and `InputGuard` | Map variants, filtering and options. Handle empty selection explicitly. Write arrays, not the legacy single scalar. |
+| ChoicePicker | Native radio group, `MultipleChoiceRenderer.CreateListView`, `SelectMultiple` and `InputGuard` | Group mutually exclusive options by occurrence. Support filtering and explicit empty selections. Write arrays for both variants. |
 | Slider | `SliderRenderer.CreateSlider` and `InputGuard` | Convert interval count to frequency. Four steps over 10 to 30 mean 5, not the legacy frequency 4. |
 | DateTimeInput | `DateTimeInputRenderer.CreatePickers` and `InputGuard` | Bind bounds and use ISO values. Do not inherit legacy local parsing or output format. |
 

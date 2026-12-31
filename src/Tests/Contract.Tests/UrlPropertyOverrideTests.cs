@@ -71,7 +71,7 @@ public sealed class UrlPropertyOverrideTests
 
         Assert.Equal(UrlContext.Embed, contexts["https://plain.example"]);
         Assert.Equal(UrlContext.Media, contexts["https://marked.example"]);
-        Assert.Equal(value.ToJsonString(), result?.ToJsonString());
+        Assert.Equal(value!.ToJsonString(), result?.ToJsonString());
     }
 
     [Fact]
@@ -230,6 +230,40 @@ public sealed class UrlPropertyOverrideTests
         var nestedValue = JsonNode.Parse("{\"items\":[{\"url\":\"https://nested.example\"}]}");
         _ = nestedPlan!.Apply(nestedValue, (url, context) => { nestedContexts.Add(context); return url; }, (_, _) => { });
         Assert.Equal(UrlContext.Media, Assert.Single(nestedContexts));
+
+        var open = JsonNode.Parse("""
+            {"type":"object","properties":{"options":{"type":"object","properties":{
+              "tiles":{"type":"array"},
+              "links":{"type":"object","x-a2ui-url-context":"navigation"},
+              "dynamic":{"$ref":"common_types.json#/$defs/DynamicValue"}
+            }}}}
+            """)!.AsObject();
+        var planForOpen = UrlResolutionPlan.Create(open, new(), "options",
+            new Dictionary<string, UrlContext?> { ["options"] = UrlContext.Media });
+        var input = JsonNode.Parse("""
+            {"tiles":[{"url":"https://blocked.example/a"},null,1,true],
+             "links":{"extra":["https://allowed.example/page"]},
+             "dynamic":{"nested":[["https://blocked.example/b","https://allowed.example/image"]]},
+             "other":{"url":"https://blocked.example/c"}}
+            """);
+        var rejected = new List<string>();
+        var checkedUrls = new Dictionary<string, UrlContext>();
+        var filtered = planForOpen!.Apply(input, (url, context) =>
+        {
+            checkedUrls.Add(url, context);
+            return url.StartsWith("https://allowed.example/", StringComparison.Ordinal) ? url + "/proxy" : null;
+        }, (_, redacted) => rejected.Add(redacted));
+        Assert.Equal(5, checkedUrls.Count);
+        foreach (var (url, context) in checkedUrls)
+            Assert.Equal(url == "https://allowed.example/page" ? UrlContext.Navigation : UrlContext.Media, context);
+        Assert.Equal(3, rejected.Count);
+        Assert.All(rejected, redacted => Assert.Equal("https://blocked.example", redacted));
+        Assert.True(JsonNode.DeepEquals(filtered, JsonNode.Parse("""
+            {"tiles":[{"url":null},null,1,true],
+             "links":{"extra":["https://allowed.example/page/proxy"]},
+             "dynamic":{"nested":[["https://allowed.example/image/proxy"]]},
+             "other":{"url":null}}
+            """)));
     }
 
     [Fact]

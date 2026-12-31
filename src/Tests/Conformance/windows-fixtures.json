@@ -16,7 +16,7 @@
   "WinUI.Tests/Fixtures/Button/button_updates.jsonl": "24aa4041190fa35a81940e4ef618523dbb20a026236a998aa3dfa08eddf9b9fc",
   "WinUI.Tests/Fixtures/Card/card_cases.json": "83e7a9221795dcc6b9a2f0504ceb4a4ffdd97f47e41a549dbf556ccda5c4d6ff",
   "WinUI.Tests/Fixtures/CheckBox/checkbox_card.json": "d0aa00a21b0426958f2b9a9d85e4badb09faeac1f1f83c9ab697e033847d3482",
-  "WinUI.Tests/Fixtures/ChoicePicker/card.json": "4969703a78281a4adfcda02f07a3f43538effbfa95f9dd34e75c72e0550b30a4",
+  "WinUI.Tests/Fixtures/ChoicePicker/card.json": "0cc91d789a87efbc347ded10676835c469f2841fb18a1f13492923fcd2dd342b",
   "WinUI.Tests/Fixtures/Column/column_surface.json": "7655f342ad364f53a1547fdbcbfc8dc6d190765a9f4caea093d5ccb72dd9906c",
   "WinUI.Tests/Fixtures/DateTimeInput/card.json": "2ddb2b06151477d6f878f2e1b52361f3b6219e2b20d53a4542f19e601467f184",
   "WinUI.Tests/Fixtures/Divider/pinned-divider.jsonl": "1affe5c0145cc344678b7e809ac960f8d7f0521e61ea4f0071adb55147fdcc46",

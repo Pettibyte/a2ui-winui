@@ -202,7 +202,7 @@ internal sealed class SurfaceCatalogs(string surfaceId, string? defaultId, IRead
         Calls(obj["args"], path.Append("args"), strict, common);
         if (id != null && definition != null && schemas[id] is { HostOwned: true } host)
         {
-            if (!host.MatchHostCall(definition!, obj, common))
+            if (!host.MatchHostCall(definition!, obj, common, strict))
                 throw new SurfaceFault(FaultCode.ValidationFailed, "Invalid function call.", path.Value);
             return;
         }

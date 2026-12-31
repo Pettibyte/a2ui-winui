@@ -430,6 +430,7 @@
 {"count":1,"id":"3767be07-e221-ba3c-881b-b954ae231bc4","name":"DocumentTests.Published(name: \"foundation\")"}
 {"count":1,"id":"e131d2c7-4ae4-83cf-3f06-ad7ccb58cab4","name":"DocumentTests.Published(name: \"mcp\")"}
 {"count":1,"id":"7635ee29-1a3b-81e1-5f95-89ca1605e2a9","name":"DocumentTests.Published(name: \"vegachart\")"}
+{"count":1,"id":"73b15ba2-9768-74b2-05f8-8ca80af82a58","name":"IntegratedTests.PinnedSchemaCorpus"}
 {"count":1,"id":"d7e30e73-bc96-bc16-a44a-8afa524c179f","name":"IntegratedTests.Whole(ordinal: 100, digest: \"85n0qm+TgzvzUv58A9gBdHiBW3it61SiA507eJYyT1E=\")"}
 {"count":1,"id":"b02ff6a1-3b1e-8a56-b380-38f8506844de","name":"IntegratedTests.Whole(ordinal: 101, digest: \"R2XHKaq7Vip+ip0NU+CMSVJoTjGlsf6duHYTJx1BBEw=\")"}
 {"count":1,"id":"2bb327fc-3b25-122c-11e7-1db3b0d377ed","name":"IntegratedTests.Whole(ordinal: 102, digest: \"QhAxLxkL7CYFpm1UsupmMLZF8lrKU+M5Cem8kT8DrM8=\")"}

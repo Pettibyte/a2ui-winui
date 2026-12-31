@@ -31,6 +31,27 @@ public sealed class StrictCatalogTests
         new DocumentValidator([JsonBasic()]).AcceptBatch(Message(checks, value), strict: true);
 
     [Fact]
+    public void StrictOpenUrlRequiresUriAndRelaxedValidationStillChecksOtherFormats()
+    {
+        var catalog = A2UI.WinUI.Rendering.NativeCatalog.Create(new(), [A2UI.WinUI.Hosting.BasicCatalog.V1], null);
+        var surface = catalog.Capture("s", A2UI.WinUI.Expressions.PureFunctions.Basic);
+        var button = JsonNode.Parse("""
+            {"id":"root","component":"Button","child":"label",
+             "action":{"functionCall":{"@call":"openUrl","args":{"url":"not a uri"}}}}
+            """)!.AsObject();
+        Assert.Throws<SurfaceFault>(() => surface.Normalize(button, 0, true));
+        // In permissive mode the navigation policy reports URL_BLOCKED at activation.
+        surface.Normalize(button, 0, false);
+        button["action"]!["functionCall"]!["args"]!["url"] = "https://example.org/";
+        surface.Normalize(button, 0, true);
+
+        var schema = JsonBasic();
+        var date = JsonNode.Parse("""{"type":"string","format":"date"}""")!;
+        var invalid = JsonValue.Create("invalid");
+        Assert.False(schema.Matches(date, invalid, new BasicSchema("json-basic"), deferredUri: invalid));
+    }
+
+    [Fact]
     public void JsonLoadedV10ValidatesNormalizedCheckRules()
     {
         foreach (var rule in new[]

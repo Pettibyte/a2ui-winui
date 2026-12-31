@@ -242,7 +242,7 @@ Bind a CheckBox to a Boolean. One toggle writes once. A data update changes the 
 {"id":"choicepicker","component":"ChoicePicker","label":"Size","options":[{"label":"Small","value":"s"},{"label":"Large","value":"l"}],"value":{"@path":"/sizes"}}
 ```
 
-Each option needs a dynamic string `label` and a stable string `value`. Use a ComboBox, selection list or chips. Unlike v0.8 `MultipleChoice`, write an array even for a single choice. Test filtering, deselection and empty arrays.
+Each option needs a dynamic string `label` and a stable string `value`. The default style uses a group of radio buttons for a single choice and a selection list for multiple choices. The radio group takes its accessible name from `@accessibility.label` or the visible group label. Both variants also support chips. Write an array even for a single choice. Test filtering, deselection and empty arrays.
 
 ### Slider
 

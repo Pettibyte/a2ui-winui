@@ -263,8 +263,9 @@ internal sealed class UrlResolutionPlan
         HashSet<Node> path)
     {
         if (value == null) return null;
-        var nodes = Expand(roots, value, path);
-        if (nodes.Count == 0) return value.DeepClone();
+        // Open containers and DynamicValue may have no schema node for a descendant.
+        // Keep walking the value with the inherited context until a declaration changes it.
+        IReadOnlyList<Node> nodes = roots.Count == 0 ? roots : Expand(roots, value, path);
         var (context, fromHost) = OverrideContextFor(nodes, inherited, inheritedFromHost, value.GetValueKind(), isRoot);
 
         if (value is JsonValue scalar && scalar.TryGetValue<string>(out var text))
@@ -288,20 +289,8 @@ internal sealed class UrlResolutionPlan
             foreach (var item in array)
             {
                 if (item == null) { resultArray.Add(null); continue; }
-                JsonNode? transformed;
-                if (itemNodes.Count == 0)
-                {
-                    if (item is JsonValue itemScalar && itemScalar.TryGetValue<string>(out var itemText) && context != UrlContext.None)
-                    {
-                        var allowed = sanitize(itemText, context);
-                        if (allowed == null) { blocked(itemText, UrlSecurityPolicy.Redact(itemText)); continue; }
-                        transformed = JsonValue.Create(allowed);
-                    }
-                    else transformed = item.DeepClone();
-                }
-                else transformed = ApplyOverrideNodes(itemNodes, item, context, fromHost, false, sanitize, blocked, new());
-                if (transformed == null && item is JsonValue itemValue && itemValue.TryGetValue<string>(out _)) continue;
-                resultArray.Add(transformed);
+                var transformed = ApplyOverrideNodes(itemNodes, item, context, fromHost, false, sanitize, blocked, path);
+                if (transformed != null) resultArray.Add(transformed);
             }
             return resultArray;
         }
@@ -317,9 +306,8 @@ internal sealed class UrlResolutionPlan
                     if (node.Properties.TryGetValue(name, out var property)) propertyNodes.Add(property);
                     else if (node.Additional != null) propertyNodes.Add(node.Additional);
                 }
-                resultObject[name] = propertyNodes.Count == 0 || child == null
-                    ? child?.DeepClone()
-                    : ApplyOverrideNodes(propertyNodes, child, context, fromHost, false, sanitize, blocked, new());
+                resultObject[name] = child == null ? null
+                    : ApplyOverrideNodes(propertyNodes, child, context, fromHost, false, sanitize, blocked, path);
             }
             return resultObject;
         }

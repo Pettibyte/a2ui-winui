@@ -47,7 +47,9 @@ internal sealed class SurfaceData(JsonObject? seed, RendererLimits? limits = nul
         return path is "" or "/" ? [] : path[1..].Split('/').Select(s => JsonPointer.Unescape(s)).ToArray();
     }
 
+    // TryParse accepts trailing NUL characters even with NumberStyles.None.
     private static int Index(string key) => (key.Length == 1 || !key.StartsWith('0')) &&
+        !key.AsSpan().ContainsAnyExceptInRange('0', '9') &&
         int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out var index) ? index : -1;
 
     private static JsonNode? Lookup(JsonNode? node, string[] segments) => Lookup(node, segments, out _);

@@ -83,7 +83,7 @@ Paths are relative to `../a2ui/conformance/`. `C` means the contract runner and 
 
 ## Intentional differences
 
-The remaining intentional difference has a separate WinUI safety check and receives no upstream pass credit.
+The [version isolation gap](conformance-gaps.md#version-isolation) has a separate WinUI safety check and receives no upstream pass credit.
 
 | Suite and case | Difference | WinUI safety behavior |
 | --- | --- | --- |
@@ -145,11 +145,39 @@ Upstream harness self-tests and `conformance/features.yaml` are also outside thi
 
 ## Separate v1.0 schema validations
 
-The upstream schema corpus contains 184 validations across 18 data files. It is not part of the 737-case behavioral denominator. The raw files are imported for provenance, but the WinUI suite does not execute them. This report does not claim WinUI schema conformance for those validations.
+The expanded test [`IntegratedTests.PinnedSchemaCorpus`](../../src/Tests/Contract.Tests/IntegratedTests.cs)
+runs the [schema checks](../../src/Tests/Contract.Tests/SchemaCorpusTests.cs) on 183 JSON examples
+and the four messages in the contact form JSONL transcript. Those 187 validations
+span 18 files and stay separate from the 737 behavioral cases. The test composes
+the pinned schemas and catalogs locally with JsonSchema.Net and uses the renderer's
+Unicode identifier tables for the upstream XID pattern.
+
+For 112 Basic inbound messages the test also exercises WinUI envelope parsing,
+strict component normalization and factory validation where applicable. One
+intentional transition rule applies. The sender schema rejects bare `metadata`,
+while the renderer accepts it as required by
+`test_v10_validate_at_prefixed_component_envelope_mixins`. The other schema
+checks cover the testing catalog, catalog definitions and protocol messages
+outside this Basic inbound path. They provide schema evidence only.
 
 ## Execution and process
 
 The [conformance process](conformance.md) describes imports, runners, receipts, and reproduction. The [documentation home](../README.md) links to this report.
+
+### Renderer and coverage fixes at `93730e57`
+
+The offline run passed 841 tests. The expanded run passed 1,392 tests,
+including the separate schema corpus. The integrated run passed all 777
+supported cases with zero failures or skips, including 736 v1.0 and shared
+cases. Strict comparison still identifies only version isolation.
+
+Two new offline tests cover canonical array indexes and strict navigation
+URI validation. Contract and mounted tests check that URL overrides reach
+unmarked descendants in open containers and dynamic values. The mounted
+adapter now checks native field values, picker selections, decoded images,
+player sources and icon glyphs. The single-choice fixture requires a named
+automation group containing native radio buttons. These changes preserve
+the upstream behavioral inventory.
 
 ### Host URL property overrides at `93730e57`
 

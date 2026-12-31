@@ -1,5 +1,5 @@
 // Isolated 1.0 ChoicePicker card checks. Run with A2UI_CARD=ChoicePicker from the Standalone folder.
-// The subject is the real ChoicePickerAdapter on native ComboBox, ListView and chips. Column is a
+// The subject is the real ChoicePickerAdapter on native radio buttons, ListView and chips. Column is a
 // named test substitute for the pinned ordered-child scenario; Text is the production factory.
 using System.Text.Json.Nodes;
 using A2UI.WinUI.Hosting;
@@ -123,6 +123,9 @@ internal static class ChoicePickerTests
     private static List<string> Selected(ListView list) =>
         list.SelectedItems.OfType<ListViewItem>().Select(item => (string)item.Tag!).ToList();
 
+    private static string? SelectedRadio(StackPanel picker) =>
+        picker.Children.OfType<RadioButton>().SingleOrDefault(r => r.IsChecked == true)?.Tag as string;
+
     // WinUI 3 does not expose RaiseEvent, so drive the chip through the real automation
     // activation pattern, the same path a host UI Automation client uses.
     private static void Tap(Button chip)
@@ -138,44 +141,55 @@ internal static class ChoicePickerTests
         var surface = run.Push(card);
         var column = (StackPanel)((Border)surface.Root).Child;
         var picker = column.Children.OfType<StackPanel>().Single();
-        var combo = picker.Children.OfType<ComboBox>().Single();
+        var radios = picker.Children.OfType<RadioButton>().ToArray();
         var summary = column.Children.OfType<TextBlock>().Single();
         var peer = FrameworkElementAutomationPeer.CreatePeerForElement(picker);
         Check(picker.Children[0] is TextBlock { Text: var label } && label == expect["label"]!.GetValue<string>(), "group label");
-        Check((combo.SelectedItem as ComboBoxItem)?.Tag as string == expect["initialTag"]!.GetValue<string>(), "initial selection");
+        Check(peer?.GetAutomationControlType() == AutomationControlType.Group &&
+            peer.GetName() == expect["label"]!.GetValue<string>(), "radio group role and name");
+        Check(SelectedRadio(picker) == expect["initialTag"]!.GetValue<string>(), "initial selection");
         Check(summary.Text == expect["initialSummary"]!.GetValue<string>(), "dependent summary");
-        Check(combo.GetType().FullName == expect["nativeType"]!.GetValue<string>(), "native type");
+        Check(radios.Length == 2 && radios.All(r => r.GetType().FullName == expect["nativeType"]!.GetValue<string>() &&
+            FrameworkElementAutomationPeer.CreatePeerForElement(r)?.GetAutomationControlType() == AutomationControlType.RadioButton), "native type");
 
         int changes = 0;
         using (var watch = surface.Data.Watch("/form/choice", () => changes++))
         {
-            var optB = combo.Items.OfType<ComboBoxItem>().Single(item => (string?)item.Tag == "opt_b");
-            combo.SelectedItem = optB; // the user interaction path
-            Check(changes == 1 && JsonNode.DeepEquals(surface.Data.Read("/form/choice"), new JsonArray("opt_b")),
+            var optB = radios.Single(item => (string?)item.Tag == "opt_b");
+            var selection = (ISelectionItemProvider)FrameworkElementAutomationPeer.CreatePeerForElement(optB)!.GetPattern(PatternInterface.SelectionItem)!;
+            selection.Select();
+            Check(selection.IsSelected && SelectedRadio(picker) == "opt_b" &&
+                changes == 1 && JsonNode.DeepEquals(surface.Data.Read("/form/choice"), new JsonArray("opt_b")),
                 "user selection writes the array once");
             Check(summary.Text == expect["afterUserSummary"]!.GetValue<string>(), "dependent view updates");
 
             var revision = surface.Data.Revision;
             run.Router.PushFixture(Update("pick", "/form/choice", card["updates"]!["toA"]!));
             panel.UpdateLayout();
-            Check((combo.SelectedItem as ComboBoxItem)?.Tag as string == expect["initialTag"]!.GetValue<string>() &&
+            Check(SelectedRadio(picker) == expect["initialTag"]!.GetValue<string>() &&
                 changes == 2 && surface.Data.Revision == revision + 1, "model update refreshes the view without a feedback write");
 
             run.Router.PushFixture(Update("pick", "/form/choice", card["updates"]!["empty"]!));
             panel.UpdateLayout();
-            Check(combo.SelectedItem == null && changes == 3, "empty selection is explicit");
+            Check(SelectedRadio(picker) == null && changes == 3, "empty selection is explicit");
 
-            combo.SelectedItem = optB;
+            selection.Select();
             Check(changes == 4 && JsonNode.DeepEquals(surface.Data.Read("/form/choice"), new JsonArray("opt_b")),
                 "selection from empty writes a one-element array");
+            run.Router.PushFixture(Update("pick", "/form/choice", new JsonArray("opt_a", "opt_b")));
+            Check(SelectedRadio(picker) == "opt_a" && changes == 5, "display the first of multiple initial values");
+            selection.Select();
+            Check(changes == 6 && SelectedRadio(picker) == "opt_b" &&
+                JsonNode.DeepEquals(surface.Data.Read("/form/choice"), new JsonArray("opt_b")),
+                "selecting another supplied value commits only that value");
             Console.WriteLine($"CHOICEPICKER: exclusive theme={panel.ActualTheme} scale={panel.XamlRoot?.RasterizationScale} " +
-                $"nativeType={combo.GetType().FullName} automationName='{peer?.GetName()}' interaction=user select and model update " +
+                $"nativeType={optB.GetType().FullName} automationName='{peer?.GetName()}' interaction=user select and model update " +
                 $"expected={expect["afterUserSummary"]!} observed={surface.Data.Read("/form/choice")!.ToJsonString()} writes={changes}");
         }
         var current = surface;
         run.Router.PushFixture(Delete("pick"));
         Check(run.Surface == null && panel.Children.Count == 0 && current.Data.SubscriptionCount == 0, "delete detaches");
-        combo.SelectedItem = null; // the disposed mount cannot write back and must not throw
+        radios[0].IsChecked = true; // the disposed mount cannot write back and must not throw
         Check(current.Data.Read("/form/choice") == null, "teardown releases the surface data");
         run.Router.ResetAll();
         Check(run.Errors.Count == 0 && panel.Children.Count == 0, "no unexpected errors");
@@ -319,8 +333,8 @@ internal static class ChoicePickerTests
         var expect = card["expect"]!;
         using var run = new Run(panel);
         var surface = run.Push(card);
-        var combo = ((StackPanel)((Border)surface.Root).Child).Children.OfType<ComboBox>().Single();
-        List<string> Labels() => combo.Items.OfType<ComboBoxItem>().Select(item => (string)item.Content!).ToList();
+        var picker = (StackPanel)((Border)surface.Root).Child;
+        List<string> Labels() => picker.Children.OfType<RadioButton>().Select(item => (string)item.Content!).ToList();
         Check(Labels().SequenceEqual(expect["initial"]!.AsArray().Select(label => label!.GetValue<string>())), "bound option labels");
         run.Router.PushFixture(Update("labels", card["update"]!["path"]!.GetValue<string>(), card["update"]!["value"]!));
         panel.UpdateLayout();
@@ -339,10 +353,9 @@ internal static class ChoicePickerTests
         using var run = new Run(panel);
         var surface = run.Push(card);
         var picker = (StackPanel)((Border)surface.Root).Child;
-        var combo = picker.Children.OfType<ComboBox>().Single();
         var peer = FrameworkElementAutomationPeer.CreatePeerForElement(picker);
         Check(peer?.GetName() == expect["automationName"]!.GetValue<string>(), "explicit automation name");
-        Check((combo.SelectedItem as ComboBoxItem)?.Tag as string == expect["selectedTag"]!.GetValue<string>(), "literal value selects");
+        Check(SelectedRadio(picker) == expect["selectedTag"]!.GetValue<string>(), "literal value selects");
         Console.WriteLine($"CHOICEPICKER: accessibility automationName='{peer?.GetName()}' expected={expect["automationName"]!}");
         var current = surface;
         run.Router.PushFixture(Delete(card["surfaceId"]!.GetValue<string>()));
@@ -366,8 +379,8 @@ internal static class ChoicePickerTests
         run.Router.PushFixture(Create(card, "recovery"));
         panel.UpdateLayout();
         var surface = run.Surface ?? throw new InvalidOperationException("No recovery surface");
-        var combo = ((StackPanel)((Border)surface.Root).Child).Children.OfType<ComboBox>().Single();
-        Check((combo.SelectedItem as ComboBoxItem)?.Tag as string == card["expectRecoveryTag"]!.GetValue<string>(), "recovery after rejection");
+        var picker = (StackPanel)((Border)surface.Root).Child;
+        Check(SelectedRadio(picker) == card["expectRecoveryTag"]!.GetValue<string>(), "recovery after rejection");
         run.Router.PushFixture(Delete(surfaceId));
         Check(run.Surface == null && panel.Children.Count == 0 && run.Errors.Count == expected, "rejection leaves no residue");
         run.Router.ResetAll();

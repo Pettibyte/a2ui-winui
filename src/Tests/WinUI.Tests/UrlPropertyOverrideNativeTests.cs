@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
 using A2UI.WinUI.Actions;
 using A2UI.WinUI.Hosting;
@@ -15,6 +16,7 @@ internal static class UrlPropertyOverrideNativeTests
     internal static async Task Run(StackPanel panel)
     {
         PublicOverrideAndModelUpdates(panel);
+        OpenContainerOverrides(panel);
         await PendingOverride(panel);
         CatalogSelection(panel);
         SharedCatalogIsolation(panel);
@@ -72,6 +74,42 @@ internal static class UrlPropertyOverrideNativeTests
         Check(warnings.Single().Message == "https://blocked.example", "blocked warning was not redacted");
         Check(mounted.Props.TryGetValue("tileUrl", out var current) && current is null,
             "TryGetValue did not preserve the blocked result");
+    }
+
+    private static void OpenContainerOverrides(StackPanel panel)
+    {
+        foreach (var shape in new[]
+        {
+            new JsonObject { ["type"] = "object" },
+            new JsonObject { ["type"] = "array" },
+            new JsonObject { ["$ref"] = "common_types.json#/$defs/DynamicValue" },
+        })
+        {
+            JsonNode? observed = null;
+            var schema = ComponentSchema.Object(optional: [new Property("options", shape)]);
+            var catalog = new Catalog("maps", [new ComponentImplementation("MapTile", schema, node =>
+            {
+                node.Props.Observe("options", value => observed = value?.DeepClone());
+                return new Border();
+            })]);
+            var policy = AllowlistUrlSecurityPolicy.WithUrlProperties(
+                Overrides(catalog.Id, "MapTile", "options", UrlContext.Media), media: ["allowed.example"]);
+            using var router = A2UIRouter.CreateWithPolicy(panel.DispatcherQueue, policy);
+            var warnings = new List<SurfaceWarning>();
+            router.EnableVersionOne(new() { Catalogs = [catalog], Warning = warnings.Add });
+
+            var message = JsonNode.Parse(Definition("public", catalog.Id, null, null))!;
+            var component = message["createSurface"]!["components"]![0]!.AsObject();
+            component.Remove("tileUrl");
+            var value = new JsonObject { ["url"] = "https://blocked.example/private" };
+            var array = (string?)shape["type"] == "array";
+            component["options"] = array ? new JsonArray(value) : value;
+            router.Push(message.ToJsonString());
+
+            var expected = JsonNode.Parse(array ? """[{"url":null}]""" : """{"url":null}""");
+            Check(JsonNode.DeepEquals(observed, expected), $"unfiltered options for {shape}");
+            Check(warnings.Single().Message == "https://blocked.example", $"missing redaction for {shape}");
+        }
     }
 
     private static async Task PendingOverride(StackPanel panel)
@@ -310,7 +348,7 @@ internal static class UrlPropertyOverrideNativeTests
         }
     }
 
-    private static void Check(bool condition, string message)
+    private static void Check([DoesNotReturnIf(false)] bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException(message);
     }
