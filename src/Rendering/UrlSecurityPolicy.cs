@@ -43,6 +43,10 @@ public abstract class UrlSecurityPolicy
     /// <summary>Additional media types allowed in media data URLs.</summary>
     public virtual IReadOnlyCollection<string> AllowedMediaDataTypes => Array.Empty<string>();
 
+    /// <summary>Host URL classifications keyed by catalog, component, and top-level property.</summary>
+    public virtual IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, UrlContext?>>> UrlProperties =>
+        UrlPropertyMapSnapshot.Empty;
+
     /// <summary>Returns the URL to use, or <see langword="null"/> to block it.</summary>
     public abstract string? SanitizeUrl(string url, UrlContext context, UrlCheckInfo? info = null);
 
@@ -106,15 +110,30 @@ public sealed class PermissiveUrlSecurityPolicy : UrlSecurityPolicy
 {
     private readonly HashSet<string> _dataTypes;
     private readonly HashSet<UrlContext> _relative;
+    private readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, UrlContext?>>> _urlProperties;
 
     public PermissiveUrlSecurityPolicy(
         IEnumerable<string>? allowedMediaDataTypes = null,
         IEnumerable<UrlContext>? allowRelative = null)
+        : this(allowedMediaDataTypes, allowRelative, null) { }
+
+    public static PermissiveUrlSecurityPolicy WithUrlProperties(
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, UrlContext?>>>? urlProperties,
+        IEnumerable<string>? allowedMediaDataTypes = null,
+        IEnumerable<UrlContext>? allowRelative = null) =>
+        new(allowedMediaDataTypes, allowRelative, urlProperties);
+
+    private PermissiveUrlSecurityPolicy(
+        IEnumerable<string>? allowedMediaDataTypes,
+        IEnumerable<UrlContext>? allowRelative,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, UrlContext?>>>? urlProperties)
     {
         UrlSecurityPolicyInternals.ValidateOptIns(
             allowedMediaDataTypes, allowRelative, out _dataTypes, out _relative);
+        _urlProperties = UrlPropertyMapSnapshot.Capture(urlProperties);
     }
 
+    public override IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, UrlContext?>>> UrlProperties => _urlProperties;
     public override IReadOnlyCollection<string> AllowedMediaDataTypes => _dataTypes;
     public override IReadOnlyCollection<UrlContext> AllowRelative => _relative;
 
@@ -144,6 +163,7 @@ public sealed class AllowlistUrlSecurityPolicy : UrlSecurityPolicy
     private readonly HashSet<UrlContext> _allowHttp;
     private readonly Dictionary<UrlContext, UrlRewriteHook> _rewrite;
     private readonly HashSet<string> _dataTypes;
+    private readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, UrlContext?>>> _urlProperties;
 
     public AllowlistUrlSecurityPolicy(
         IEnumerable<string>? media = null,
@@ -153,9 +173,32 @@ public sealed class AllowlistUrlSecurityPolicy : UrlSecurityPolicy
         IEnumerable<UrlContext>? allowRelative = null,
         IEnumerable<UrlContext>? allowHttp = null,
         IReadOnlyDictionary<UrlContext, UrlRewriteHook>? rewrite = null)
+        : this(media, navigation, embed, allowedMediaDataTypes, allowRelative, allowHttp, rewrite, null) { }
+
+    public static AllowlistUrlSecurityPolicy WithUrlProperties(
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, UrlContext?>>>? urlProperties,
+        IEnumerable<string>? media = null,
+        IEnumerable<string>? navigation = null,
+        IEnumerable<string>? embed = null,
+        IEnumerable<string>? allowedMediaDataTypes = null,
+        IEnumerable<UrlContext>? allowRelative = null,
+        IEnumerable<UrlContext>? allowHttp = null,
+        IReadOnlyDictionary<UrlContext, UrlRewriteHook>? rewrite = null) =>
+        new(media, navigation, embed, allowedMediaDataTypes, allowRelative, allowHttp, rewrite, urlProperties);
+
+    private AllowlistUrlSecurityPolicy(
+        IEnumerable<string>? media,
+        IEnumerable<string>? navigation,
+        IEnumerable<string>? embed,
+        IEnumerable<string>? allowedMediaDataTypes,
+        IEnumerable<UrlContext>? allowRelative,
+        IEnumerable<UrlContext>? allowHttp,
+        IReadOnlyDictionary<UrlContext, UrlRewriteHook>? rewrite,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, UrlContext?>>>? urlProperties)
     {
         UrlSecurityPolicyInternals.ValidateOptIns(
             allowedMediaDataTypes, allowRelative, out _dataTypes, out _relative);
+        _urlProperties = UrlPropertyMapSnapshot.Capture(urlProperties);
         _media = CompileHosts(media, "media");
         _navigation = CompileHosts(navigation, "navigation");
         _embed = CompileHosts(embed, "embed");
@@ -191,6 +234,7 @@ public sealed class AllowlistUrlSecurityPolicy : UrlSecurityPolicy
         }
     }
 
+    public override IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, UrlContext?>>> UrlProperties => _urlProperties;
     public override IReadOnlyCollection<string> AllowedMediaDataTypes => _dataTypes;
     public override IReadOnlyCollection<UrlContext> AllowRelative => _relative;
     public IReadOnlyCollection<UrlContext> AllowHttp => _allowHttp;

@@ -151,6 +151,22 @@ The upstream schema corpus contains 184 validations across 18 data files. It is 
 
 The [conformance process](conformance.md) describes imports, runners, receipts, and reproduction. The [documentation home](../README.md) links to this report.
 
+### Host URL property overrides at `93730e57`
+
+The final offline run passed 839 tests and the expanded run passed 1,389 tests.
+Corpus verification covered 1,026 cases in 40 suites at `93730e57acf2d653f9b572da1d2ed094840c03d7`.
+The integrated native run passed 777 supported cases with zero failures and
+zero skips, one intentional `version-isolation` difference, and 248
+not-applicable cases. Integrated gaps and missing Phase 1B receipts were empty.
+The strict diagnostic exited 1 only for the existing version-isolation
+difference. The final proposal reported no inventory drift.
+
+The 14 new contract test identities are offline-only inventory additions.
+Upstream case, projection, and expanded corpus inventories are unchanged.
+Direct JSON and Express transcript verification passed with Python 3.13.
+The full solution build, package inspection, and clean package consumer passed.
+Evidence is in `C:/Users/Travis/AppData/Local/Temp/a2ui-urlprops-final`.
+
 ### Surface fallback conformance at `93730e57`
 
 The offline run passed 825 tests and the expanded run passed 1,375 tests.

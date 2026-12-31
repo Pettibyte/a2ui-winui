@@ -173,6 +173,24 @@ It cannot enforce image connection or download limits on playback.
 Even with `AnyPublicHttps`, a playback host can resolve to a private address.
 Prefer explicit hosts for agent-authored surfaces.
 
+### Mark URL properties in host catalogs
+
+A trusted host can configure `UrlProperties` on `PermissiveUrlSecurityPolicy`
+or `AllowlistUrlSecurityPolicy`. The map selects an exact catalog ID, component
+type, and top-level property name. It does not edit the catalog or agent messages.
+
+Non-`none` values replace the top-level catalog context. `null` and `None` do
+not clear an existing mark. Arrays and objects inherit the host context into
+unmarked descendants. Explicit nested annotations remain in force. Invalid
+keys and unsupported targets are rejected during policy creation or catalog
+registration. Overrides for an unregistered catalog remain valid for a later
+`AddCatalog` call.
+
+Filtering happens after binding resolution and before `ComponentProps` receives
+a value. Each router keeps its own policy-scoped plan cache. Native media and
+transport checks remain unchanged. See the [host guide](../docs/v1.0/getting-started.md#mark-third-party-url-properties)
+and the [API contract](../specs/urlProperties-api.md).
+
 The Windows App SDK brings WebView2 transitively. The renderer does not use it.
 
 ## Try 1.0 alongside 0.8

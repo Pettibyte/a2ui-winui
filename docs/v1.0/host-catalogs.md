@@ -218,6 +218,26 @@ reports the registered set in registration order, independent of peer
 capabilities. `GetRendererCapabilities` returns detached capabilities, and a
 catalog whose declarations lack native bindings is never advertised.
 
+### URL property overrides
+
+A trusted host can supply `UrlProperties` on its URL security policy. The map
+selects an exact catalog ID, component type, and top-level property name. The
+catalog document and agent messages stay unchanged.
+
+Non-`none` values replace the top-level catalog context. `null` and `None` do
+not clear an existing mark. Arrays and objects inherit the host context into
+unmarked descendants. Explicit nested annotations remain authoritative.
+
+WinUI validates override targets during catalog registration. Invalid targets
+reject the candidate registration without publishing a partial catalog. A
+later `AddCatalog` call can use an override for a catalog ID that was unknown
+at policy creation.
+
+`ComponentProps` receives values after binding resolution and URL filtering.
+Each router keeps its own policy-scoped plan cache. Native media and transport
+checks remain unchanged. See the [host guide](getting-started.md#mark-third-party-url-properties)
+and the [API contract](../../specs/urlProperties-api.md).
+
 ### Partial catalogs and fallbacks
 
 `PartialCatalogIds` admits missing native bindings for the listed IDs; it does

@@ -344,6 +344,40 @@ through `VersionOneHost.Warning`, never a peer warning message. Native media
 keeps the additional Windows safety checks described above. See
 [specs/conformance-urlsecurity.md](../../specs/conformance-urlsecurity.md).
 
+### Mark third-party URL properties
+
+A trusted host can classify an unmarked property without editing the catalog.
+The map uses the exact catalog ID, component type, and top-level property name.
+
+```csharp
+var tileUrl = new Dictionary<string, UrlContext?>
+{
+    ["tileUrl"] = UrlContext.Media
+};
+var mapTile = new Dictionary<string, IReadOnlyDictionary<string, UrlContext?>>
+{
+    ["MapTile"] = tileUrl
+};
+var catalogs = new Dictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, UrlContext?>>>
+{
+    ["https://maps.example/catalog.json"] = mapTile
+};
+var policy = AllowlistUrlSecurityPolicy.WithUrlProperties(
+    urlProperties: catalogs,
+    media: new[] { "tiles.example" });
+router = A2UIRouter.CreateWithPolicy(DispatcherQueue, policy);
+```
+
+Non-`none` values replace the top-level catalog context. `null` and `None` do
+not clear an existing mark. Arrays and objects pass the host context to
+unmarked descendants. Explicit nested annotations remain in force.
+
+WinUI rejects invalid keys and unsupported targets during policy creation or
+catalog registration. Overrides for a catalog that is not registered yet
+remain valid for `AddCatalog`. Filtering happens after binding resolution and
+before `ComponentProps` receives a value. Native media and navigation checks
+remain unchanged. See the [URL property contract](../../specs/urlProperties-api.md).
+
 ## Use a source project instead
 
 Reference `src/A2UI.WinUI.csproj` from your

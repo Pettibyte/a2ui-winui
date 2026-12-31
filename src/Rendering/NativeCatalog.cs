@@ -46,11 +46,14 @@ internal sealed class NativeCatalog
     // Borrow the same resolver as the legacy registry. A detached test catalog has no media authority.
     internal MediaResolver? Media { get; init; }
     private static readonly UrlSecurityPolicy s_permissiveUrlPolicy = new PermissiveUrlSecurityPolicy();
-    internal UrlSecurityPolicy UrlPolicy => Media?.UrlPolicy ?? s_permissiveUrlPolicy;
+    private UrlSecurityPolicy? _urlPolicy;
+    private IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, UrlContext?>>> _urlProperties =
+        UrlPropertyMapSnapshot.Empty;
+    internal UrlSecurityPolicy UrlPolicy => _urlPolicy ?? Media?.UrlPolicy ?? s_permissiveUrlPolicy;
     private readonly Dictionary<string, Dictionary<string, ComponentFactory>> _entries = new(StringComparer.Ordinal);
 
     private readonly Dictionary<string, CatalogSchema> _schemas = new(StringComparer.Ordinal);
-    private readonly Dictionary<(CatalogSchema Schema, string Component, string Property), UrlResolutionPlan?> _urlPlans = [];
+    private readonly Dictionary<(CatalogSchema Schema, string CatalogId, string Component, string Property, UrlSecurityPolicy Policy), UrlResolutionPlan?> _urlPlans = [];
 
     private ConditionalWeakTable<FrameworkElement, object> _views = new();
     private HashSet<string> _partial = new(StringComparer.Ordinal);
@@ -90,6 +93,10 @@ internal sealed class NativeCatalog
     {
         ArgumentNullException.ThrowIfNull(additions);
         var result = new NativeCatalog(host) { Media = media };
+        result._urlPolicy = result.UrlPolicy;
+        result._urlProperties = UrlPropertyMapSnapshot.Capture(result._urlPolicy.UrlProperties);
+        if (previous is not null && !ReferenceEquals(previous.UrlPolicy, result.UrlPolicy))
+            throw new ArgumentException("A catalog snapshot cannot change its URL policy.");
         if (previous != null) result.Import(previous);
         var snapshot = additions.ToArray();
         for (int i = 0; i < snapshot.Length; i++)
@@ -124,8 +131,18 @@ internal sealed class NativeCatalog
     {
         var schema = entry.Validate();
         schema.FixedProperties = entry.Factories.ContainsKey;
+        if (_urlProperties.TryGetValue(entry.Id, out var componentOverrides))
+        {
+            foreach (var (name, properties) in componentOverrides)
+            {
+                var declaration = schema.Component(name);
+                if (declaration is null)
+                    throw new ArgumentException("URL property override target has no component declaration.");
+                UrlResolutionPlan.ValidateOverrides(declaration, schema.Source, properties);
+            }
+        }
         var factories = HostCatalogRegistration.BuildComponents(index, schema,
-            new(entry.ToJson(), entry.Builders), _views, entry.Factories, _partial.Contains(entry.Id) && entry.Id != Basic);
+            new(entry.ToJson(), entry.Builders), _views, entry.Factories, _partial.Contains(entry.Id) && entry.Id != Basic, _urlProperties);
         _documents.Add(entry.Id, entry);
         _entries.Add(entry.Id, factories);
         _schemas.Add(entry.Id, schema);
@@ -187,9 +204,11 @@ internal sealed class NativeCatalog
         var schema = _schemas.GetValueOrDefault(catalogId);
         var declaration = schema?.Component(component);
         if (schema == null || declaration == null) return null;
-        var key = (schema, component, property);
+        var policy = UrlPolicy;
+        var key = (schema, catalogId, component, property, policy);
         if (_urlPlans.TryGetValue(key, out var plan)) return plan;
-        plan = UrlResolutionPlan.Create(declaration, schema.Source, property);
+        var overrides = UrlPropertyMapSnapshot.ForComponent(_urlProperties, catalogId, component);
+        plan = UrlResolutionPlan.Create(declaration, schema.Source, property, overrides);
         _urlPlans[key] = plan;
         return plan;
     }

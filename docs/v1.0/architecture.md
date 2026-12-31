@@ -165,6 +165,11 @@ audio and video playback resolves the URI again. Literal address checks
 do not provide equivalent DNS protection. If that risk is unacceptable,
 leave remote playback disabled.
 
+Host `UrlProperties` overrides use the same final-value path. `NativeCatalog`
+keeps plans separate for each policy. `MountedComponent.FilterUrl` remains the
+only component-value policy call. Overrides do not change `MediaResolver`
+checks.
+
 Catalog `x-a2ui-url-context` annotations are enforced after expression
 resolution, including nested arrays and data-bound changes. The shared
 permissive/allowlist policy also covers navigation and embed contexts and

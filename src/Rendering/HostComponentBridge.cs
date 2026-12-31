@@ -43,7 +43,8 @@ internal static class HostCatalogRegistration
 
     internal static Dictionary<string, ComponentFactory> BuildComponents(int index, CatalogSchema schema,
         VersionOneCatalog catalog, ConditionalWeakTable<FrameworkElement, object> views,
-        IReadOnlyDictionary<string, ComponentFactory>? native = null, bool allowPartial = false)
+        IReadOnlyDictionary<string, ComponentFactory>? native = null, bool allowPartial = false,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, UrlContext?>>>? urlProperties = null)
     {
         var declared = schema.Components;
         var factories = new Dictionary<string, ComponentFactory>(StringComparer.Ordinal);
@@ -58,7 +59,7 @@ internal static class HostCatalogRegistration
             if (component is null) throw new ArgumentException($"Catalogs[{index}] has a null entry for '{Label(name)}'.", "host");
             if (component.Create is null) throw new ArgumentException($"Catalogs[{index}] component '{Label(name)}' has no Create factory.", "host");
             if (declared[name] is null) throw new ArgumentException($"Catalogs[{index}] has no declared component for factory '{Label(name)}'.", "host");
-            if (!factories.TryAdd(name, BuildFactory(component, declared[name]!.AsObject(), schema, views)))
+            if (!factories.TryAdd(name, BuildFactory(component, declared[name]!.AsObject(), schema, views, name, urlProperties)))
                 throw new ArgumentException($"Catalogs[{index}] repeats factory '{Label(name)}'.", "host");
         }
         foreach (var (name, spec) in declared)
@@ -71,7 +72,8 @@ internal static class HostCatalogRegistration
         name.Length <= 96 && !name.Any(char.IsControl) ? name : "[identifier]";
 
     private static ComponentFactory BuildFactory(VersionOneComponent component, JsonObject spec, CatalogSchema schema,
-        ConditionalWeakTable<FrameworkElement, object> views)
+        ConditionalWeakTable<FrameworkElement, object> views, string componentName,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, UrlContext?>>>? urlProperties)
     {
         var slots = component.ChildSlots;
         var validate = component.Validate;
@@ -79,7 +81,8 @@ internal static class HostCatalogRegistration
         // Normalized definitions are immutable and replaced, never edited in place.
         // Weak keys let rejected candidates and retired definitions leave the cache.
         var plans = new ConditionalWeakTable<JsonObject, IReadOnlyList<ChildPlanEntry>>();
-        var urlProperties = UrlResolutionPlan.PropertyNames(spec, schema.Source);
+        var overrides = UrlPropertyMapSnapshot.ForComponent(urlProperties, schema.Id, componentName);
+        var urlPropertyNames = UrlResolutionPlan.PropertyNames(spec, schema.Source, overrides);
         IReadOnlyList<ChildPlanEntry> Plan(JsonObject definition) => plans.GetValue(definition,
             candidate => Guard(() => component.AutomaticSlots
                 ? ChildPlanResolver.FromSchema(candidate, schema.OrderedChildren(candidate))
@@ -91,10 +94,14 @@ internal static class HostCatalogRegistration
             _ => [],
             (definition, mount) => Guard(() =>
             {
+                var dynamicProperties = schema.ForMount(definition).Properties
+                    .Concat(urlPropertyNames.Select(name => (Name: name, Boolean: false)))
+                    .GroupBy(property => property.Name, StringComparer.Ordinal)
+                    .Select(group => group.First())
+                    .ToArray();
                 var context = new HostComponentContext(mount,
                     mount.SurfaceContext.ComponentMetadata.GetValue(definition, static def => new(def[EnvelopeKeys.Metadata] as JsonObject)),
-                    Plan(definition), schema.ForMount(definition).Properties
-                        .Concat(urlProperties.Select(name => (name, false))).Distinct().ToArray());
+                    Plan(definition), dynamicProperties);
                 var view = create(definition.DeepClone().AsObject(), context);
                 if (view is null || view.Parent != null || view.XamlRoot != null || !views.TryAdd(view, new object()))
                     throw new SurfaceFault(FaultCode.ValidationFailed, "Expected a fresh, unparented host view.");

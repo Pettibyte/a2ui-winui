@@ -10,6 +10,7 @@
 {"count":1,"id":"032f3846-4b7f-544a-8444-8d3452569ea9","name":"ProductionTests.DirectBindingRequiresValidPointerInOriginalAndDerivedCatalogs"}
 {"count":1,"id":"0346652b-e484-d1a6-9404-b78b5f6c0444","name":"formatCurrencyTests.BoundStringCoercion(bound: \"abc\", expect: \"\")"}
 {"count":1,"id":"036d995d-13bf-ad1e-0e4c-bbeba3891d46","name":"TypedCatalogTests.PointerSegmentsAreEncodedOnceAndDynamicFieldsKeepTheirRawName"}
+{"count":1,"id":"0378bc20-4110-4ad3-22e0-dad682a21554","name":"A2UI.Tests.UrlPropertyOverrideTests.OverrideFlowsThroughLocalReferencesAndAdditionalProperties"}
 {"count":1,"id":"045a6d50-8203-d310-9df7-b8d0aec33abb","name":"notTests.StringOperandsCoerceByFrozenBooleanRulesUnderAnyCulture(value: \"TRUE\", expected: False)"}
 {"count":1,"id":"04c1aa42-c56e-e0e1-05d7-7385447bf5d0","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"requires both if and then\")"}
 {"count":1,"id":"04e38fd7-dd8d-2d51-2a01-7c056061cd93","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"pl-PL\", count: 3, expected: \"few\")"}
@@ -20,6 +21,7 @@
 {"count":1,"id":"064b387e-c129-4223-c877-817c642de109","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"cs-CZ\", count: 2.5, expected: \"many\")"}
 {"count":1,"id":"06b70316-7dfd-0e8b-bfc5-bef19d2455e9","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"matching the catalog entry name\")"}
 {"count":1,"id":"0709c20d-6e3f-af3f-cb16-4655dd756130","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"oneOf\\\":[],\\\"properties\\\":{\"···, fragment: \"unsupported key 'oneOf'\")"}
+{"count":1,"id":"0733da49-e9e6-304a-4ce0-a02fa127d616","name":"A2UI.Tests.UrlPropertyOverrideTests.ValidationRejectsUnknownEnvelopeAndUnsupportedTargets"}
 {"count":1,"id":"0783ccdb-433f-44be-c055-76bc05d8d606","name":"notTests.NumericAndNullOperandsCoerceByFrozenBooleanRules(value: -3, expected: False)"}
 {"count":1,"id":"081de571-8576-387a-b7bb-0a9b2a2412b4","name":"HostCatalogTests.EqualNamesInDifferentCatalogsAreIndependent"}
 {"count":1,"id":"086f492a-a1d0-c4ab-65cd-90653ef2fd90","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"fa%C3%9F.de\", valid: False)"}
@@ -178,6 +180,7 @@
 {"count":1,"id":"3f353585-6981-4c64-b6d8-1f4151895c70","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://exa\\tmple.com/x\", expected: \"https:\")"}
 {"count":1,"id":"3fefb42d-5bcd-0c70-c76d-4ef10fb564bb","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_model_pointers.yaml\", name: \"test_pointer_escape_characters\", json: \"{\\\"name\\\":\\\"test_pointer_escape_characters\\\",\\\"fea\"···)"}
 {"count":1,"id":"40f4de66-cc0b-6b3f-ee9d-c818726ea4c4","name":"TypedCatalogTests.NestedItemsAndChildrenPreserveWireOrder"}
+{"count":1,"id":"410402ed-5703-a67c-97ee-5a9df496cb88","name":"A2UI.Tests.UrlPropertyOverrideTests.CatalogSnapshotRejectsPolicyChange"}
 {"count":1,"id":"413e9c01-f415-ec17-b743-0776c0b0a5b9","name":"notTests.PinnedEvaluateCases(caseId: \"test_evaluate_function_not_truthiness_falsy\", call: \"{\\\"@call\\\":\\\"not\\\",\\\"args\\\":{\\\"value\\\":\\\"\\\"}}\", expected: True)"}
 {"count":1,"id":"41ad2627-7ef0-c9ab-0027-35e0e60ad452","name":"HostCatalogTests.IntegerUsesDecimalValue(number: \"4.00000000000000000000001\", accepted: False)"}
 {"count":1,"id":"428c3460-88b6-8cc1-fa3a-b92c7658bb3b","name":"DocumentTests.Enforced(field: \"{\\\"format\\\":\\\"uri\\\"}\", good: \"\\\"https://example.org\\\"\", bad: \"\\\"relative/path\\\"\")"}
@@ -195,6 +198,7 @@
 {"count":1,"id":"4670cc30-6665-ff06-d2f2-39ac751758a0","name":"formatCurrencyTests.InvalidArgumentsFailClosed"}
 {"count":1,"id":"4686d3fe-b305-6827-e659-a8dbdc882159","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"ar\", count: 2, expected: \"two\")"}
 {"count":1,"id":"48471ad6-8272-04f2-8d05-6f91cc5f5d01","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_evaluate_function_v10_format_stri\"···)"}
+{"count":1,"id":"486ea8ae-2c0b-1927-5561-44761676973a","name":"A2UI.Tests.UrlPropertyOverrideTests.HostContextReplacesTopLevelCatalogContext"}
 {"count":1,"id":"489f7c59-e6aa-c6e1-06ba-8c972fde7825","name":"SurfaceDataTests.ArrayGrowthUsesConfiguredInclusiveBoundary"}
 {"count":1,"id":"48ab790d-fed7-6f10-ce45-4a651c8c26ff","name":"formatDateTests.EpochMillisecondsRenderAsUtc(number: \"3600000\", format: \"HH:mm\", expected: \"01:00\")"}
 {"count":1,"id":"4944502f-ea8b-73d0-339e-469f5e4465a5","name":"GraphTests.DepthIncludesCachedSuffixAndLateSlot"}
@@ -244,6 +248,7 @@
 {"count":1,"id":"58174072-9586-646d-5eff-8a496f503f0a","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"allowed common_types.json\")"}
 {"count":1,"id":"58311273-ea2e-ae69-7f4e-e477fa9fb989","name":"formatCurrencyTests.PinnedDirectArguments(name: \"test_evaluate_function_format_currency_usd\")"}
 {"count":1,"id":"589f32c6-2fc2-bc6c-8f83-b58d4ab4538b","name":"formatDateTests.OffsetAndDateOnlyForms(value: \"2026-09-04\", expected: \"00:00\")"}
+{"count":1,"id":"58ee141b-396f-a2cb-16df-42b3f983f6ef","name":"A2UI.Tests.UrlPropertyOverrideTests.OverrideFiltersListItemsAndRedactsBlockedValues"}
 {"count":1,"id":"58f5ea79-3c63-113d-0d70-cf2aa8caa167","name":"formatDateTests.EpochMillisecondsRenderAsUtc(number: \"-86400000\", format: \"yyyy-MM-dd\", expected: \"1969-12-31\")"}
 {"count":1,"id":"591ab7a7-1b6c-7b71-3703-53ed56ba2d68","name":"HostCatalogTests.DocumentShapeRejections(document: \"{\\\"catalogId\\\":\\\"x\\\",\\\"components\\\":{}}\", fragment: \"protocolVersion\")"}
 {"count":1,"id":"59418e48-92c5-4c03-4e18-1caf2dde4175","name":"HostCatalogTests.ComponentRejections(component: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"component\\\"\"···, fragment: \"minItems must be a nonnegative integer\")"}
@@ -256,6 +261,7 @@
 {"count":1,"id":"5af733d4-b685-0f0e-8a51-e1d11da605bf","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"\\\"0\\\"\", expect: True)"}
 {"count":1,"id":"5b01fe82-b967-157c-95f9-a5c17968b511","name":"formatCurrencyTests.GroupingCoercesDynamicBooleanStringsAndValidationObjects(bound: \"{\\\"valid\\\":\\\"true\\\",\\\"code\\\":\\\"KEEP\\\"}\", expect: \"$1234.50\")"}
 {"count":1,"id":"5b1e19db-4c4e-bb0c-f70d-a9d7844603e2","name":"formatDateTests.PinnedCase(row: \"{\\\"case\\\":\\\"test_evaluate_function_format_date_imp\"···)"}
+{"count":1,"id":"5bd0a431-8105-b702-b68a-e9bbb1910f54","name":"A2UI.Tests.UrlPropertyOverrideTests.ExplicitNonUrlDoesNotClearCatalogMark"}
 {"count":1,"id":"5beae489-5b40-7524-234c-8890b605b7b9","name":"VersionBoundaryTests.FlattenNeverDropsUnrepresentableMixinConstraints(mixin: \"{\\\"not\\\":{\\\"required\\\":[\\\"label\\\"]}}\")"}
 {"count":1,"id":"5c1615d2-b7f1-2d61-27e3-5f3ded936d42","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"must contain\")"}
 {"count":1,"id":"5c1a1fed-4001-046b-63fd-f6292a008b9c","name":"orTests.NestedCallsAndBindingsCoerceOperands"}
@@ -276,6 +282,7 @@
 {"count":1,"id":"61c97ff7-38b3-71b7-fadd-8093bb7e9247","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"1,000\", expect: \"\")"}
 {"count":1,"id":"61ed2756-65a8-d184-c493-2ad2f3eb3398","name":"formatDateTests.Tr35TokensExpandPerCatalogReference(value: \"2026-01-16T00:00:00Z\", format: \"h:mm a\", expected: \"12:00 AM\")"}
 {"count":1,"id":"62246dbc-ee9d-2d3d-7438-7552937768ec","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://faß.de/x\", expected: \"https:\")"}
+{"count":1,"id":"63ad0c36-9c21-152e-7d8a-3db1c833d2c1","name":"A2UI.Tests.UrlPropertyOverrideTests.OverrideFlowsThroughSchemaBranchesAndNestedContainers"}
 {"count":1,"id":"63c94530-d5ee-4677-1d82-4c5d1de4af90","name":"numericTests.BoundsAreInclusiveAndFailClosedJustOutside(json: \"{\\\"value\\\":1,\\\"min\\\":0,\\\"max\\\":1e9}\", valid: True)"}
 {"count":1,"id":"644aae4f-b44d-d3fa-5877-5e7c103c8d5e","name":"formatDateTests.InvalidTimestampsYieldEmptyString(value: \"2026-09-04T12:60:00Z\")"}
 {"count":1,"id":"64c3dfb1-616c-c167-57ea-1012447c4ced","name":"VersionBoundaryTests.InvalidEnvelopeIsDroppedWithoutLosingNextLine(invalid: \"{\\\"version\\\":null,\\\"deleteSurface\\\":{\\\"surfaceId\\\"\"···)"}
@@ -358,6 +365,7 @@
 {"count":1,"id":"7634813e-e197-d570-c3cd-3cc00fc91a84","name":"lengthTests.NestedFunctionCallResultFeedsLength"}
 {"count":1,"id":"7711d02e-9454-fad9-4ece-c3cbcb7ca671","name":"EvaluationTests.InvalidOrUnsafePassiveExpressionFailsClosed(input: \"{\\\"@call\\\":\\\"formatString\\\",\\\"catalogId\\\":\\\"unknow\"···)"}
 {"count":1,"id":"771626d2-b812-7ceb-11f2-087df6768a09","name":"DocumentTests.Enforced(field: \"{\\\"format\\\":\\\"date-time\\\"}\", good: \"\\\"2024-01-01T12:00:00Z\\\"\", bad: \"\\\"12:00\\\"\")"}
+{"count":1,"id":"7741d215-9e43-33f0-3582-9c3067d2ef5d","name":"A2UI.Tests.UrlPropertyOverrideTests.OverrideSupportsTypelessObjectsAndArrays"}
 {"count":1,"id":"77876c19-614e-55b0-da88-bf1d7bc5231f","name":"DocumentTests.Malformed(field: \"{\\\"type\\\":[\\\"number\\\",\\\"number\\\"]}\")"}
 {"count":1,"id":"77a5fe22-5236-703e-89bc-b24d2936b5a1","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"pl-PL\", count: 1, expected: \"one\")"}
 {"count":1,"id":"77fdb081-1328-18f0-e7bf-09c4b3f198d6","name":"formatDateTests.CalendarBoundaries(value: \"2026-12-31\", expected: \"2026-12-31\")"}
@@ -433,10 +441,12 @@
 {"count":1,"id":"8d1e9518-c9cf-c603-4124-053668c8e5ba","name":"TypedCatalogTests.RendererOwnedWireNamesAreExplicitAndCaseSensitive"}
 {"count":1,"id":"8d4ebd14-9f2f-b856-34d2-84ce335f1d32","name":"DocumentTests.Enforced(field: \"{\\\"type\\\":[\\\"number\\\",\\\"string\\\"]}\", good: \"1\", bad: \"true\")"}
 {"count":1,"id":"8e20ce4f-a428-2f18-6c47-26d026d20ccf","name":"requiredTests.MissingValueArgumentFailsClosed"}
+{"count":1,"id":"8e3bea33-a514-f9fc-d23f-4d6d43c45abd","name":"A2UI.Tests.UrlPropertyOverrideTests.ExplicitNonUrlOnUnmarkedPropertyCreatesNoPlan"}
 {"count":1,"id":"8e9aa089-316d-9f8f-993c-e6c03fb9d50a","name":"formatDateTests.IsoSentinelNormalizesToUtc(value: \"2026-09-04T23:30:00-05:00\", expected: \"2026-09-05T04:30:00.000Z\")"}
 {"count":1,"id":"8ed90ba3-c8af-d7f4-dccf-773b0fde8c23","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"allowedCallers\")"}
 {"count":1,"id":"8f05c9a0-490a-806b-afd4-68426249ae7e","name":"formatDateTests.MissingValueYieldsEmptyString"}
 {"count":1,"id":"8f8576c7-12d4-3cac-a62f-f8076961868e","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"returnType\")"}
+{"count":1,"id":"8fa44b00-d48e-9852-6f79-0ed2f184bb27","name":"A2UI.Tests.UrlPropertyOverrideTests.SnapshotIsImmutableAndNormalizesExplicitNonUrl"}
 {"count":1,"id":"8fd13654-1343-436c-917c-462cb5c6b745","name":"SurfaceDataTests.PinnedModelSteps(suite: \"core/data_deletion.yaml\", name: \"test_data_deletion_array_index_preservation\", json: \"{\\\"name\\\":\\\"test_data_deletion_array_index_preserv\"···)"}
 {"count":1,"id":"9033b08f-3662-b3c9-d552-adbbb8fbd578","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"4\\\\u0662\\\",\\\"min\\\":0}\")"}
 {"count":1,"id":"906ea521-078a-a718-f82d-b7d37c45c1a9","name":"HostCatalogTests.FunctionRejections(definition: \"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"@call\\\":{\\\"\"···, fragment: \"required\")"}
@@ -485,6 +495,7 @@
 {"count":1,"id":"9c8cb931-aad3-4575-4695-8d4b87d09ab0","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"http://cdn.example.com:80/x\", expected: \"http://cdn.example.com\")"}
 {"count":1,"id":"9ccaae6d-fa13-0df2-948e-4de8f992709d","name":"A2UI.Tests.UrlSecurityPolicyTests.AllowlistPortsHttpRelativeAndFailClosedRulesMatch"}
 {"count":1,"id":"9cf880aa-8649-f95a-0891-49c9ed891d58","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"tel:+1555SECRET\", expected: \"tel:\")"}
+{"count":1,"id":"9d0c7c5c-3489-49d7-90d2-9421cead8ed9","name":"A2UI.Tests.UrlPropertyOverrideTests.SnapshotCopiesEveryMapLevelAndUsesOrdinalKeys"}
 {"count":1,"id":"9d765e49-aac2-efb7-1432-f57c0996dec6","name":"formatNumberTests.BoundStringsMustBePlainInvariantDecimals(bound: \"1e400\", expect: \"\")"}
 {"count":1,"id":"9d966b0d-615a-8f14-ccef-224ac39ed4c9","name":"DocumentTests.Malformed(field: \"{\\\"type\\\":[]}\")"}
 {"count":1,"id":"9de0b064-54e5-157e-a64d-61975037701a","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_evaluate_function_v10_pluralize_s\"···)"}
@@ -561,6 +572,7 @@
 {"count":1,"id":"aef9ef2d-904c-58ee-ed01-f2516b2e525f","name":"numericTests.UnparseableStringsFailClosedWithoutRaising(json: \"{\\\"value\\\":\\\"-Infinity\\\",\\\"max\\\":0}\")"}
 {"count":1,"id":"af065601-8143-999e-57a0-70423a7daa71","name":"formatDateTests.PinnedCase(row: \"{\\\"case\\\":\\\"test_evaluate_function_format_date_cus\"···)"}
 {"count":1,"id":"af2c6bd5-96c9-c722-6c0e-f852492b1820","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"[null]\", expect: True)"}
+{"count":1,"id":"af795b83-5531-7b18-11db-e42e7960ddb8","name":"A2UI.Tests.UrlPropertyOverrideTests.OverrideMarksUnmarkedScalarAndRewritesOnce"}
 {"count":1,"id":"af8eda02-854b-7e2b-923c-183d8c7571ef","name":"pluralizeTests.PinnedCasesSelectTheExpectedBranch(row: \"{\\\"case\\\":\\\"test_evaluate_function_v10_pluralize_s\"···)"}
 {"count":1,"id":"b028c02d-85ff-0529-4761-386e51d698e4","name":"formatNumberTests.PinnedCases(locale: \"en-US\", id: \"test_evaluate_function_v10_format_number_string_bi\"···, row: \"{\\n      \\\"id\\\": \\\"test_evaluate_function_v10_form\"···)"}
 {"count":1,"id":"b1016aed-689f-c40b-5e10-2cefc29c369b","name":"A2UI.Tests.UrlSecurityPolicyTests.HostEntryValidationMatchesYaml(entry: \"*.example.com:8080\", valid: True)"}
@@ -637,12 +649,14 @@
 {"count":1,"id":"ca5dc9e4-0ffe-ba37-6f36-493cd6699cfc","name":"RegexSafetyTests.RangeSpanningSurrogateBlockMatchesWebForLoneSurrogate(pattern: \"^[\\\\uD7FF-\\\\uE000]$\", expected: True)"}
 {"count":1,"id":"ca6d9f91-9071-1d7c-bf13-a63befd08040","name":"requiredTests.BoundaryValuesStayPresentUnlessTheGuideSaysEmpty(valueJson: \"\\\" \\\"\", expect: True)"}
 {"count":1,"id":"ca79bf4f-4208-1bfa-497c-9fcf52ed11f9","name":"RendererLimitsTests.NonPositiveValuesFailAtConfigurationTime(value: -1)"}
+{"count":1,"id":"ca8fa7aa-bd4a-c3e1-818d-33dd643e62bd","name":"A2UI.Tests.UrlPropertyOverrideTests.ExistingNullConstructorCallsRemainValid"}
 {"count":1,"id":"cb6e2ec9-5416-9a8a-4988-ff47983cb9c6","name":"A2UI.Tests.UrlSecurityPolicyTests.ApplyFailsClosedForCustomPoliciesAndValidatesOptIns"}
 {"count":1,"id":"cb8f2d9c-61e7-129a-f1c3-f05e09a67488","name":"formatDateTests.Tr35TokensExpandPerCatalogReference(value: \"2026-01-16T14:30:05Z\", format: \"MMM dd, yyyy\", expected: \"Jan 16, 2026\")"}
 {"count":1,"id":"cbcbec9d-8934-d369-6b61-a60a7d3b6778","name":"A2UI.Tests.UrlSecurityPolicyTests.RedactionMatchesYaml(url: \"https://cdn.example.com:80/x\", expected: \"https://cdn.example.com:80\")"}
 {"count":1,"id":"cbd7ad26-69cd-4e54-38fa-871b1417675a","name":"formatNumberTests.FractionsRoundHalfAwayFromZero(value: \"1234.567\", decimals: 0, expect: \"1,235\")"}
 {"count":1,"id":"cbe698ac-15d7-243c-7a8e-f0ec62babbd9","name":"formatDateTests.LocaleSelectsMonthWeekdayAndPeriodNames(culture: \"de-DE\", format: \"EEEE d MMMM yyyy\", expected: \"Freitag 16 Januar 2026\")"}
 {"count":1,"id":"cbee3694-4e5b-9da2-a8a0-d18563f523db","name":"DocumentTests.StandaloneIfDoesNotOverrideSiblingAssertions"}
+{"count":1,"id":"ccbc8084-7527-090b-2c2b-e6caf1838002","name":"A2UI.Tests.UrlPropertyOverrideTests.OverridePreservesExplicitNestedCatalogContext"}
 {"count":1,"id":"cd3d5b61-f25b-d9a4-8fc8-ada1b5beb536","name":"formatDateTests.IsoSentinelNormalizesToUtc(value: \"2026-09-04T12:00:00.5Z\", expected: \"2026-09-04T12:00:00.500Z\")"}
 {"count":1,"id":"cd437d2d-b2e1-c003-3cc3-dfa9b65947ca","name":"pluralizeTests.LocaleSelectsTheCLDRCategory(culture: \"pl-PL\", count: 21, expected: \"many\")"}
 {"count":1,"id":"cd8e977d-e93e-93cb-82d5-8f3c9b856e66","name":"DocumentTests.Enforced(field: \"{\\\"maximum\\\":2}\", good: \"2\", bad: \"3\")"}

@@ -10,6 +10,10 @@ internal sealed class UrlResolutionPlan
     private sealed class Node
     {
         internal UrlContext? Context;
+        internal bool HasContext;
+        internal bool UnsupportedReference;
+        internal bool UnsupportedShape;
+        internal bool UnsupportedLiteral;
         internal string[]? Types;
         internal readonly List<Node> All = [];
         internal readonly List<Node> Any = [];
@@ -19,31 +23,88 @@ internal sealed class UrlResolutionPlan
     }
 
     private readonly IReadOnlyList<Node> _roots;
+    private readonly UrlContext? _hostContext;
+    private readonly bool _hasHostOverride;
 
-    private UrlResolutionPlan(IReadOnlyList<Node> roots) => _roots = roots;
+    private UrlResolutionPlan(IReadOnlyList<Node> roots, UrlContext? hostContext = null)
+    {
+        _roots = roots;
+        _hostContext = hostContext;
+        _hasHostOverride = hostContext is not null;
+    }
 
-    internal static IReadOnlyList<string> PropertyNames(JsonObject component, JsonObject root)
+    internal static IReadOnlyList<string> PropertyNames(
+        JsonObject component,
+        JsonObject root,
+        IReadOnlyDictionary<string, UrlContext?>? overrides = null)
     {
         var cache = new Dictionary<JsonObject, Node>(ReferenceEqualityComparer.Instance);
         var node = Build(component, root, cache);
         var names = new SortedSet<string>(StringComparer.Ordinal);
         CollectProperties(node, names, new());
-        return names.Where(name => ContainsUrl(FindProperties(node, name), new())).ToArray();
+        var result = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var name in names)
+            if (ContainsUrl(FindProperties(node, name), new())) result.Add(name);
+        if (overrides is not null)
+        {
+            foreach (var (name, context) in overrides)
+            {
+                if (context is not (UrlContext.Media or UrlContext.Navigation or UrlContext.Embed)) continue;
+                var properties = FindProperties(node, name);
+                if (properties.Count > 0 && CanOverride(properties)) result.Add(name);
+            }
+        }
+        return result.ToArray();
     }
 
-    internal static UrlResolutionPlan? Create(JsonObject component, JsonObject root, string property)
+    internal static UrlResolutionPlan? Create(
+        JsonObject component,
+        JsonObject root,
+        string property,
+        IReadOnlyDictionary<string, UrlContext?>? overrides = null)
     {
         var cache = new Dictionary<JsonObject, Node>(ReferenceEqualityComparer.Instance);
         var node = Build(component, root, cache);
         var roots = FindProperties(node, property);
-        return roots.Count == 0 || !ContainsUrl(roots, new()) ? null : new(roots);
+        UrlContext? overrideContext = null;
+        var hasOverride = false;
+        if (overrides is not null && overrides.TryGetValue(property, out var configured) &&
+            configured is UrlContext.Media or UrlContext.Navigation or UrlContext.Embed)
+        {
+            hasOverride = true;
+            overrideContext = configured;
+        }
+        if (roots.Count == 0 || hasOverride && !CanOverride(roots)) return null;
+        return !ContainsUrl(roots, new()) && !hasOverride ? null : new(roots, overrideContext);
+    }
+
+    internal static void ValidateOverrides(
+        JsonObject component,
+        JsonObject root,
+        IReadOnlyDictionary<string, UrlContext?>? overrides)
+    {
+        if (overrides is null || overrides.Count == 0) return;
+        var cache = new Dictionary<JsonObject, Node>(ReferenceEqualityComparer.Instance);
+        var node = Build(component, root, cache);
+        foreach (var (property, context) in overrides)
+        {
+            if (property is "id" or "component")
+                throw new ArgumentException("URL property overrides cannot target envelope fields.", nameof(overrides));
+            var properties = FindProperties(node, property);
+            if (properties.Count == 0)
+                throw new ArgumentException("URL property override target is not declared.", nameof(overrides));
+            if (context is UrlContext.Media or UrlContext.Navigation or UrlContext.Embed && !CanOverride(properties))
+                throw new ArgumentException("URL property override target has an unsupported shape.", nameof(overrides));
+        }
     }
 
     internal JsonNode? Apply(JsonNode? value, Func<string, UrlContext, string?> sanitize,
         Action<string, string> blocked)
     {
         if (value == null) return null;
-        return ApplyNodes(_roots, value, UrlContext.None, sanitize, blocked, new());
+        return _hasHostOverride
+            ? ApplyOverrideNodes(_roots, value, _hostContext!.Value, true, true, sanitize, blocked, new())
+            : ApplyNodes(_roots, value, UrlContext.None, sanitize, blocked, new());
     }
 
     private static Node Build(JsonObject schema, JsonObject root, Dictionary<JsonObject, Node> cache)
@@ -52,14 +113,34 @@ internal sealed class UrlResolutionPlan
         var node = new Node();
         cache.Add(schema, node);
         if (schema[UrlCatalog.Keyword] is JsonValue mark && mark.TryGetValue<string>(out var context) &&
-            Enum.TryParse<UrlContext>(context, true, out var parsed)) node.Context = parsed;
+            Enum.TryParse<UrlContext>(context, true, out var parsed))
+        {
+            node.Context = parsed;
+            node.HasContext = true;
+        }
         if (schema["type"] is JsonValue type && type.TryGetValue<string>(out var typeName)) node.Types = [typeName];
         else if (schema["type"] is JsonArray types)
             node.Types = types.Select(item => item is JsonValue value && value.TryGetValue<string>(out var text) ? text : null)
                 .Where(text => text != null).Cast<string>().ToArray();
-        if (schema["$ref"] is JsonValue reference && reference.TryGetValue<string>(out var target) &&
-            target.StartsWith("#/$defs/", StringComparison.Ordinal) && root["$defs"]?[target[8..]] is JsonObject definition)
-            node.All.Add(Build(definition, root, cache));
+        if (schema.ContainsKey("const") &&
+            (schema["const"]?.GetValueKind() ?? JsonValueKind.Null) != JsonValueKind.String) node.UnsupportedLiteral = true;
+        if (schema["enum"] is JsonArray values &&
+            (values.Count == 0 || values.Any(item => item?.GetValueKind() != JsonValueKind.String))) node.UnsupportedLiteral = true;
+        if (schema["$ref"] is JsonValue reference && reference.TryGetValue<string>(out var target))
+        {
+            if (target.StartsWith("#/$defs/", StringComparison.Ordinal))
+            {
+                var name = target[8..];
+                if (name is "ComponentId" or "Child" or "ChildList" or "Action" or "FunctionCall")
+                    node.UnsupportedReference = true;
+                if (root["$defs"]?[name] is JsonObject definition) node.All.Add(Build(definition, root, cache));
+            }
+            else node.UnsupportedReference = !IsDynamicReference(target);
+        }
+        if (schema["componentId"] is not null || schema["path"] is not null || schema["@call"] is not null ||
+            schema["@path"] is not null || schema["event"] is not null || schema["action"] is not null ||
+            schema["children"] is not null || schema["template"] is not null || schema["checks"] is not null ||
+            schema["@checks"] is not null) node.UnsupportedShape = true;
         foreach (var key in new[] { "allOf", "anyOf", "oneOf" })
             if (schema[key] is JsonArray parts)
                 foreach (var part in parts)
@@ -115,6 +196,134 @@ internal sealed class UrlResolutionPlan
                 if (ContainsUrl([child], visited)) return true;
         }
         return false;
+    }
+
+    private static bool IsDynamicReference(string reference)
+    {
+        const string prefix = "common_types.json#/$defs/";
+        if (!reference.StartsWith(prefix, StringComparison.Ordinal)) return false;
+        var name = reference[prefix.Length..];
+        return name is "DynamicString" or "DynamicValue" or "DynamicStringList";
+    }
+
+    private static bool CanOverride(IReadOnlyList<Node> nodes) => CanOverride(nodes, new());
+
+    private static bool CanOverride(IReadOnlyList<Node> nodes, HashSet<Node> visited)
+    {
+        foreach (var node in nodes)
+        {
+            if (!visited.Add(node) || node.UnsupportedReference || node.UnsupportedShape || node.UnsupportedLiteral) continue;
+            if (node.Types is { Length: > 0 } types)
+            {
+                if (types.Any(type => type is "string" or "array" or "object")) return true;
+                continue;
+            }
+            if (node.All.Count > 0 || node.Any.Count > 0)
+            {
+                if (CanOverride(node.All, visited) || CanOverride(node.Any, visited)) return true;
+                continue;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static (UrlContext Context, bool FromHost) OverrideContextFor(
+        IReadOnlyList<Node> nodes,
+        UrlContext inherited,
+        bool inheritedFromHost,
+        JsonValueKind kind,
+        bool isRoot)
+    {
+        if (isRoot) return (inherited, true);
+
+        UrlContext declared = UrlContext.None;
+        var hasDeclaration = false;
+        foreach (var node in nodes)
+        {
+            if (!node.HasContext || !Applies(node, kind)) continue;
+            hasDeclaration = true;
+            if (node.Context is { } context && context != UrlContext.None)
+                declared = Strictest(declared, context);
+        }
+        if (!hasDeclaration) return (inherited, inheritedFromHost);
+        if (declared == UrlContext.None)
+            return inheritedFromHost ? (UrlContext.None, false) : (inherited, false);
+        return inheritedFromHost ? (declared, false) : (Strictest(inherited, declared), false);
+    }
+
+    private static JsonNode? ApplyOverrideNodes(
+        IReadOnlyList<Node> roots,
+        JsonNode value,
+        UrlContext inherited,
+        bool inheritedFromHost,
+        bool isRoot,
+        Func<string, UrlContext, string?> sanitize,
+        Action<string, string> blocked,
+        HashSet<Node> path)
+    {
+        if (value == null) return null;
+        var nodes = Expand(roots, value, path);
+        if (nodes.Count == 0) return value.DeepClone();
+        var (context, fromHost) = OverrideContextFor(nodes, inherited, inheritedFromHost, value.GetValueKind(), isRoot);
+
+        if (value is JsonValue scalar && scalar.TryGetValue<string>(out var text))
+        {
+            if (context == UrlContext.None) return value.DeepClone();
+            var result = sanitize(text, context);
+            if (result == null)
+            {
+                blocked(text, UrlSecurityPolicy.Redact(text));
+                return null;
+            }
+            return JsonValue.Create(result);
+        }
+
+        if (value is JsonArray array)
+        {
+            var itemNodes = new List<Node>();
+            foreach (var node in nodes)
+                if (node.Items != null) itemNodes.Add(node.Items);
+            var resultArray = new JsonArray();
+            foreach (var item in array)
+            {
+                if (item == null) { resultArray.Add(null); continue; }
+                JsonNode? transformed;
+                if (itemNodes.Count == 0)
+                {
+                    if (item is JsonValue itemScalar && itemScalar.TryGetValue<string>(out var itemText) && context != UrlContext.None)
+                    {
+                        var allowed = sanitize(itemText, context);
+                        if (allowed == null) { blocked(itemText, UrlSecurityPolicy.Redact(itemText)); continue; }
+                        transformed = JsonValue.Create(allowed);
+                    }
+                    else transformed = item.DeepClone();
+                }
+                else transformed = ApplyOverrideNodes(itemNodes, item, context, fromHost, false, sanitize, blocked, new());
+                if (transformed == null && item is JsonValue itemValue && itemValue.TryGetValue<string>(out _)) continue;
+                resultArray.Add(transformed);
+            }
+            return resultArray;
+        }
+
+        if (value is JsonObject obj)
+        {
+            var resultObject = new JsonObject();
+            foreach (var (name, child) in obj)
+            {
+                var propertyNodes = new List<Node>();
+                foreach (var node in nodes)
+                {
+                    if (node.Properties.TryGetValue(name, out var property)) propertyNodes.Add(property);
+                    else if (node.Additional != null) propertyNodes.Add(node.Additional);
+                }
+                resultObject[name] = propertyNodes.Count == 0 || child == null
+                    ? child?.DeepClone()
+                    : ApplyOverrideNodes(propertyNodes, child, context, fromHost, false, sanitize, blocked, new());
+            }
+            return resultObject;
+        }
+        return value.DeepClone();
     }
 
     private static JsonNode? ApplyNodes(IReadOnlyList<Node> roots, JsonNode value, UrlContext inherited,

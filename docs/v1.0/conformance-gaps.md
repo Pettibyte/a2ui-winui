@@ -19,8 +19,22 @@
 - **Documented reason:** These are platform safety boundaries, not a relaxed conformance case. The 45 applicable v1.0 URL cases pass; the two v0.9/v0.9.1 resolution cases remain outside scope. Adopting the upstream media default would grant existing hosts new network access. Native playback resolves DNS independently, so the image connection checks cannot protect it. Navigation also accepts `mailto:` and `tel:` through the host callback.
 - **References:** `src/Rendering/MediaResolver.cs`, `src/Rendering/UrlSecurityPolicy.cs`, `src/Rendering/UrlResolution.cs`, and `specs/conformance-urlsecurity.md`.
 
-## 3. Deferred host URL-property overrides
+## 3. Host URL-property overrides
 
-- **Upstream difference:** Later Web, Swift, and Flutter feature branches expose host-supplied `urlProperties` overrides in addition to catalog `x-a2ui-url-context` annotations. The pinned `93730e57` proposal and its conformance suite do not include that API or any case for it.
-- **WinUI behavior:** This branch deliberately keeps catalog-driven annotations and custom policies. It does not claim support for the later `urlProperties` API. A host can mark a custom catalog or check unmarked URLs in its own component. A custom policy alone never sees an unmarked property. See the [API backlog](../../specs/urlProperties-api.md).
-- **Documented reason:** This is a deferred later-API surface, not a hidden conformance exclusion. The 45 applicable cases at the pinned revision pass without it; adopting it would require a separate API and compatibility review.
+- Upstream difference: Later Web, Swift, and Flutter branches expose host `urlProperties`.
+- The pinned `93730e57` proposal and its 47 cases do not include that API.
+- WinUI now accepts immutable overrides on `UrlSecurityPolicy`.
+- The map selects an exact catalog ID, component type, and top-level property.
+- Non-`none` values replace the top-level context.
+- `null` and `None` do not clear an existing mark.
+- Scalar, array, and object targets are supported.
+- Invalid targets reject catalog registration.
+- WinUI does not allow explicit non-URL to clear a catalog mark.
+- WinUI rejects invalid targets instead of using Web-style ignore-and-warn behavior.
+- Object overrides preserve explicit nested annotations.
+- Host reclassification changes the independent context policy that applies.
+- The 45 applicable cases at the pinned revision remain unchanged.
+- The later override API has separate WinUI-only tests.
+- The later API is not part of the 47-case conformance claim.
+- See the [API contract](../../specs/urlProperties-api.md).
+- References: `src/Rendering/UrlPropertyMap.cs`, `src/Rendering/UrlResolution.cs`, `src/Rendering/NativeCatalog.cs`, and `src/Tests/WinUI.Tests/UrlPropertyOverrideNativeTests.cs`.
